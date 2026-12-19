@@ -1,0 +1,7 @@
+.next*
+node_modules
+src/types/supabase.ts
+src/components/brand/logo-paths.ts
+tests/fixtures
+package-lock.json
+.data

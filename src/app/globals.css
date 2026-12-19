@@ -1,0 +1,501 @@
+@import 'tailwindcss';
+
+/* Overtime Leagues design tokens. Built on the Field Lab system: dark rail,
+   condensed scoreboard type, hairlines over shadows, color only for meaning. */
+
+/* ---- LIGHT (base) ---------------------------------------- */
+:root {
+  /* Ground */
+  --bg: #f3f5f9;
+  --surface: #ffffff;
+  --surface-2: #eaeef4;
+  --surface-3: #dfe5ee;
+  --rail: #0c1a35; /* left rail stays dark in both themes */
+  --rail-surface: #142549;
+  --rail-text: #e6ecf5;
+  --rail-muted: #7b8798;
+
+  /* Ink */
+  --text: #0a0e15;
+  --text-muted: #576374;
+  --text-dim: #8593a5;
+
+  /* Lines */
+  --border: #d8dfe9;
+  --border-strong: #bcc7d6;
+
+  /* Navy does the work; orange is the spark. Orange never means a state. */
+  --brand: #1c478f;
+  --brand-hover: #163a77;
+  --brand-ink: #ffffff;
+  --brand-soft: #e4ecf9;
+
+  --accent: #f47321;
+  --accent-ink: #14100c;
+  --accent-text: #b8470b; /* orange dark enough to read on a light page */
+
+  /* States */
+  --live: #0e9f5c; /* specimen green */
+  --live-soft: #dcf5e8;
+  --win: #0e7a49;
+  --loss: #cf2222;
+  --loss-soft: #fde5e5;
+  --warn: #a86500;
+  --warn-soft: #fdf0d5;
+  /* Roster-status moves — injured reserve. Its own hue so an IR designation
+     never reads as a waiver claim (amber) or a drop (red). */
+  --violet: #6d3bd4;
+  --violet-soft: #efe8fd;
+
+  /* Data series — sequential, accessible on light ground */
+  --series-1: #1d4fd8;
+  --series-2: #0e9f5c;
+  --series-3: #b8730a;
+  --series-4: #7c3aed;
+  --series-5: #0891a8;
+  --series-6: #c2185b;
+
+  /* Trophy gold. Deliberately separate from --warn: warn means "provisional"
+     and must stay a muted amber, while a championship should read as metal. */
+  --gold-hi: #ffe89a;
+  --gold: #f0b420;
+  --gold-lo: #b8790a;
+  --gold-ink: #40290a;
+
+  /* Field motif — yard lines, 10-yard lines, and hash marks */
+  --field-line: rgba(10, 14, 21, 0.032);
+  --field-major: rgba(10, 14, 21, 0.07);
+  --field-hash: rgba(10, 14, 21, 0.035);
+  --field-number: rgba(10, 14, 21, 0.055);
+}
+
+/* ---- DARK ------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #080c14;
+    --surface: #10151d;
+    --surface-2: #171d27;
+    --surface-3: #202834;
+    --rail: #070d1a;
+    --rail-surface: #0e131c;
+    --rail-text: #e6ecf5;
+    --rail-muted: #6f7c8f;
+
+    --text: #e9eff7;
+    --text-muted: #93a0b2;
+    --text-dim: #64717f;
+
+    --border: #232b38;
+    --border-strong: #354052;
+
+    --brand: #7fa8f5;
+    --brand-hover: #9bbcfa;
+    --brand-ink: #04070d;
+    --brand-soft: #162440;
+
+    --accent-text: #ff9550;
+
+    --live: #1fd882;
+    --live-soft: #0d2a1e;
+    --win: #35e08f;
+    --loss: #ff5a5a;
+    --loss-soft: #2c1214;
+    --warn: #ffb833;
+    --warn-soft: #2b1f08;
+    --violet: #b79bff;
+    --violet-soft: #221838;
+
+    --series-1: #4d7dff;
+    --series-2: #1fd882;
+    --series-3: #ffb833;
+    --series-4: #a583ff;
+    --series-5: #35c8e0;
+    --series-6: #ff6fa5;
+
+    --gold-hi: #ffeead;
+    --gold: #ffc832;
+    --gold-lo: #c98d12;
+    --gold-ink: #3a2506;
+
+    --field-line: rgba(233, 239, 247, 0.035);
+    --field-major: rgba(233, 239, 247, 0.075);
+    --field-hash: rgba(233, 239, 247, 0.032);
+    --field-number: rgba(233, 239, 247, 0.055);
+  }
+}
+
+/* Explicit overrides so a future manual toggle wins in both directions */
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-rail: var(--rail);
+  --color-rail-surface: var(--rail-surface);
+  --color-rail-text: var(--rail-text);
+  --color-rail-muted: var(--rail-muted);
+  --color-text: var(--text);
+  --color-muted: var(--text-muted);
+  --color-dim: var(--text-dim);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-ink: var(--brand-ink);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-text: var(--accent-text);
+  --color-live: var(--live);
+  --color-live-soft: var(--live-soft);
+  --color-win: var(--win);
+  --color-loss: var(--loss);
+  --color-loss-soft: var(--loss-soft);
+  --color-warn: var(--warn);
+  --color-gold: var(--gold);
+  --color-warn-soft: var(--warn-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
+
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-barlow-condensed);
+
+  --radius-tag: 3px;
+  --radius-md: 6px;
+  --radius-lg: 10px;
+}
+
+/* ---- BASE ------------------------------------------------- */
+body {
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---- TYPE PRIMITIVES -------------------------------------- */
+
+/* Display: condensed, uppercase, tight. Scoreboard voice. */
+.display {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.005em;
+  line-height: 0.94;
+}
+
+/* Eyebrow: the specimen tag. Mono, tracked, muted. */
+.eyebrow {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+}
+
+/* Every number compared against another number gets tabular figures. */
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- MOTIFS ----------------------------------------------- */
+
+/* Football field.
+   Everything is sized in PERCENTAGES so exactly one 100-yard field spans the
+   header at any width, and the yard numbers land on the 10-yard lines. Fixed
+   pixel spacing drifted out of alignment as the viewport changed. */
+.field-lines {
+  /* Eased back on the left so the page title always wins. */
+  -webkit-mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.28), #000 52%);
+  mask-image: linear-gradient(to right, rgba(0, 0, 0, 0.28), #000 52%);
+  background-image:
+    /* upper hash row — one tick per yard */
+    linear-gradient(to right, var(--field-hash) 0 1px, transparent 1px),
+    /* lower hash row */ linear-gradient(to right, var(--field-hash) 0 1px, transparent 1px),
+    /* 10-yard lines */ linear-gradient(to right, var(--field-major) 0 1.5px, transparent 1.5px),
+    /* 5-yard lines */ linear-gradient(to right, var(--field-line) 0 1px, transparent 1px);
+  background-size:
+    1% 6px,
+    1% 6px,
+    10% 100%,
+    5% 100%;
+  background-position:
+    0 32%,
+    0 68%,
+    0 0,
+    0 0;
+  background-repeat: repeat-x, repeat-x, repeat-x, repeat-x;
+}
+
+/* State bar: 3px left edge carrying meaning. Never colour alone — always
+   paired with a text label. */
+.state-bar {
+  box-shadow: inset 3px 0 0 0 var(--state, transparent);
+}
+
+/* Champion crown. A flat fill reads as a yellow dot; the gradient is what makes
+   it read as metal — highlight top-left, deeper tone bottom-right. */
+.crown-badge {
+  background: linear-gradient(148deg, var(--gold-hi) 0%, var(--gold) 52%, var(--gold-lo) 100%);
+  color: var(--gold-ink);
+}
+
+/* Live pulse. Respects reduced-motion. */
+@keyframes pulse-live {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+.live-dot {
+  animation: pulse-live 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}
+
+/* Yard numbers. Lighter than the lines: a glyph covers far more pixels than a
+   1px stroke, so matching their alpha makes the numbers shout. */
+.field-numbers {
+  color: var(--field-number);
+  -webkit-mask-image: linear-gradient(to right, transparent 30%, #000 75%);
+  mask-image: linear-gradient(to right, transparent 30%, #000 75%);
+}
+
+::selection {
+  background: var(--brand);
+  color: var(--brand-ink);
+}
+
+:where(a, button, [tabindex]):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ---- Hit-area floor -------------------------------------------------------
+   Small controls (week arrows, filter tabs, back links) read well but are
+   miserable to tap. `.tap-target` raises the hit box without touching the type
+   size or the visual weight.
+
+   24px is the WCAG 2.5.8 minimum and applies everywhere; touch pointers get
+   the full 44px Apple and Google both ask for.
+
+   It sets ONLY the minimums, so it composes with whatever display the element
+   already uses. min-height does not apply to inline boxes — pair it with
+   `flex`, `inline-flex` or `inline-block` on inline elements.
+
+   Enforced by tests/responsive/responsive.spec.ts: a new undersized control
+   fails there rather than shipping.                                          */
+.tap-target {
+  min-height: 24px;
+  min-width: 24px;
+}
+
+@media (pointer: coarse) {
+  .tap-target {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Fields share one look so every form reads the same. 16px stops iOS zooming in. */
+.field {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 16px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+}
+.field:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 1px;
+}
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 8px 18px;
+  border-radius: 6px;
+  font-size: 14.5px;
+  font-weight: 600;
+  background: var(--brand);
+  color: var(--brand-ink);
+  transition: background 120ms;
+}
+.btn:hover {
+  background: var(--brand-hover);
+}
+.btn:disabled {
+  background: var(--surface-3);
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+.btn-quiet {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+}
+.btn-quiet:hover {
+  background: var(--surface-2);
+}
+.btn-accent {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.btn-accent:hover {
+  background: #ff8a3d;
+}
+
+/* ---- WEEK INTRO ------------------------------------------- */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  color: #f5f8fd;
+  background: #0c1a35;
+  animation: intro-out 420ms cubic-bezier(0.7, 0, 0.3, 1) 3500ms forwards;
+}
+.intro-field {
+  position: absolute;
+  inset: -10% -60%;
+  background: repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.07) 0 3px, transparent 3px 9vw);
+  animation: intro-run 3.9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+.intro-slash {
+  position: absolute;
+  inset: 0 -20%;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 92% 100%, -8% 100%);
+  animation: intro-slash 900ms cubic-bezier(0.7, 0, 0.2, 1) both;
+}
+.intro-ball {
+  position: absolute;
+  top: 18%;
+  left: 0;
+  width: clamp(90px, 16vw, 190px);
+  animation: intro-ball 1.5s cubic-bezier(0.3, 0.1, 0.4, 1) 350ms both;
+}
+.intro-mark {
+  animation: intro-pop 500ms cubic-bezier(0.2, 1.5, 0.4, 1) 550ms both;
+}
+.intro-hand {
+  transform-origin: 50px 56.5px;
+  animation: intro-hand 1.5s cubic-bezier(0.3, 0, 0.1, 1) 700ms both;
+}
+.intro-title {
+  font-style: italic;
+  font-weight: 800;
+  animation: intro-slam 480ms cubic-bezier(0.15, 1.2, 0.3, 1) 950ms both;
+}
+.intro-line {
+  animation: intro-rise 420ms ease-out both;
+}
+@keyframes intro-out {
+  to {
+    transform: translateX(104%) skewX(-8deg);
+    visibility: hidden;
+  }
+}
+@keyframes intro-run {
+  from {
+    transform: translateX(45%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+@keyframes intro-slash {
+  from {
+    transform: translateX(-110%);
+  }
+  45% {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(115%);
+  }
+}
+@keyframes intro-ball {
+  from {
+    transform: translate(-30vw, 34vh) rotate(-30deg);
+  }
+  50% {
+    transform: translate(48vw, -6vh) rotate(330deg);
+  }
+  to {
+    transform: translate(125vw, 30vh) rotate(700deg);
+  }
+}
+@keyframes intro-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes intro-hand {
+  from {
+    transform: rotate(-405deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes intro-slam {
+  from {
+    opacity: 0;
+    transform: translateX(-18vw) skewX(18deg) scale(1.25);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro,
+  .intro-field,
+  .intro-mark,
+  .intro-hand,
+  .intro-title,
+  .intro-line {
+    animation: none;
+  }
+  .intro-slash,
+  .intro-ball {
+    display: none;
+  }
+}

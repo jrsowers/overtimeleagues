@@ -1,0 +1,253 @@
+/** Who is asking, and what they may see. Every page and action goes through here. */
+import 'server-only'
+import { cache } from 'react'
+import { notFound, redirect } from 'next/navigation'
+import { serviceClient, sessionClient } from '@/lib/supabase/server'
+import { ok, readAll } from '@/lib/sync/run'
+import { LOCK_LEAD_MS } from '@/lib/season/config'
+import { currentRound, seasonOver } from '@/lib/season/status'
+import { loadBoard, loadSeason, type Entry } from './load'
+
+export const getViewer = cache(async () => {
+  const { data } = await (await sessionClient()).auth.getUser()
+  if (!data.user) return null
+  const db = serviceClient()
+  let profile = ok(await db.from('profiles').select('*').eq('id', data.user.id).maybeSingle(), 'profile')
+  if (!profile) profile = ok(await db.from('profiles').upsert({ id: data.user.id }).select().single(), 'profile')!
+  return {
+    id: data.user.id,
+    email: data.user.email ?? '',
+    name: profile.display_name,
+    canCreate: profile.can_create_leagues,
+  }
+})
+export type Viewer = NonNullable<Awaited<ReturnType<typeof getViewer>>>
+export async function requireViewer(next: string): Promise<Viewer> {
+  return (await getViewer()) ?? redirect(`/login?next=${encodeURIComponent(next)}`)
+}
+
+/** League, season and the viewer's standing in it. Outsiders get the same 404 as a league that does not exist. */
+export const getLeague = cache(async (slug: string) => {
+  const db = serviceClient(),
+    viewer = await getViewer()
+  const league = ok(await db.from('leagues').select('*').eq('slug', slug).maybeSingle(), 'league')
+  if (!league) notFound()
+  const entries =
+    ok(await db.from('entries').select('*').eq('league_id', league.id).order('created_at'), 'entries') ?? []
+  const mine = viewer ? (entries.find((e) => e.user_id === viewer.id) ?? null) : null
+  const isCommissioner = Boolean(viewer && league.commissioner_id === viewer.id)
+  if (league.visibility !== 'public' && !mine && !isCommissioner) {
+    if (!viewer) redirect(`/login?next=${encodeURIComponent(`/l/${slug}`)}`)
+    notFound()
+  }
+
+  const s = await loadSeason(db, league.year)
+  const kickoffLock = s.season.first_kickoff ? new Date(s.season.first_kickoff).getTime() - LOCK_LEAD_MS : null
+  const lockMs =
+    kickoffLock === null
+      ? league.lock_at
+        ? new Date(league.lock_at).getTime()
+        : null
+      : Math.min(kickoffLock, league.lock_at ? new Date(league.lock_at).getTime() : Infinity)
+  const locked = lockMs !== null && s.season.teams_set_at !== null && Date.now() >= lockMs
+  return {
+    league,
+    ...s,
+    viewer,
+    mine,
+    isCommissioner,
+    locked,
+    open: s.season.teams_set_at !== null && s.season.first_kickoff !== null && !locked && !league.finalized_at,
+    lockAt: lockMs === null ? null : new Date(lockMs).toISOString(),
+    round: currentRound(s.games),
+    over: seasonOver(s.games),
+    entries: entries.map((e) => publicEntry(e)),
+  }
+})
+export type LeagueView = Awaited<ReturnType<typeof getLeague>>
+
+/** Drafts and user ids never leave this file except to their owner. */
+const publicEntry = (e: Entry) => ({
+  id: e.id,
+  team_name: e.team_name,
+  manager_name: e.manager_name,
+  submitted: e.submitted_at !== null,
+  paid: e.paid,
+  created_at: e.created_at,
+})
+
+/** Everyone's rosters and scores. Empty until lock, whoever is asking, commissioner included. */
+export const getBoard = cache(async (slug: string) => {
+  const v = await getLeague(slug)
+  if (!v.locked) return []
+  const db = serviceClient(),
+    entries =
+      ok(
+        await db.from('entries').select('*').eq('league_id', v.league.id).not('submitted_at', 'is', null),
+        'entries',
+      ) ?? []
+  return loadBoard(db, v.league, entries, v, v.round)
+})
+
+export async function getPool(year: number) {
+  const db = serviceClient()
+  return readAll(
+    (a, b) =>
+      db
+        .from('players')
+        .select('player_id, full_name, position, team, injury_status, season_points')
+        .eq('year', year)
+        .eq('available', true)
+        .order('season_points', { ascending: false })
+        .order('player_id')
+        .range(a, b),
+    'pool',
+  )
+}
+export async function getMyPicks(entryId: string) {
+  return (
+    ok(await serviceClient().from('entry_players').select('slot, player_id').eq('entry_id', entryId), 'my picks') ?? []
+  )
+}
+export async function getRecaps(leagueId: string) {
+  return (
+    ok(
+      await serviceClient().from('recaps').select('*').eq('league_id', leagueId).order('round', { ascending: false }),
+      'recaps',
+    ) ?? []
+  )
+}
+export const getLastSync = cache(
+  async () =>
+    ok(
+      await serviceClient()
+        .from('sync_runs')
+        .select('finished_at')
+        .eq('ok', true)
+        .order('finished_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      'sync',
+    )?.finished_at ?? null,
+)
+export async function getMyLeagues(viewer: Viewer) {
+  const db = serviceClient()
+  const [joined, run] = await Promise.all([
+    db
+      .from('entries')
+      .select('team_name, submitted_at, leagues(id, slug, name, year, finalized_at)')
+      .eq('user_id', viewer.id),
+    db.from('leagues').select('id, slug, name, year, finalized_at').eq('commissioner_id', viewer.id),
+  ])
+  const out = new Map<
+    string,
+    { slug: string; name: string; year: number; final: boolean; team: string | null; submitted: boolean; runs: boolean }
+  >()
+  for (const e of ok(joined, 'my entries') ?? [])
+    if (e.leagues)
+      out.set(e.leagues.id, {
+        slug: e.leagues.slug,
+        name: e.leagues.name,
+        year: e.leagues.year,
+        final: e.leagues.finalized_at !== null,
+        team: e.team_name,
+        submitted: e.submitted_at !== null,
+        runs: false,
+      })
+  for (const l of ok(run, 'my leagues') ?? [])
+    out.set(l.id, {
+      ...(out.get(l.id) ?? { team: null, submitted: false }),
+      slug: l.slug,
+      name: l.name,
+      year: l.year,
+      final: l.finalized_at !== null,
+      runs: true,
+    })
+  return [...out.values()].sort((a, b) => b.year - a.year || a.name.localeCompare(b.name))
+}
+export async function getInvite(code: string) {
+  const db = serviceClient(),
+    l = ok(
+      await db
+        .from('leagues')
+        .select('id, slug, name, year, entry_fee_cents, payment_note, finalized_at, lock_at')
+        .eq('invite_code', code)
+        .maybeSingle(),
+      'invite',
+    )
+  if (!l) return null
+  const [{ data: lockAt }, season, count] = await Promise.all([
+    db.rpc('league_lock_at', { p_league: l.id }),
+    db.from('seasons').select('*').eq('year', l.year).single(),
+    db.from('entries').select('id', { count: 'exact', head: true }).eq('league_id', l.id),
+  ])
+  const closed = l.finalized_at !== null || (lockAt !== null && Date.now() >= new Date(lockAt).getTime())
+  return { ...l, closed, lockAt: lockAt as string | null, teams: count.count ?? 0, season: ok(season, 'season')! }
+}
+export interface CommishData {
+  invite: string
+  adjustments: { id: string; entry_id: string; round: number; points: number; reason: string }[]
+  log: { id: number; action: string; created_at: string }[]
+}
+export async function getCommishData(slug: string): Promise<CommishData> {
+  const v = await getLeague(slug)
+  if (!v.isCommissioner) notFound()
+  const db = serviceClient(),
+    ids = v.entries.map((e) => e.id)
+  const [adj, log] = await Promise.all([
+    db
+      .from('score_adjustments')
+      .select('id, entry_id, round, points, reason')
+      .in('entry_id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']),
+    db
+      .from('audit_log')
+      .select('id, action, created_at')
+      .eq('league_id', v.league.id)
+      .order('created_at', { ascending: false })
+      .limit(15),
+  ])
+  return { invite: v.league.invite_code, adjustments: ok(adj, 'adjustments') ?? [], log: ok(log, 'log') ?? [] }
+}
+/** Raw stat lines behind a score. Player stats are public; which team owns the player is checked by the caller. */
+export async function getStatLines(year: number, ids: string[]) {
+  return ids.length
+    ? (ok(
+        await serviceClient()
+          .from('player_stats')
+          .select('round, player_id, stats, points, appeared')
+          .eq('year', year)
+          .in('player_id', ids),
+        'stat lines',
+      ) ?? [])
+    : []
+}
+export async function getAdjustments(entryId: string) {
+  return (
+    ok(
+      await serviceClient()
+        .from('score_adjustments')
+        .select('id, round, points, reason')
+        .eq('entry_id', entryId)
+        .order('created_at'),
+      'adjustments',
+    ) ?? []
+  )
+}
+/** What every player scored across a finished postseason. Used only by the practice builder. */
+export async function getRoundTotals(year: number) {
+  const db = serviceClient(),
+    out = new Map<string, number>()
+  for (const s of await readAll(
+    (a, b) =>
+      db
+        .from('player_stats')
+        .select('player_id, points')
+        .eq('year', year)
+        .order('player_id')
+        .order('round')
+        .range(a, b),
+    'totals',
+  ))
+    out.set(s.player_id, (out.get(s.player_id) ?? 0) + s.points)
+  return out
+}

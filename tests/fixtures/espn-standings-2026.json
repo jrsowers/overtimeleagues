@@ -1,0 +1,434 @@
+{
+  "children": [
+    {
+      "abbreviation": "AFC",
+      "standings": {
+        "entries": [
+          {
+            "team": {
+              "abbreviation": "TEN",
+              "displayName": "Tennessee Titans",
+              "name": "Titans"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 14.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "LAC",
+              "displayName": "Los Angeles Chargers",
+              "name": "Chargers"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 15.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "MIA",
+              "displayName": "Miami Dolphins",
+              "name": "Dolphins"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 16.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "BUF",
+              "displayName": "Buffalo Bills",
+              "name": "Bills"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 1.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "DEN",
+              "displayName": "Denver Broncos",
+              "name": "Broncos"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 2.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "JAX",
+              "displayName": "Jacksonville Jaguars",
+              "name": "Jaguars"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 3.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "CIN",
+              "displayName": "Cincinnati Bengals",
+              "name": "Bengals"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 4.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "KC",
+              "displayName": "Kansas City Chiefs",
+              "name": "Chiefs"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 5.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "CLE",
+              "displayName": "Cleveland Browns",
+              "name": "Browns"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 6.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "PIT",
+              "displayName": "Pittsburgh Steelers",
+              "name": "Steelers"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 7.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "NE",
+              "displayName": "New England Patriots",
+              "name": "Patriots"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 8.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "HOU",
+              "displayName": "Houston Texans",
+              "name": "Texans"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 9.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "LV",
+              "displayName": "Las Vegas Raiders",
+              "name": "Raiders"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 10.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "NYJ",
+              "displayName": "New York Jets",
+              "name": "Jets"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 11.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "BAL",
+              "displayName": "Baltimore Ravens",
+              "name": "Ravens"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 12.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "IND",
+              "displayName": "Indianapolis Colts",
+              "name": "Colts"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 13.0
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "abbreviation": "NFC",
+      "standings": {
+        "entries": [
+          {
+            "team": {
+              "abbreviation": "SF",
+              "displayName": "San Francisco 49ers",
+              "name": "49ers"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 1.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "ARI",
+              "displayName": "Arizona Cardinals",
+              "name": "Cardinals"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 13.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "ATL",
+              "displayName": "Atlanta Falcons",
+              "name": "Falcons"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 15.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "NO",
+              "displayName": "New Orleans Saints",
+              "name": "Saints"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 16.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "CHI",
+              "displayName": "Chicago Bears",
+              "name": "Bears"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 2.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "DET",
+              "displayName": "Detroit Lions",
+              "name": "Lions"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 5.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "MIN",
+              "displayName": "Minnesota Vikings",
+              "name": "Vikings"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 6.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "SEA",
+              "displayName": "Seattle Seahawks",
+              "name": "Seahawks"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 7.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "NYG",
+              "displayName": "New York Giants",
+              "name": "Giants"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 3.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "CAR",
+              "displayName": "Carolina Panthers",
+              "name": "Panthers"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 4.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "LAR",
+              "displayName": "Los Angeles Rams",
+              "name": "Rams"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 8.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "GB",
+              "displayName": "Green Bay Packers",
+              "name": "Packers"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 9.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "WSH",
+              "displayName": "Washington Commanders",
+              "name": "Commanders"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 10.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "TB",
+              "displayName": "Tampa Bay Buccaneers",
+              "name": "Buccaneers"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 11.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "DAL",
+              "displayName": "Dallas Cowboys",
+              "name": "Cowboys"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 12.0
+              }
+            ]
+          },
+          {
+            "team": {
+              "abbreviation": "PHI",
+              "displayName": "Philadelphia Eagles",
+              "name": "Eagles"
+            },
+            "stats": [
+              {
+                "name": "playoffSeed",
+                "value": 14.0
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

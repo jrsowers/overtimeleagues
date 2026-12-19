@@ -1,0 +1,1787 @@
+[
+{
+"position": "DEF",
+"name": "Broncos",
+"team": "DEN",
+"round": 1,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Broncos",
+"team": "DEN",
+"round": 2,
+"expected": 12.0,
+"stats": {
+"sack": 3.0,
+"int": 2.0,
+"ff": 4.0,
+"fum_rec": 3.0,
+"pts_allow": 30.0
+}
+},
+{
+"position": "DEF",
+"name": "Broncos",
+"team": "DEN",
+"round": 3,
+"expected": 9.0,
+"stats": {
+"sack": 5.0,
+"pts_allow": 10.0
+}
+},
+{
+"position": "DEF",
+"name": "Chargers",
+"team": "LAC",
+"round": 1,
+"expected": 10.0,
+"stats": {
+"sack": 5.0,
+"int": 1.0,
+"ff": 2.0,
+"fum_rec": 1.0,
+"pts_allow": 16.0
+}
+},
+{
+"position": "DEF",
+"name": "Chargers",
+"team": "LAC",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Chargers",
+"team": "LAC",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Jaguars",
+"team": "JAX",
+"round": 1,
+"expected": 3.0,
+"stats": {
+"sack": 1.0,
+"def_st_ff": 1.0,
+"def_st_fum_rec": 1.0,
+"pts_allow": 27.0
+}
+},
+{
+"position": "DEF",
+"name": "Jaguars",
+"team": "JAX",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Jaguars",
+"team": "JAX",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Packers",
+"team": "GB",
+"round": 1,
+"expected": 4.0,
+"stats": {
+"sack": 1.0,
+"int": 2.0,
+"ff": 1.0,
+"pts_allow": 31.0
+}
+},
+{
+"position": "DEF",
+"name": "Packers",
+"team": "GB",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Packers",
+"team": "GB",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Panthers",
+"team": "CAR",
+"round": 1,
+"expected": 2.0,
+"stats": {
+"sack": 1.0,
+"int": 1.0,
+"blk_kick": 1.0,
+"pts_allow": 34.0
+}
+},
+{
+"position": "DEF",
+"name": "Panthers",
+"team": "CAR",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Panthers",
+"team": "CAR",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Patriots",
+"team": "NE",
+"round": 1,
+"expected": 15.0,
+"stats": {
+"sack": 6.0,
+"ff": 2.0,
+"fum_rec": 1.0,
+"pts_allow": 3.0
+}
+},
+{
+"position": "DEF",
+"name": "Patriots",
+"team": "NE",
+"round": 2,
+"expected": 20.0,
+"stats": {
+"sack": 3.0,
+"int": 4.0,
+"ff": 1.0,
+"fum_rec": 1.0,
+"def_td": 1.0,
+"pts_allow": 16.0
+}
+},
+{
+"position": "DEF",
+"name": "Patriots",
+"team": "NE",
+"round": 3,
+"expected": 11.0,
+"stats": {
+"sack": 3.0,
+"int": 1.0,
+"ff": 1.0,
+"fum_rec": 1.0,
+"blk_kick": 1.0,
+"pts_allow": 7.0
+}
+},
+{
+"position": "DEF",
+"name": "Seahawks",
+"team": "SEA",
+"round": 1,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Seahawks",
+"team": "SEA",
+"round": 2,
+"expected": 21.0,
+"stats": {
+"sack": 2.0,
+"int": 1.0,
+"ff": 3.0,
+"fum_rec": 2.0,
+"def_st_td": 1.0,
+"pts_allow": 6.0
+}
+},
+{
+"position": "DEF",
+"name": "Seahawks",
+"team": "SEA",
+"round": 3,
+"expected": 3.0,
+"stats": {
+"sack": 1.0,
+"ff": 2.0,
+"def_st_fum_rec": 1.0,
+"pts_allow": 27.0
+}
+},
+{
+"position": "DEF",
+"name": "Steelers",
+"team": "PIT",
+"round": 1,
+"expected": 10.0,
+"stats": {
+"sack": 3.0,
+"int": 1.0,
+"ff": 2.0,
+"fum_rec": 2.0,
+"pts_allow": 18.0
+}
+},
+{
+"position": "DEF",
+"name": "Steelers",
+"team": "PIT",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Steelers",
+"team": "PIT",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "DEF",
+"name": "Texans",
+"team": "HOU",
+"round": 1,
+"expected": 27.0,
+"stats": {
+"sack": 4.0,
+"int": 1.0,
+"ff": 2.0,
+"fum_rec": 1.0,
+"def_td": 2.0,
+"pts_allow": 6.0
+}
+},
+{
+"position": "DEF",
+"name": "Texans",
+"team": "HOU",
+"round": 2,
+"expected": 11.0,
+"stats": {
+"sack": 5.0,
+"int": 1.0,
+"ff": 4.0,
+"fum_rec": 2.0,
+"pts_allow": 22.0
+}
+},
+{
+"position": "DEF",
+"name": "Texans",
+"team": "HOU",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Ka'imi Fairbairn",
+"team": "HOU",
+"round": 1,
+"expected": 8.0,
+"stats": {
+"fgm": 1.0,
+"fgm_50p": 1.0,
+"xpm": 3.0,
+"xpmiss": 1.0
+}
+},
+{
+"position": "K",
+"name": "Ka'imi Fairbairn",
+"team": "HOU",
+"round": 2,
+"expected": 12.0,
+"stats": {
+"fgm": 3.0,
+"fgm_50p": 1.0,
+"fgm_20_29": 2.0,
+"xpm": 1.0
+}
+},
+{
+"position": "K",
+"name": "Ka'imi Fairbairn",
+"team": "HOU",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Brandon McManus",
+"team": "GB",
+"round": 1,
+"expected": 3.0,
+"stats": {
+"xpm": 3.0,
+"xpmiss": 1.0
+}
+},
+{
+"position": "K",
+"name": "Brandon McManus",
+"team": "GB",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Brandon McManus",
+"team": "GB",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Cairo Santos",
+"team": "CHI",
+"round": 1,
+"expected": 13.0,
+"stats": {
+"fgm": 3.0,
+"fgm_50p": 1.0,
+"fgm_20_29": 1.0,
+"fgm_30_39": 1.0,
+"xpm": 2.0
+}
+},
+{
+"position": "K",
+"name": "Cairo Santos",
+"team": "CHI",
+"round": 2,
+"expected": 5.0,
+"stats": {
+"fgm": 1.0,
+"fgm_40_49": 1.0,
+"xpm": 2.0
+}
+},
+{
+"position": "K",
+"name": "Cairo Santos",
+"team": "CHI",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Cam Little",
+"team": "JAX",
+"round": 1,
+"expected": 6.0,
+"stats": {
+"fgm": 1.0,
+"fgm_40_49": 1.0,
+"xpm": 3.0
+}
+},
+{
+"position": "K",
+"name": "Cam Little",
+"team": "JAX",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Cam Little",
+"team": "JAX",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Cameron Dicker",
+"team": "LAC",
+"round": 1,
+"expected": 3.0,
+"stats": {
+"fgm": 1.0,
+"fgm_20_29": 1.0
+}
+},
+{
+"position": "K",
+"name": "Cameron Dicker",
+"team": "LAC",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Cameron Dicker",
+"team": "LAC",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Chris Boswell",
+"team": "PIT",
+"round": 1,
+"expected": 6.0,
+"stats": {
+"fgm": 2.0,
+"fgm_30_39": 2.0
+}
+},
+{
+"position": "K",
+"name": "Chris Boswell",
+"team": "PIT",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Chris Boswell",
+"team": "PIT",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Jason Myers",
+"team": "SEA",
+"round": 1,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Jason Myers",
+"team": "SEA",
+"round": 2,
+"expected": 11.0,
+"stats": {
+"fgm": 2.0,
+"fgm_20_29": 1.0,
+"fgm_30_39": 1.0,
+"xpm": 5.0
+}
+},
+{
+"position": "K",
+"name": "Jason Myers",
+"team": "SEA",
+"round": 3,
+"expected": 7.0,
+"stats": {
+"fgm": 1.0,
+"fgm_20_29": 1.0,
+"xpm": 4.0
+}
+},
+{
+"position": "K",
+"name": "Ryan Fitzgerald",
+"team": "CAR",
+"round": 1,
+"expected": 7.0,
+"stats": {
+"fgm": 1.0,
+"fgm_40_49": 1.0,
+"xpm": 4.0
+}
+},
+{
+"position": "K",
+"name": "Ryan Fitzgerald",
+"team": "CAR",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Ryan Fitzgerald",
+"team": "CAR",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Wil Lutz",
+"team": "DEN",
+"round": 1,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "K",
+"name": "Wil Lutz",
+"team": "DEN",
+"round": 2,
+"expected": 17.0,
+"stats": {
+"fgm": 4.0,
+"fgm_50p": 1.0,
+"fgm_20_29": 2.0,
+"fgm_30_39": 1.0,
+"xpm": 3.0
+}
+},
+{
+"position": "K",
+"name": "Wil Lutz",
+"team": "DEN",
+"round": 3,
+"expected": 1.0,
+"stats": {
+"xpm": 1.0
+}
+},
+{
+"position": "QB",
+"name": "Bo Nix",
+"team": "DEN",
+"round": 1,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "QB",
+"name": "Bo Nix",
+"team": "DEN",
+"round": 2,
+"expected": 24.1,
+"stats": {
+"pass_yd": 279.0,
+"pass_td": 3.0,
+"pass_int": 1.0,
+"rush_yd": 29.0
+}
+},
+{
+"position": "QB",
+"name": "Bo Nix",
+"team": "DEN",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "QB",
+"name": "Drake Maye",
+"team": "NE",
+"round": 1,
+"expected": 17.3,
+"stats": {
+"pass_yd": 268.0,
+"pass_td": 1.0,
+"pass_int": 1.0,
+"rush_yd": 66.0,
+"fum_lost": 1.0
+}
+},
+{
+"position": "QB",
+"name": "Drake Maye",
+"team": "NE",
+"round": 2,
+"expected": 14.2,
+"stats": {
+"pass_yd": 179.0,
+"pass_td": 3.0,
+"pass_int": 1.0,
+"rush_yd": 10.0,
+"fum_lost": 2.0
+}
+},
+{
+"position": "QB",
+"name": "Drake Maye",
+"team": "NE",
+"round": 3,
+"expected": 15.9,
+"stats": {
+"pass_yd": 86.0,
+"rush_yd": 65.0,
+"rush_td": 1.0
+}
+},
+{
+"position": "QB",
+"name": "Jalen Hurts",
+"team": "PHI",
+"round": 1,
+"expected": 12.1,
+"stats": {
+"pass_yd": 168.0,
+"pass_td": 1.0,
+"rush_yd": 14.0
+}
+},
+{
+"position": "QB",
+"name": "Jalen Hurts",
+"team": "PHI",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "QB",
+"name": "Jalen Hurts",
+"team": "PHI",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "QB",
+"name": "Josh Allen",
+"team": "BUF",
+"round": 1,
+"expected": 30.2,
+"stats": {
+"pass_yd": 273.0,
+"pass_td": 1.0,
+"rush_yd": 33.0,
+"rush_td": 2.0
+}
+},
+{
+"position": "QB",
+"name": "Josh Allen",
+"team": "BUF",
+"round": 2,
+"expected": 21.9,
+"stats": {
+"pass_yd": 283.0,
+"pass_td": 3.0,
+"pass_int": 2.0,
+"rush_yd": 66.0,
+"fum_lost": 2.0
+}
+},
+{
+"position": "QB",
+"name": "Josh Allen",
+"team": "BUF",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "QB",
+"name": "Matthew Stafford",
+"team": "LAR",
+"round": 1,
+"expected": 22.2,
+"stats": {
+"pass_yd": 304.0,
+"pass_td": 3.0,
+"pass_int": 1.0
+}
+},
+{
+"position": "QB",
+"name": "Matthew Stafford",
+"team": "LAR",
+"round": 2,
+"expected": 10.2,
+"stats": {
+"pass_yd": 258.0,
+"rush_yd": -1.0
+}
+},
+{
+"position": "QB",
+"name": "Matthew Stafford",
+"team": "LAR",
+"round": 3,
+"expected": 28.6,
+"stats": {
+"pass_yd": 374.0,
+"pass_td": 3.0,
+"rush_yd": 16.0
+}
+},
+{
+"position": "QB",
+"name": "Trevor Lawrence",
+"team": "JAX",
+"round": 1,
+"expected": 19.4,
+"stats": {
+"pass_yd": 207.0,
+"pass_td": 3.0,
+"pass_int": 2.0,
+"rush_yd": 31.0
+}
+},
+{
+"position": "QB",
+"name": "Trevor Lawrence",
+"team": "JAX",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "QB",
+"name": "Trevor Lawrence",
+"team": "JAX",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "D'Andre Swift",
+"team": "CHI",
+"round": 1,
+"expected": 16.2,
+"stats": {
+"rush_yd": 54.0,
+"rush_td": 1.0,
+"rec": 2.0,
+"rec_yd": 38.0
+}
+},
+{
+"position": "RB",
+"name": "D'Andre Swift",
+"team": "CHI",
+"round": 2,
+"expected": 7.6,
+"stats": {
+"rush_yd": 76.0
+}
+},
+{
+"position": "RB",
+"name": "D'Andre Swift",
+"team": "CHI",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Christian McCaffrey",
+"team": "SF",
+"round": 1,
+"expected": 26.4,
+"stats": {
+"rush_yd": 48.0,
+"rec": 6.0,
+"rec_yd": 66.0,
+"rec_td": 2.0
+}
+},
+{
+"position": "RB",
+"name": "Christian McCaffrey",
+"team": "SF",
+"round": 2,
+"expected": 9.9,
+"stats": {
+"rush_yd": 35.0,
+"rec": 5.0,
+"rec_yd": 39.0
+}
+},
+{
+"position": "RB",
+"name": "Christian McCaffrey",
+"team": "SF",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "James Cook",
+"team": "BUF",
+"round": 1,
+"expected": 6.1,
+"stats": {
+"rush_yd": 46.0,
+"rec": 2.0,
+"rec_yd": 5.0
+}
+},
+{
+"position": "RB",
+"name": "James Cook",
+"team": "BUF",
+"round": 2,
+"expected": 13.1,
+"stats": {
+"rush_yd": 117.0,
+"rec": 2.0,
+"rec_yd": 24.0,
+"fum_lost": 1.0
+}
+},
+{
+"position": "RB",
+"name": "James Cook",
+"team": "BUF",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Josh Jacobs",
+"team": "GB",
+"round": 1,
+"expected": 6.3,
+"stats": {
+"rush_yd": 55.0,
+"rec": 1.0,
+"rec_yd": 3.0
+}
+},
+{
+"position": "RB",
+"name": "Josh Jacobs",
+"team": "GB",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Josh Jacobs",
+"team": "GB",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Kenneth Walker",
+"team": "SEA",
+"round": 1,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Kenneth Walker",
+"team": "SEA",
+"round": 2,
+"expected": 34.0,
+"stats": {
+"rush_yd": 116.0,
+"rush_td": 3.0,
+"rec": 3.0,
+"rec_yd": 29.0
+}
+},
+{
+"position": "RB",
+"name": "Kenneth Walker",
+"team": "SEA",
+"round": 3,
+"expected": 19.1,
+"stats": {
+"rush_yd": 62.0,
+"rush_td": 1.0,
+"rec": 4.0,
+"rec_yd": 49.0
+}
+},
+{
+"position": "RB",
+"name": "Kyren Williams",
+"team": "LAR",
+"round": 1,
+"expected": 14.5,
+"stats": {
+"rush_yd": 57.0,
+"rec": 2.0,
+"rec_yd": 18.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "RB",
+"name": "Kyren Williams",
+"team": "LAR",
+"round": 2,
+"expected": 25.7,
+"stats": {
+"rush_yd": 87.0,
+"rush_td": 2.0,
+"rec": 4.0,
+"rec_yd": 30.0
+}
+},
+{
+"position": "RB",
+"name": "Kyren Williams",
+"team": "LAR",
+"round": 3,
+"expected": 13.1,
+"stats": {
+"rush_yd": 39.0,
+"rec": 2.0,
+"rec_yd": 22.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "RB",
+"name": "Omarion Hampton",
+"team": "LAC",
+"round": 1,
+"expected": -0.1,
+"stats": {
+"rush_yd": -1.0
+}
+},
+{
+"position": "RB",
+"name": "Omarion Hampton",
+"team": "LAC",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Omarion Hampton",
+"team": "LAC",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Rico Dowdle",
+"team": "CAR",
+"round": 1,
+"expected": 2.0,
+"stats": {
+"rush_yd": 9.0,
+"rec": 1.0,
+"rec_yd": 6.0
+}
+},
+{
+"position": "RB",
+"name": "Rico Dowdle",
+"team": "CAR",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Rico Dowdle",
+"team": "CAR",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Saquon Barkley",
+"team": "PHI",
+"round": 1,
+"expected": 14.6,
+"stats": {
+"rush_yd": 106.0,
+"rec": 3.0,
+"rec_yd": 25.0
+}
+},
+{
+"position": "RB",
+"name": "Saquon Barkley",
+"team": "PHI",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Saquon Barkley",
+"team": "PHI",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Travis Etienne",
+"team": "JAX",
+"round": 1,
+"expected": 20.1,
+"stats": {
+"rush_yd": 67.0,
+"rec": 5.0,
+"rec_yd": 49.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "RB",
+"name": "Travis Etienne",
+"team": "JAX",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "Travis Etienne",
+"team": "JAX",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "RB",
+"name": "TreVeyon Henderson",
+"team": "NE",
+"round": 1,
+"expected": 4.1,
+"stats": {
+"rush_yd": 27.0,
+"rec": 1.0,
+"rec_yd": 9.0
+}
+},
+{
+"position": "RB",
+"name": "TreVeyon Henderson",
+"team": "NE",
+"round": 2,
+"expected": 2.8,
+"stats": {
+"rush_yd": 25.0,
+"rec": 1.0,
+"rec_yd": -2.0
+}
+},
+{
+"position": "RB",
+"name": "TreVeyon Henderson",
+"team": "NE",
+"round": 3,
+"expected": 0.5,
+"stats": {
+"rush_yd": 5.0
+}
+},
+{
+"position": "TE",
+"name": "Cole Kmet",
+"team": "CHI",
+"round": 1,
+"expected": 0.1,
+"stats": {
+"rush_yd": 1.0
+}
+},
+{
+"position": "TE",
+"name": "Cole Kmet",
+"team": "CHI",
+"round": 2,
+"expected": 10.6,
+"stats": {
+"rec": 3.0,
+"rec_yd": 31.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "TE",
+"name": "Cole Kmet",
+"team": "CHI",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Colston Loveland",
+"team": "CHI",
+"round": 1,
+"expected": 19.7,
+"stats": {
+"rec": 8.0,
+"rec_yd": 137.0,
+"rec_2pt": 1.0
+}
+},
+{
+"position": "TE",
+"name": "Colston Loveland",
+"team": "CHI",
+"round": 2,
+"expected": 7.6,
+"stats": {
+"rec": 4.0,
+"rec_yd": 56.0
+}
+},
+{
+"position": "TE",
+"name": "Colston Loveland",
+"team": "CHI",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Dallas Goeddert",
+"team": "PHI",
+"round": 1,
+"expected": 17.4,
+"stats": {
+"rush_yd": 1.0,
+"rush_td": 1.0,
+"rec": 4.0,
+"rec_yd": 33.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "TE",
+"name": "Dallas Goeddert",
+"team": "PHI",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Dallas Goeddert",
+"team": "PHI",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Dalton Kincaid",
+"team": "BUF",
+"round": 1,
+"expected": 10.3,
+"stats": {
+"rec": 3.0,
+"rec_yd": 28.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "TE",
+"name": "Dalton Kincaid",
+"team": "BUF",
+"round": 2,
+"expected": 17.3,
+"stats": {
+"rec": 6.0,
+"rec_yd": 83.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "TE",
+"name": "Dalton Kincaid",
+"team": "BUF",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "George Kittle",
+"team": "SF",
+"round": 1,
+"expected": 1.1,
+"stats": {
+"rec": 1.0,
+"rec_yd": 6.0
+}
+},
+{
+"position": "TE",
+"name": "George Kittle",
+"team": "SF",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "George Kittle",
+"team": "SF",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Hunter Henry",
+"team": "NE",
+"round": 1,
+"expected": 13.9,
+"stats": {
+"rec": 3.0,
+"rec_yd": 64.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "TE",
+"name": "Hunter Henry",
+"team": "NE",
+"round": 2,
+"expected": 1.0,
+"stats": {
+"rec": 1.0,
+"rec_yd": 5.0
+}
+},
+{
+"position": "TE",
+"name": "Hunter Henry",
+"team": "NE",
+"round": 3,
+"expected": 2.2,
+"stats": {
+"rec": 2.0,
+"rec_yd": 12.0
+}
+},
+{
+"position": "TE",
+"name": "Luke Musgrave",
+"team": "GB",
+"round": 1,
+"expected": 1.4,
+"stats": {
+"rec": 1.0,
+"rec_yd": 9.0
+}
+},
+{
+"position": "TE",
+"name": "Luke Musgrave",
+"team": "GB",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Luke Musgrave",
+"team": "GB",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Oronde Gadsden",
+"team": "LAC",
+"round": 1,
+"expected": 4.5,
+"stats": {
+"rec": 3.0,
+"rec_yd": 30.0
+}
+},
+{
+"position": "TE",
+"name": "Oronde Gadsden",
+"team": "LAC",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Oronde Gadsden",
+"team": "LAC",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Pat Freiermuth",
+"team": "PIT",
+"round": 1,
+"expected": 2.3,
+"stats": {
+"rec": 1.0,
+"rec_yd": 18.0
+}
+},
+{
+"position": "TE",
+"name": "Pat Freiermuth",
+"team": "PIT",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Pat Freiermuth",
+"team": "PIT",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Tommy Tremble",
+"team": "CAR",
+"round": 1,
+"expected": 3.7,
+"stats": {
+"rec": 3.0,
+"rec_yd": 22.0
+}
+},
+{
+"position": "TE",
+"name": "Tommy Tremble",
+"team": "CAR",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "TE",
+"name": "Tommy Tremble",
+"team": "CAR",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "AJ Brown",
+"team": "PHI",
+"round": 1,
+"expected": 4.0,
+"stats": {
+"rec": 3.0,
+"rec_yd": 25.0
+}
+},
+{
+"position": "WR",
+"name": "AJ Brown",
+"team": "PHI",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "AJ Brown",
+"team": "PHI",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Courtland Sutton",
+"team": "DEN",
+"round": 1,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Courtland Sutton",
+"team": "DEN",
+"round": 2,
+"expected": 7.3,
+"stats": {
+"rec": 4.0,
+"rec_yd": 53.0
+}
+},
+{
+"position": "WR",
+"name": "Courtland Sutton",
+"team": "DEN",
+"round": 3,
+"expected": 9.2,
+"stats": {
+"rec": 3.0,
+"rec_yd": 17.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "WR",
+"name": "DJ Moore",
+"team": "CHI",
+"round": 1,
+"expected": 14.9,
+"stats": {
+"rush_yd": -5.0,
+"rec": 6.0,
+"rec_yd": 64.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "WR",
+"name": "DJ Moore",
+"team": "CHI",
+"round": 2,
+"expected": 14.5,
+"stats": {
+"rush_yd": 8.0,
+"rec": 5.0,
+"rec_yd": 52.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "WR",
+"name": "DJ Moore",
+"team": "CHI",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "DK Metcalf",
+"team": "PIT",
+"round": 1,
+"expected": 5.2,
+"stats": {
+"rec": 2.0,
+"rec_yd": 42.0
+}
+},
+{
+"position": "WR",
+"name": "DK Metcalf",
+"team": "PIT",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "DK Metcalf",
+"team": "PIT",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Jakobi Meyers",
+"team": "JAX",
+"round": 1,
+"expected": 1.7,
+"stats": {
+"rec": 1.0,
+"rec_yd": 12.0
+}
+},
+{
+"position": "WR",
+"name": "Jakobi Meyers",
+"team": "JAX",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Jakobi Meyers",
+"team": "JAX",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Jaxon Smith-Njigba",
+"team": "SEA",
+"round": 1,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Jaxon Smith-Njigba",
+"team": "SEA",
+"round": 2,
+"expected": 9.4,
+"stats": {
+"rec": 3.0,
+"rec_yd": 19.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "WR",
+"name": "Jaxon Smith-Njigba",
+"team": "SEA",
+"round": 3,
+"expected": 26.3,
+"stats": {
+"rec": 10.0,
+"rec_yd": 153.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "WR",
+"name": "Jayden Reed",
+"team": "GB",
+"round": 1,
+"expected": 13.7,
+"stats": {
+"rush_yd": 14.0,
+"rec": 4.0,
+"rec_yd": 43.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "WR",
+"name": "Jayden Reed",
+"team": "GB",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Jayden Reed",
+"team": "GB",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Ladd McConkey",
+"team": "LAC",
+"round": 1,
+"expected": 4.7,
+"stats": {
+"rec": 3.0,
+"rec_yd": 32.0
+}
+},
+{
+"position": "WR",
+"name": "Ladd McConkey",
+"team": "LAC",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Ladd McConkey",
+"team": "LAC",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Nico Collins",
+"team": "HOU",
+"round": 1,
+"expected": 3.6,
+"stats": {
+"rec": 3.0,
+"rec_yd": 21.0
+}
+},
+{
+"position": "WR",
+"name": "Nico Collins",
+"team": "HOU",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Nico Collins",
+"team": "HOU",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Puka Nacua",
+"team": "LAR",
+"round": 1,
+"expected": 29.5,
+"stats": {
+"rush_yd": 14.0,
+"rush_td": 1.0,
+"rec": 10.0,
+"rec_yd": 111.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "WR",
+"name": "Puka Nacua",
+"team": "LAR",
+"round": 2,
+"expected": 8.7,
+"stats": {
+"rush_yd": 6.0,
+"rec": 5.0,
+"rec_yd": 56.0
+}
+},
+{
+"position": "WR",
+"name": "Puka Nacua",
+"team": "LAR",
+"round": 3,
+"expected": 27.4,
+"stats": {
+"rush_yd": 4.0,
+"rec": 9.0,
+"rec_yd": 165.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "WR",
+"name": "Quentin Johnston",
+"team": "LAC",
+"round": 1,
+"expected": 3.5,
+"stats": {
+"rec": 3.0,
+"rec_yd": 20.0
+}
+},
+{
+"position": "WR",
+"name": "Quentin Johnston",
+"team": "LAC",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Quentin Johnston",
+"team": "LAC",
+"round": 3,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Stefon Diggs",
+"team": "NE",
+"round": 1,
+"expected": 2.6,
+"stats": {
+"rec": 2.0,
+"rec_yd": 16.0
+}
+},
+{
+"position": "WR",
+"name": "Stefon Diggs",
+"team": "NE",
+"round": 2,
+"expected": 12.0,
+"stats": {
+"rec": 4.0,
+"rec_yd": 40.0,
+"rec_td": 1.0
+}
+},
+{
+"position": "WR",
+"name": "Stefon Diggs",
+"team": "NE",
+"round": 3,
+"expected": 4.2,
+"stats": {
+"rec": 5.0,
+"rec_yd": 17.0
+}
+},
+{
+"position": "WR",
+"name": "Tetairoa McMillan",
+"team": "CAR",
+"round": 1,
+"expected": 10.6,
+"stats": {
+"rec": 5.0,
+"rec_yd": 81.0
+}
+},
+{
+"position": "WR",
+"name": "Tetairoa McMillan",
+"team": "CAR",
+"round": 2,
+"expected": 0,
+"stats": {}
+},
+{
+"position": "WR",
+"name": "Tetairoa McMillan",
+"team": "CAR",
+"round": 3,
+"expected": 0,
+"stats": {}
+}
+]

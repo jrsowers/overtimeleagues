@@ -1,0 +1,221 @@
+import Link from 'next/link'
+import { Check, Circle } from 'lucide-react'
+import { Countdown } from '@/components/league/countdown'
+import { GamesStrip } from '@/components/league/games-strip'
+import { Leaderboard } from '@/components/league/leaderboard'
+import { ReplayIntro } from '@/components/league/week-intro'
+import { LiveRefresh } from '@/components/ui/live-refresh'
+import { Notice, PageHeader } from '@/components/ui/page'
+import { SectionHeader, StatTile } from '@/components/ui/primitives'
+import { getBoard, getLastSync, getLeague, getRecaps } from '@/lib/data/access'
+import { fmtDateTime, money, pts } from '@/lib/format'
+import { payouts, prizeSplit } from '@/lib/scoring/standings'
+import { anyLive } from '@/lib/season/status'
+import { roundName } from '@/lib/season/config'
+
+export default async function Page({ params }: PageProps<'/l/[slug]'>) {
+  const { slug } = await params,
+    v = await getLeague(slug)
+  return v.locked ? <Board slug={slug} /> : <Lobby slug={slug} />
+}
+
+async function Board({ slug }: { slug: string }) {
+  const v = await getLeague(slug),
+    [rows, recaps, sync] = await Promise.all([getBoard(slug), getRecaps(v.league.id), getLastSync()])
+  const live = anyLive(v.games),
+    pot = rows.length * v.league.entry_fee_cents,
+    paid = payouts(rows, pot),
+    champs = rows.filter((r) => r.rank === 1),
+    demo = slug === 'demo'
+  return (
+    <>
+      <PageHeader
+        eyebrow={`${v.league.year} playoffs · ${v.over ? (v.league.finalized_at ? 'Final' : 'Awaiting final check') : roundName(v.round)}`}
+        title={v.over && champs.length === 1 ? `${champs[0].team_name} wins` : 'Leaderboard'}
+        aside={live ? <LiveRefresh /> : undefined}
+      >
+        {demo
+          ? 'Last year’s playoffs, with real player stats and made-up teams, so you can see how a league plays out.'
+          : v.over
+            ? `${champs.map((c) => c.team_name).join(' and ')} finished on ${pts(champs[0]?.total)} points.`
+            : `Points update during games.${sync ? ` Last checked ${fmtDateTime(sync)}.` : ''}`}
+      </PageHeader>
+      {demo && (
+        <div className="mb-6 flex flex-wrap gap-3">
+          <Link href="/l/demo/roster" className="btn">
+            Try the roster builder
+          </Link>
+          {[1, 2, 3, 4].map((r) => (
+            <ReplayIntro key={r} round={r}>
+              {roundName(r)} intro
+            </ReplayIntro>
+          ))}
+        </div>
+      )}
+      {v.over && !v.league.finalized_at && (
+        <div className="mb-5">
+          <Notice>
+            Scores can still move if the NFL corrects a stat. The commissioner closes the league when they settle.
+          </Notice>
+        </div>
+      )}
+      <Leaderboard
+        slug={slug}
+        rows={rows}
+        mineId={v.mine?.id ?? null}
+        round={v.round}
+        over={v.over}
+        started={[1, 2, 3, 4].map((r) => v.games.some((g) => g.round === r && g.state !== 'pre'))}
+      />
+      <div className="mt-9 grid gap-9 lg:grid-cols-[1.6fr_1fr]">
+        <section>
+          <SectionHeader title={`${roundName(v.round)} ${v.round === 4 ? '' : 'games'}`} />
+          <GamesStrip games={v.games.filter((g) => g.round === v.round)} />
+        </section>
+        <div className="space-y-9">
+          {pot > 0 && (
+            <section>
+              <SectionHeader title={`${money(pot)} pot`} />
+              <ul className="text-[14.5px]">
+                {rows
+                  .filter((r) => paid.has(r.id))
+                  .map((r) => (
+                    <li key={r.id} className="flex justify-between gap-4 border-b border-border py-2">
+                      <span>{r.team_name}</span>
+                      <span className="tnum font-semibold">{money(paid.get(r.id)!)}</span>
+                    </li>
+                  ))}
+              </ul>
+              {!v.over && <p className="mt-2 text-[13px] text-muted">If it ended right now.</p>}
+            </section>
+          )}
+          {recaps[0] && (
+            <section>
+              <SectionHeader title="Latest recap" />
+              <Link
+                href={`/l/${slug}/recaps/${recaps[0].round}`}
+                className="block rounded-lg border border-border bg-surface p-4 hover:border-border-strong"
+              >
+                <div className="eyebrow">{roundName(recaps[0].round)}</div>
+                <div className="display mt-1.5 text-2xl">{recaps[0].title}</div>
+                <p className="mt-2 text-[14px] leading-relaxed text-muted">{recaps[0].summary}</p>
+              </Link>
+            </section>
+          )}
+        </div>
+      </div>
+    </>
+  )
+}
+
+async function Lobby({ slug }: { slug: string }) {
+  const v = await getLeague(slug),
+    n = v.entries.length,
+    pot = n * v.league.entry_fee_cents,
+    inCount = v.entries.filter((e) => e.submitted).length
+  return (
+    <>
+      <PageHeader
+        eyebrow={`${v.league.year} playoffs`}
+        title={v.league.name}
+        aside={
+          v.lockAt && v.open ? (
+            <div>
+              <div className="eyebrow mb-2">Rosters lock in</div>
+              <Countdown to={v.lockAt} />
+            </div>
+          ) : undefined
+        }
+      >
+        {v.open
+          ? `Rosters lock ${fmtDateTime(v.lockAt!)}.`
+          : 'Roster building opens as soon as the NFL sets all 14 playoff teams, when the regular season ends.'}
+      </PageHeader>
+      <div className="mb-8">
+        {v.mine ? (
+          v.open ? (
+            v.mine.submitted_at ? (
+              <Notice tone="good">
+                <strong>Your roster is in.</strong> You can still change it until rosters lock.{' '}
+                <Link
+                  className="tap-target inline-flex items-center font-semibold underline"
+                  href={`/l/${slug}/roster`}
+                >
+                  Review my roster
+                </Link>
+              </Notice>
+            ) : (
+              <Notice tone="warn">
+                <strong>You haven’t submitted a roster.</strong> Without one, your team won’t score.{' '}
+                <Link
+                  className="tap-target inline-flex items-center font-semibold underline"
+                  href={`/l/${slug}/roster`}
+                >
+                  Build my roster
+                </Link>
+              </Notice>
+            )
+          ) : (
+            <Notice>
+              <strong>You’re in.</strong> There’s nothing to do until the teams are set. Want to practice?{' '}
+              <Link className="tap-target inline-flex items-center font-semibold underline" href="/l/demo/roster">
+                Try the builder with last year’s teams
+              </Link>
+            </Notice>
+          )
+        ) : v.isCommissioner ? (
+          <Notice>
+            You run this league but don’t have a team.{' '}
+            <Link
+              className="tap-target inline-flex items-center font-semibold underline"
+              href={`/join/${v.league.invite_code}`}
+            >
+              Join as a player
+            </Link>
+          </Notice>
+        ) : null}
+      </div>
+      <div className="mb-9 grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <StatTile label="Teams" value={String(n)} />
+        {v.open && <StatTile label="Rosters in" value={`${inCount} of ${n}`} />}
+        {pot > 0 && (
+          <StatTile
+            label="Pot"
+            value={money(pot)}
+            sub={prizeSplit(pot).length === 1 ? 'Winner takes all' : 'Pays 60 / 30 / 10'}
+          />
+        )}
+      </div>
+      <SectionHeader title="Who’s in" />
+      {n === 0 ? (
+        <p className="text-[14.5px] text-muted">Nobody has joined yet.</p>
+      ) : (
+        <ul className="grid gap-x-8 sm:grid-cols-2">
+          {v.entries.map((e) => (
+            <li key={e.id} className="flex items-center justify-between gap-4 border-b border-border py-2.5">
+              <div className="min-w-0">
+                <div className="break-words font-semibold">
+                  {e.team_name}
+                  {e.id === v.mine?.id && <span className="font-normal text-muted"> (you)</span>}
+                </div>
+                <div className="text-[13px] text-muted">{e.manager_name}</div>
+              </div>
+              {v.open &&
+                (e.submitted ? (
+                  <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-win">
+                    <Check size={15} />
+                    Roster in
+                  </span>
+                ) : (
+                  <span className="flex shrink-0 items-center gap-1.5 text-[13px] text-muted">
+                    <Circle size={13} />
+                    Not yet
+                  </span>
+                ))}
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  )
+}

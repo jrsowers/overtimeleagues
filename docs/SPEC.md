@@ -1,0 +1,40 @@
+# How Overtime Leagues works
+
+## The game
+
+- A league covers one NFL postseason. People join with an invite link and build one roster each.
+- **Roster:** 2 QB, 4 RB, 4 WR, 2 TE, 2 K, 2 team defenses. At least one player from each of the 14 playoff teams, at most two from any.
+- No draft. Any number of teams can pick the same player. No trades, waivers or replacements.
+- Rosters lock one hour before the first Wild Card kickoff. Until then they can change freely and nobody else can see them.
+- Points add up over four rounds. Highest total after the Super Bowl wins.
+- **Ties:** highest Super Bowl score, then most players who took the field in the Super Bowl, then split the prize.
+- **Prizes:** winner takes all up to $200; above that, 60/30/10. The site tracks who has paid but never handles money.
+- Scoring values: `src/lib/scoring/rules.ts`, shown at `/rules`.
+
+## Season timeline
+
+1. **Before the field is set:** people can join and practice with last year's playoffs.
+2. **Field set:** when ESPN's seeds and its published Wild Card matchups name the same 14 teams, the sync loads teams and players and the roster builder opens.
+3. **Lock:** an hour before first kickoff. No lock exists until ESPN confirms real kickoff times, because it shows midnight placeholders first.
+4. **Each round:** live scores, a one-time intro on the first visit, and a recap about eight hours after the last game.
+5. **After the Super Bowl:** the commissioner waits for stat corrections, then marks the standings final.
+
+## Data
+
+| What                        | Source  | How often                                                                                                              |
+| --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Seeds, schedule, game state | ESPN    | Every minute around games, every 30 minutes otherwise                                                                  |
+| Player stats                | Sleeper | Every minute from kickoff until 45 minutes after the final whistle, then in the routine refresh to pick up corrections |
+| Players and injuries        | Sleeper | Routine refresh                                                                                                        |
+
+ESPN postseason week 4 is the Pro Bowl, so the Super Bowl is ESPN week 5 and Sleeper week 4. ESPN writes Washington as WSH; the app uses WAS. The database scheduler calls `/api/cron/sync` every minute and the app decides whether anything is due. A failed fetch leaves the last good scores in place.
+
+The scoring engine reproduces all 174 distinct player scores from the league's real 2025 scoreboard when run with that season's rules (`tests/rules.test.ts`).
+
+## Security
+
+- Sign-in is an emailed link or code, with no passwords. The link opens a page with a button, because mail scanners open links and would use them up.
+- The public database key can read nothing. Row-level security is on everywhere, with no policies and no grants.
+- `submit_roster` in the database enforces ownership, the deadline and every roster rule in one transaction.
+- Outsiders get the same "not found" page for a private league as for one that does not exist.
+- A commissioner can correct a roster or adjust a score only after lock. Both are logged, and everyone can see the reason for an adjustment.

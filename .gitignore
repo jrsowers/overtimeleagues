@@ -1,0 +1,30 @@
+# secrets: this repo is public
+.env
+.env.*
+!.env.example
+
+# dependencies and build output
+node_modules/
+.next/
+out/
+build/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+
+# local tooling
+.vercel
+supabase/.temp/
+supabase/.branches/
+.claude/settings.local.json
+.DS_Store
+
+# local data recordings
+.data/
+.next-e2e/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts

@@ -1,0 +1,94 @@
+import type { Metadata } from 'next'
+import Link from 'next/link'
+import { TeamRoster } from '@/components/league/team-roster'
+import { RosterBuilder } from '@/components/roster/roster-builder'
+import { Notice, PageHeader } from '@/components/ui/page'
+import { getBoard, getLeague, getMyPicks, getPool, getRoundTotals } from '@/lib/data/access'
+import type { Pick } from '@/lib/roster/validate'
+import type { BuilderPlayer } from '@/components/roster/roster-builder'
+export const metadata: Metadata = { title: 'My roster' }
+
+export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
+  const { slug } = await params,
+    v = await getLeague(slug),
+    year = v.league.year
+  if (v.season.is_replay && !v.mine) {
+    const [pool, totals, board] = await Promise.all([getPool(year), getRoundTotals(year), getBoard(slug)])
+    return (
+      <>
+        <PageHeader eyebrow={`Practice with the ${year} playoffs`} title="Build a roster">
+          Pick 16 players with at least one from each of the 14 teams. When it’s legal, we’ll tell you what it would
+          have scored. Nothing here is saved.
+        </PageHeader>
+        <RosterBuilder
+          slug={slug}
+          mode="practice"
+          teams={v.teams}
+          pool={pool.map((p) => ({ ...p, actual: totals.get(p.player_id) ?? 0 })) as BuilderPlayer[]}
+          draft={[]}
+          submitted={null}
+          lockAt={null}
+          field={board.map((b) => b.total)}
+        />
+      </>
+    )
+  }
+  if (!v.mine)
+    return (
+      <>
+        <PageHeader eyebrow={v.league.name} title="My roster" />
+        <Notice>
+          You don’t have a team in this league.
+          {v.isCommissioner && !v.locked && (
+            <>
+              {' '}
+              <Link
+                className="tap-target inline-flex items-center font-semibold underline"
+                href={`/join/${v.league.invite_code}`}
+              >
+                Join as a player
+              </Link>
+            </>
+          )}
+        </Notice>
+      </>
+    )
+  if (v.open) {
+    const [pool, submitted] = await Promise.all([getPool(year), v.mine.submitted_at ? getMyPicks(v.mine.id) : null])
+    return (
+      <>
+        <PageHeader eyebrow={v.mine.team_name} title="My roster">
+          Pick 16 players, with at least one from each of the 14 playoff teams and no more than two from any.
+        </PageHeader>
+        <RosterBuilder
+          slug={slug}
+          mode="live"
+          teams={v.teams}
+          pool={pool as BuilderPlayer[]}
+          draft={v.mine.draft as unknown as Pick[]}
+          submitted={submitted}
+          lockAt={v.lockAt}
+        />
+      </>
+    )
+  }
+  if (v.locked && v.mine.submitted_at) return <TeamRoster slug={slug} entryId={v.mine.id} />
+  return (
+    <>
+      <PageHeader eyebrow={v.mine.team_name} title="My roster" />
+      {v.locked ? (
+        <Notice tone="warn">
+          Rosters locked before you submitted one, so this team isn’t scoring. If that’s a mistake, talk to your
+          commissioner.
+        </Notice>
+      ) : (
+        <>
+          <Notice>The builder opens as soon as the NFL sets all 14 playoff teams, when the regular season ends.</Notice>
+          <Link href="/l/demo/roster" className="btn mt-5">
+            Practice with last year’s teams
+          </Link>
+        </>
+      )}
+    </>
+  )
+}

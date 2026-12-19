@@ -1,0 +1,46 @@
+/** Proves the key that ships to browsers can read nothing from the live database: npm run verify:rls */
+import { createClient } from '@supabase/supabase-js'
+const url = process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  open = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!)
+const TABLES = [
+  'profiles',
+  'seasons',
+  'playoff_teams',
+  'players',
+  'games',
+  'player_stats',
+  'leagues',
+  'entries',
+  'entry_players',
+  'score_adjustments',
+  'recaps',
+  'audit_log',
+  'sync_runs',
+]
+async function main() {
+  let bad = 0
+  const nil = '00000000-0000-0000-0000-000000000000'
+  for (const t of TABLES) {
+    const r = await open.from(t).select('*').limit(1),
+      w = await open.from(t).insert({}),
+      ok = r.error?.code === '42501' && w.error?.code === '42501'
+    if (!ok) {
+      bad++
+      console.log(`OPEN   ${t}: read ${r.error?.code ?? 'allowed'}, write ${w.error?.code ?? 'allowed'}`)
+    }
+  }
+  for (const [fn, args] of [
+    ['submit_roster', { p_entry: nil, p_actor: nil, p_slots: [], p_override: false }],
+    ['league_lock_at', { p_league: nil }],
+    ['trigger_sync', {}],
+  ] as const) {
+    const { error } = await open.rpc(fn, args)
+    if (!error || !['42501', 'PGRST202'].includes(error.code)) {
+      bad++
+      console.log(`OPEN   ${fn}(): ${error?.code ?? 'allowed'}`)
+    }
+  }
+  console.log(bad ? `${bad} problem(s)` : `closed: ${TABLES.length} tables and 3 functions`)
+  process.exit(bad ? 1 : 0)
+}
+main()

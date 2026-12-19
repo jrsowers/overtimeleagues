@@ -1,0 +1,55 @@
+import { SideNav } from '@/components/navigation/side-nav'
+import { WeekIntro, type IntroFact } from '@/components/league/week-intro'
+import { getBoard, getLeague } from '@/lib/data/access'
+import { pts } from '@/lib/format'
+import { ordinal } from '@/lib/recap/generate'
+
+export async function generateMetadata({ params }: LayoutProps<'/l/[slug]'>) {
+  const v = await getLeague((await params).slug)
+  return {
+    title: { default: v.league.name, template: `%s · ${v.league.name}` },
+    robots: v.league.visibility === 'public' ? undefined : { index: false },
+  }
+}
+
+export default async function Layout({ children, params }: LayoutProps<'/l/[slug]'>) {
+  const { slug } = await params,
+    v = await getLeague(slug),
+    board = await getBoard(slug),
+    mine = board.find((r) => r.id === v.mine?.id),
+    leader = board[0]
+  const facts: IntroFact[] = mine
+    ? [
+        { value: `${mine.remaining}/16`, label: 'still alive' },
+        ...(v.round > 1
+          ? [
+              { value: ordinal(mine.rank), label: 'place' },
+              {
+                value: mine.rank === 1 ? pts(mine.total) : `−${pts(leader.total - mine.total)}`,
+                label: mine.rank === 1 ? 'points' : 'off the lead',
+              },
+            ]
+          : []),
+      ]
+    : board.length
+      ? [
+          { value: String(board.length), label: 'teams' },
+          ...(v.round > 1 ? [{ value: pts(leader.total), label: 'to beat' }] : []),
+        ]
+      : []
+  return (
+    <>
+      <SideNav
+        slug={slug}
+        leagueName={v.league.name}
+        locked={v.locked}
+        commissioner={v.isCommissioner}
+        signedIn={v.viewer !== null}
+      />
+      <main className="min-h-dvh px-4 pb-16 pt-[calc(76px+env(safe-area-inset-top))] sm:px-6 lg:pl-[calc(14rem+1.5rem)] lg:pt-7">
+        <div className="mx-auto max-w-6xl">{children}</div>
+      </main>
+      <WeekIntro slug={slug} round={v.round} facts={facts} auto={v.locked && !v.over} />
+    </>
+  )
+}

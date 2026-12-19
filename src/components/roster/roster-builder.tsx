@@ -1,0 +1,496 @@
+'use client'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Plus, Search, X } from 'lucide-react'
+import { saveRoster } from '@/app/actions'
+import { PlayerHeadshot, TeamLogo } from '@/components/ui/player-headshot'
+import { Notice } from '@/components/ui/page'
+import { Tag } from '@/components/ui/primitives'
+import { fmtDateTime, pts } from '@/lib/format'
+import { checkRoster, openSlot, type Pick, type PoolPlayer } from '@/lib/roster/validate'
+import {
+  MAX_PER_TEAM,
+  PLAYOFF_TEAM_COUNT,
+  POSITIONS,
+  ROSTER_SHAPE,
+  ROSTER_SIZE,
+  SLOTS,
+  slotPosition,
+  type Position,
+} from '@/lib/season/config'
+import { TeamTracker } from './team-tracker'
+
+export interface BuilderPlayer extends PoolPlayer {
+  injury_status: string | null
+  season_points: number
+  /** Practice mode only: what they went on to score. */ actual?: number
+}
+export interface BuilderTeam {
+  team: string
+  name: string
+  nickname: string
+  conference: string
+  seed: number
+  has_bye: boolean
+}
+interface Props {
+  slug: string
+  mode: 'live' | 'practice' | 'override'
+  entryId?: string
+  teams: BuilderTeam[]
+  pool: BuilderPlayer[]
+  draft: Pick[]
+  submitted: Pick[] | null
+  lockAt: string | null
+  /** Practice mode: totals to compare against. */ field?: number[]
+}
+const PAGE = 40,
+  DRAFT_DELAY = 900
+const sameRoster = (a: Pick[], b: Pick[]) =>
+  a.length === b.length &&
+  a
+    .map((p) => p.player_id)
+    .sort()
+    .join() ===
+    b
+      .map((p) => p.player_id)
+      .sort()
+      .join()
+
+export function RosterBuilder({
+  slug,
+  mode,
+  entryId,
+  teams,
+  pool,
+  draft,
+  submitted: initialSubmitted,
+  lockAt,
+  field,
+}: Props) {
+  const router = useRouter()
+  const [picks, setPicks] = useState(draft),
+    [submitted, setSubmitted] = useState(initialSubmitted)
+  const [position, setPosition] = useState<Position | 'ALL'>('QB'),
+    [team, setTeam] = useState<string | null>(null),
+    [query, setQuery] = useState(''),
+    [needOnly, setNeedOnly] = useState(false),
+    [limit, setLimit] = useState(PAGE)
+  const [view, setView] = useState<'players' | 'roster'>('players'),
+    [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'submitting' | 'done'>('idle'),
+    [error, setError] = useState<string | null>(null)
+  const players = useMemo(() => new Map(pool.map((p) => [p.player_id, p])), [pool]),
+    teamInfo = useMemo(() => new Map(teams.map((t) => [t.team, t])), [teams])
+  const check = checkRoster(picks, players, teams),
+    counts = new Map(check.teams.map((t) => [t.team, t]))
+  const chosen = new Set(picks.map((p) => p.player_id)),
+    changed = submitted !== null && !sameRoster(picks, submitted),
+    busy = status === 'submitting'
+
+  // Drafts save themselves. One request at a time, newest last, so an old draft can never land on top of a newer one.
+  const timer = useRef(0),
+    waiting = useRef<Pick[] | null>(null),
+    queue = useRef<Promise<unknown>>(Promise.resolve())
+  const flush = useCallback(() => {
+    window.clearTimeout(timer.current)
+    const next = waiting.current
+    waiting.current = null
+    if (next)
+      queue.current = queue.current.then(async () => {
+        const r = await saveRoster(slug, next, false).catch(() => ({
+          ok: false,
+          error: 'Your draft isn’t saving. Check your connection.',
+        }))
+        if (r.ok) {
+          setError(null)
+          setStatus((s) => (s === 'saving' ? 'saved' : s))
+        } else {
+          setError(r.error ?? null)
+          setStatus('idle')
+        }
+      })
+    return queue.current
+  }, [slug])
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden') void flush()
+    }
+    document.addEventListener('visibilitychange', onHide)
+    return () => {
+      document.removeEventListener('visibilitychange', onHide)
+      void flush()
+    }
+  }, [flush])
+  const change = (next: Pick[]) => {
+    setPicks(next)
+    setError(null)
+    if (mode !== 'live') {
+      setStatus('idle')
+      return
+    }
+    setStatus('saving')
+    waiting.current = next
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => void flush(), DRAFT_DELAY)
+  }
+  const add = (p: BuilderPlayer) => {
+    const slot = openSlot(p.position, picks)
+    if (slot && !chosen.has(p.player_id)) change([...picks, { slot, player_id: p.player_id }])
+  }
+  const remove = (id: string) => change(picks.filter((p) => p.player_id !== id))
+  const submit = async () => {
+    if (!check.valid) return
+    if (mode === 'practice') {
+      setStatus('done')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
+    setStatus('submitting')
+    setError(null)
+    waiting.current = null
+    window.clearTimeout(timer.current)
+    await queue.current
+    const r = await saveRoster(slug, picks, true, mode === 'override' ? entryId : undefined).catch(() => ({
+      ok: false,
+      error: 'We couldn’t reach the server. Your roster was not submitted.',
+    }))
+    if (r.ok) {
+      setSubmitted(picks)
+      setStatus('done')
+      router.refresh()
+    } else {
+      setStatus('idle')
+      setError(r.error ?? 'Your roster was not submitted.')
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const q = query.trim().toLowerCase()
+  const list = pool
+    .filter(
+      (p) =>
+        (position === 'ALL' || p.position === position) &&
+        (!team || p.team === team) &&
+        (!needOnly || counts.get(p.team)?.state === 'missing') &&
+        (!q || p.full_name.toLowerCase().includes(q) || teamInfo.get(p.team)?.name.toLowerCase().includes(q)),
+    )
+    .sort((a, b) =>
+      a.position === 'DEF' && b.position === 'DEF'
+        ? a.full_name.localeCompare(b.full_name)
+        : b.season_points - a.season_points,
+    )
+  const pick = (set: () => void) => {
+    set()
+    setLimit(PAGE)
+  }
+  const score =
+    mode === 'practice'
+      ? picks.reduce((t, p) => t + Math.round((players.get(p.player_id)?.actual ?? 0) * 100), 0) / 100
+      : 0
+  const covered = check.teams.filter((t) => t.count > 0).length,
+    over = check.teams.filter((t) => t.state === 'over')
+
+  return (
+    <div>
+      <div className="mb-5 space-y-2.5">
+        {error && <Notice tone="error">{error}</Notice>}
+        {status === 'done' && mode === 'practice' && (
+          <Notice tone="good">
+            <strong>That’s a legal roster.</strong> It would have scored {pts(score)} points in this postseason
+            {field?.length
+              ? `, good for ${field.filter((x) => x > score).length + 1} of ${field.length + 1} in the demo league`
+              : ''}
+            .
+          </Notice>
+        )}
+        {mode === 'live' &&
+          (submitted === null ? (
+            <Notice tone="warn">
+              <strong>Not submitted yet.</strong> Your picks save as a draft, but only a submitted roster scores.
+            </Notice>
+          ) : changed ? (
+            <Notice tone="warn">
+              <strong>You have changes you haven’t submitted.</strong> Your last submitted roster still counts until you
+              do.{' '}
+              <button
+                type="button"
+                className="tap-target font-semibold underline"
+                disabled={busy}
+                onClick={() => change(submitted)}
+              >
+                Go back to it
+              </button>
+            </Notice>
+          ) : (
+            <Notice tone="good">
+              <strong>Your roster is in.</strong> {lockAt && `You can change it until ${fmtDateTime(lockAt)}.`}
+            </Notice>
+          ))}
+        {mode === 'override' && status === 'done' && (
+          <Notice tone="good">Roster corrected. The change is in the league log.</Notice>
+        )}
+      </div>
+
+      <section aria-label="Playoff teams" className="mb-6">
+        <div className="mb-2 flex items-baseline justify-between gap-4">
+          <h2 className="display text-2xl">Cover every team</h2>
+          <span className="text-[14px] font-semibold tnum">
+            {covered} of {PLAYOFF_TEAM_COUNT}
+          </span>
+        </div>
+        <TeamTracker
+          teams={check.teams}
+          conferences={teamInfo}
+          selected={team}
+          onSelect={(t) =>
+            pick(() => {
+              setTeam(t)
+              if (t) {
+                setPosition('ALL')
+                setView('players')
+              }
+            })
+          }
+        />
+      </section>
+
+      <div role="group" aria-label="View" className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-surface-3 p-1 lg:hidden">
+        {(['players', 'roster'] as const).map((v) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={view === v}
+            onClick={() => setView(v)}
+            className={`tap-target rounded-md text-[14px] font-semibold ${view === v ? 'bg-surface' : 'text-muted'}`}
+          >
+            {v === 'players' ? 'Players' : `My roster ${check.filled}/${ROSTER_SIZE}`}
+          </button>
+        ))}
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+        <section aria-label="Available players" className={view === 'players' ? '' : 'max-lg:hidden'}>
+          <div className="mb-3 space-y-2.5">
+            <div role="group" aria-label="Position" className="flex flex-wrap gap-1.5">
+              {(['ALL', ...POSITIONS] as const).map((p) => {
+                const c = check.positions.find((x) => x.position === p)
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    aria-pressed={position === p}
+                    onClick={() => pick(() => setPosition(p))}
+                    className={`tap-target rounded-md border px-2.5 text-[13px] font-semibold ${position === p ? 'border-brand bg-brand text-brand-ink' : 'border-border-strong bg-surface hover:bg-surface-2'}`}
+                  >
+                    {p === 'ALL' ? 'All' : p}
+                    {c && ' '}
+                    {c && (
+                      <span className="ml-0.5 font-normal tnum opacity-80">
+                        {c.count}/{c.need}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <label className="relative min-w-[200px] flex-1">
+                <span className="sr-only">Search players</span>
+                <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
+                <input
+                  className="field !pl-9"
+                  type="search"
+                  placeholder="Search by player or team"
+                  value={query}
+                  onChange={(e) => pick(() => setQuery(e.target.value))}
+                />
+              </label>
+              <label className="tap-target flex cursor-pointer items-center gap-2 text-[14px]">
+                <input
+                  type="checkbox"
+                  className="size-[18px] accent-[var(--brand)]"
+                  checked={needOnly}
+                  onChange={(e) => pick(() => setNeedOnly(e.target.checked))}
+                />
+                Only teams I still need
+              </label>
+            </div>
+            {team && (
+              <button
+                type="button"
+                onClick={() => pick(() => setTeam(null))}
+                className="tap-target inline-flex items-center gap-1.5 rounded-md bg-brand-soft px-3 text-[13.5px] font-medium"
+              >
+                {teamInfo.get(team)?.name}
+                <X size={14} aria-hidden />
+                <span className="sr-only">Clear team filter</span>
+              </button>
+            )}
+          </div>
+          <ul className="overflow-hidden rounded-lg border border-border bg-surface">
+            {list.slice(0, limit).map((p) => {
+              const on = chosen.has(p.player_id),
+                full = !on && !openSlot(p.position, picks),
+                t = teamInfo.get(p.team)!,
+                n = counts.get(p.team)?.count ?? 0
+              return (
+                <li
+                  key={p.player_id}
+                  className={`flex items-center gap-3 border-b border-border px-3 py-2 last:border-0 ${on ? 'state-bar bg-brand-soft [--state:var(--brand)]' : ''}`}
+                >
+                  <PlayerHeadshot playerId={p.player_id} name={p.full_name} team={p.team} position={p.position} />
+                  <div className="min-w-0 flex-1">
+                    <div className="font-semibold leading-tight">
+                      {p.full_name}
+                      {p.position === 'DEF' && ' D/ST'}
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] text-muted">
+                      <span>
+                        {p.position} · {p.team}
+                      </span>
+                      {t.has_bye && <Tag tone="warn">Bye round 1</Tag>}
+                      {p.injury_status && <Tag tone="loss">{p.injury_status}</Tag>}
+                      {!on && n >= MAX_PER_TEAM && <span className="text-loss">{t.nickname} full</span>}
+                    </div>
+                  </div>
+                  {p.position !== 'DEF' && (
+                    <div className="text-right">
+                      <div className="tnum text-[14px] font-medium">{pts(p.season_points)}</div>
+                      <div className="text-[11.5px] text-muted">season</div>
+                    </div>
+                  )}
+                  {on ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => remove(p.player_id)}
+                      aria-label={`Remove ${p.full_name}`}
+                      className="btn btn-quiet !px-3"
+                    >
+                      <X size={16} aria-hidden />
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={busy || full}
+                      onClick={() => add(p)}
+                      aria-label={full ? `${p.position} spots are full` : `Add ${p.full_name}`}
+                      className="btn !px-3"
+                    >
+                      {full ? <span className="text-[12.5px]">Full</span> : <Plus size={16} aria-hidden />}
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+            {list.length === 0 && (
+              <li className="px-4 py-10 text-center text-[14.5px] text-muted">
+                No players match. Clear a filter to see more.
+              </li>
+            )}
+          </ul>
+          {list.length > limit && (
+            <button type="button" className="btn btn-quiet mt-3 w-full" onClick={() => setLimit((l) => l + PAGE)}>
+              Show more players
+            </button>
+          )}
+        </section>
+
+        <section aria-label="My roster" className={`lg:sticky lg:top-5 ${view === 'roster' ? '' : 'max-lg:hidden'}`}>
+          <h2 className="display mb-2 text-2xl max-lg:hidden">My roster</h2>
+          <ul className="overflow-hidden rounded-lg border border-border bg-surface">
+            {SLOTS.map((slot) => {
+              const id = picks.find((p) => p.slot === slot)?.player_id,
+                p = id ? players.get(id) : undefined,
+                bad = p && counts.get(p.team)?.state === 'over',
+                pos = slotPosition(slot)
+              return (
+                <li
+                  key={slot}
+                  className={`flex min-h-11 items-center gap-2.5 border-b border-border pl-3 last:border-0 ${bad ? 'bg-loss-soft' : ''}`}
+                >
+                  <span className="eyebrow w-8 shrink-0">{pos}</span>
+                  {id ? (
+                    <>
+                      <span className="min-w-0 flex-1 py-1 text-[14px] font-medium leading-tight">
+                        {p ? `${p.full_name}${pos === 'DEF' ? ' D/ST' : ''}` : 'No longer available'}
+                      </span>
+                      {p && <TeamLogo team={p.team} />}
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => remove(id)}
+                        aria-label={`Remove ${p?.full_name ?? 'player'}`}
+                        className="tap-target flex items-center justify-center px-2 text-muted hover:text-text"
+                      >
+                        <X size={15} aria-hidden />
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        pick(() => {
+                          setPosition(pos)
+                          setTeam(null)
+                          setView('players')
+                        })
+                      }
+                      className="tap-target flex-1 text-left text-[14px] text-muted hover:text-text hover:underline"
+                    >
+                      Choose {pos === 'DEF' ? 'a defense' : pos === 'RB' ? 'an RB' : `a ${pos}`}
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <p className="mt-2 text-[13px] text-muted">
+            {ROSTER_SHAPE.QB} QB, {ROSTER_SHAPE.RB} RB, {ROSTER_SHAPE.WR} WR, {ROSTER_SHAPE.TE} TE, {ROSTER_SHAPE.K} K,{' '}
+            {ROSTER_SHAPE.DEF} DEF
+          </p>
+        </section>
+      </div>
+
+      <div className="sticky bottom-0 z-30 -mx-4 mt-6 border-t border-border-strong bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0" role="status">
+            {check.valid ? (
+              <p className="text-[14px] font-semibold text-win">
+                {mode === 'live' && submitted && !changed ? 'Submitted' : 'Ready to submit'}
+              </p>
+            ) : (
+              <>
+                <p className={`text-[14px] font-semibold leading-snug ${over.length ? 'text-loss' : ''}`}>
+                  {over.length ? over.map((t) => `${t.name}: ${t.count}/${MAX_PER_TEAM}`).join(', ') : check.issues[0]}
+                </p>
+                <p className="text-[12.5px] leading-snug text-muted">
+                  {over.length ? 'Remove a player to fix this.' : check.issues[1]}
+                </p>
+              </>
+            )}
+            {mode === 'live' && (status === 'saving' || status === 'saved') && (
+              <p className="text-[12.5px] text-muted">{status === 'saving' ? 'Saving draft…' : 'Draft saved'}</p>
+            )}
+          </div>
+          <button
+            type="button"
+            className="btn shrink-0"
+            disabled={!check.valid || busy || (mode === 'live' && submitted !== null && !changed)}
+            onClick={submit}
+          >
+            {busy
+              ? 'Submitting…'
+              : mode === 'practice'
+                ? 'Check my score'
+                : mode === 'override'
+                  ? 'Save correction'
+                  : submitted
+                    ? 'Submit changes'
+                    : 'Submit roster'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}

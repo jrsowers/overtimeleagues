@@ -1,0 +1,208 @@
+{
+  "events": [
+    {
+      "id": "401872910",
+      "date": "2027-01-16T05:00Z",
+      "status": {
+        "type": {
+          "state": "pre",
+          "completed": false,
+          "shortDetail": "TBD"
+        }
+      },
+      "competitions": [
+        {
+          "timeValid": false,
+          "competitors": [
+            {
+              "homeAway": "home",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            },
+            {
+              "homeAway": "away",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "401872911",
+      "date": "2027-01-16T05:00Z",
+      "status": {
+        "type": {
+          "state": "pre",
+          "completed": false,
+          "shortDetail": "TBD"
+        }
+      },
+      "competitions": [
+        {
+          "timeValid": false,
+          "competitors": [
+            {
+              "homeAway": "home",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            },
+            {
+              "homeAway": "away",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "401872912",
+      "date": "2027-01-17T05:00Z",
+      "status": {
+        "type": {
+          "state": "pre",
+          "completed": false,
+          "shortDetail": "TBD"
+        }
+      },
+      "competitions": [
+        {
+          "timeValid": false,
+          "competitors": [
+            {
+              "homeAway": "home",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            },
+            {
+              "homeAway": "away",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "401872913",
+      "date": "2027-01-17T05:00Z",
+      "status": {
+        "type": {
+          "state": "pre",
+          "completed": false,
+          "shortDetail": "TBD"
+        }
+      },
+      "competitions": [
+        {
+          "timeValid": false,
+          "competitors": [
+            {
+              "homeAway": "home",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            },
+            {
+              "homeAway": "away",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "401872914",
+      "date": "2027-01-17T05:00Z",
+      "status": {
+        "type": {
+          "state": "pre",
+          "completed": false,
+          "shortDetail": "TBD"
+        }
+      },
+      "competitions": [
+        {
+          "timeValid": false,
+          "competitors": [
+            {
+              "homeAway": "home",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            },
+            {
+              "homeAway": "away",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "401872915",
+      "date": "2027-01-18T05:00Z",
+      "status": {
+        "type": {
+          "state": "pre",
+          "completed": false,
+          "shortDetail": "TBD"
+        }
+      },
+      "competitions": [
+        {
+          "timeValid": false,
+          "competitors": [
+            {
+              "homeAway": "home",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            },
+            {
+              "homeAway": "away",
+              "winner": null,
+              "score": "0",
+              "team": {
+                "abbreviation": "TBD"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
