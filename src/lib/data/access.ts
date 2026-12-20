@@ -5,7 +5,9 @@ import { notFound, redirect } from 'next/navigation'
 import { serviceClient, sessionClient } from '@/lib/supabase/server'
 import { ok, readAll } from '@/lib/sync/run'
 import { LOCK_LEAD_MS } from '@/lib/season/config'
+import { isEligible, paymentsClosed } from '@/lib/payments/eligibility'
 import { currentRound, seasonOver } from '@/lib/season/status'
+import { CLOSED } from '@/lib/league-closed'
 import { loadBoard, loadSeason, type Entry } from './load'
 
 export const getViewer = cache(async () => {
@@ -56,12 +58,16 @@ export const getLeague = cache(async (slug: string) => {
     viewer,
     mine,
     isCommissioner,
+    /** The public demo shows its settings to everyone, switched off. */
+    paymentsClosed: paymentsClosed(s.season),
+    previewSettings: league.visibility === 'public' && s.season.is_replay && !isCommissioner,
+    latestLock: kickoffLock === null ? null : new Date(kickoffLock).toISOString(),
     locked,
     open: s.season.teams_set_at !== null && s.season.first_kickoff !== null && !locked && !league.finalized_at,
     lockAt: lockMs === null ? null : new Date(lockMs).toISOString(),
     round: currentRound(s.games),
     over: seasonOver(s.games),
-    entries: entries.map((e) => publicEntry(e)),
+    entries: entries.map((e) => ({ ...publicEntry(e), eligible: isEligible(league, s.season, e) })),
   }
 })
 export type LeagueView = Awaited<ReturnType<typeof getLeague>>
@@ -76,7 +82,7 @@ const publicEntry = (e: Entry) => ({
   created_at: e.created_at,
 })
 
-/** Everyone's rosters and scores. Empty until lock, whoever is asking, commissioner included. */
+/** Every eligible team's roster and scores. Empty until lock, whoever is asking, commissioner included. */
 export const getBoard = cache(async (slug: string) => {
   const v = await getLeague(slug)
   if (!v.locked) return []
@@ -86,7 +92,13 @@ export const getBoard = cache(async (slug: string) => {
         await db.from('entries').select('*').eq('league_id', v.league.id).not('submitted_at', 'is', null),
         'entries',
       ) ?? []
-  return loadBoard(db, v.league, entries, v, v.round)
+  return loadBoard(
+    db,
+    v.league,
+    entries.filter((e) => isEligible(v.league, v.season, e)),
+    v,
+    v.round,
+  )
 })
 
 export async function getPool(year: number) {
@@ -170,7 +182,9 @@ export async function getInvite(code: string) {
     l = ok(
       await db
         .from('leagues')
-        .select('id, slug, name, year, entry_fee_cents, payment_note, finalized_at, lock_at')
+        .select(
+          'id, slug, name, year, entry_fee_cents, payment_note, finalized_at, lock_at, joining_open, max_teams, prize_split, payment_methods',
+        )
         .eq('invite_code', code)
         .maybeSingle(),
       'invite',
@@ -181,20 +195,36 @@ export async function getInvite(code: string) {
     db.from('seasons').select('*').eq('year', l.year).single(),
     db.from('entries').select('id', { count: 'exact', head: true }).eq('league_id', l.id),
   ])
-  const closed = l.finalized_at !== null || (lockAt !== null && Date.now() >= new Date(lockAt).getTime())
-  return { ...l, closed, lockAt: lockAt as string | null, teams: count.count ?? 0, season: ok(season, 'season')! }
+  const teams = count.count ?? 0
+  const closed: keyof typeof CLOSED | null =
+    l.finalized_at !== null || (lockAt !== null && Date.now() >= new Date(lockAt).getTime())
+      ? 'locked'
+      : !l.joining_open
+        ? 'paused'
+        : l.max_teams !== null && teams >= l.max_teams
+          ? 'full'
+          : null
+  return { ...l, closed, lockAt: lockAt as string | null, teams, season: ok(season, 'season')! }
 }
 export interface CommishData {
   invite: string
   adjustments: { id: string; entry_id: string; round: number; points: number; reason: string }[]
   log: { id: number; action: string; created_at: string }[]
+  payments: {
+    id: string
+    paid_at: string | null
+    paid_via: string | null
+    paid_note: string | null
+    claimed_at: string | null
+    claimed_via: string | null
+  }[]
 }
 export async function getCommishData(slug: string): Promise<CommishData> {
   const v = await getLeague(slug)
-  if (!v.isCommissioner) notFound()
+  if (!v.isCommissioner && !v.previewSettings) notFound()
   const db = serviceClient(),
     ids = v.entries.map((e) => e.id)
-  const [adj, log] = await Promise.all([
+  const [adj, log, pay] = await Promise.all([
     db
       .from('score_adjustments')
       .select('id, entry_id, round, points, reason')
@@ -205,8 +235,14 @@ export async function getCommishData(slug: string): Promise<CommishData> {
       .eq('league_id', v.league.id)
       .order('created_at', { ascending: false })
       .limit(15),
+    db.from('entries').select('id, paid_at, paid_via, paid_note, claimed_at, claimed_via').eq('league_id', v.league.id),
   ])
-  return { invite: v.league.invite_code, adjustments: ok(adj, 'adjustments') ?? [], log: ok(log, 'log') ?? [] }
+  return {
+    invite: v.previewSettings ? 'your-invite-code' : v.league.invite_code,
+    adjustments: ok(adj, 'adjustments') ?? [],
+    log: ok(log, 'log') ?? [],
+    payments: ok(pay, 'payments') ?? [],
+  }
 }
 /** Raw stat lines behind a score. Player stats are public; which team owns the player is checked by the caller. */
 export async function getStatLines(year: number, ids: string[]) {

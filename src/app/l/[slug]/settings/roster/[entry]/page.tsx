@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation'
 import { RosterBuilder, type BuilderPlayer } from '@/components/roster/roster-builder'
 import { PageHeader } from '@/components/ui/page'
 import { getLeague, getMyPicks, getPool } from '@/lib/data/access'
-export default async function Page({ params }: PageProps<'/l/[slug]/commish/roster/[entry]'>) {
+export default async function Page({ params }: PageProps<'/l/[slug]/settings/roster/[entry]'>) {
   const { slug, entry } = await params,
     v = await getLeague(slug),
     e = v.entries.find((x) => x.id === entry)

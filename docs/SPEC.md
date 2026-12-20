@@ -8,7 +8,9 @@
 - Rosters lock one hour before the first Wild Card kickoff. Until then they can change freely and nobody else can see them.
 - Points add up over four rounds. Highest total after the Super Bowl wins.
 - **Ties:** highest Super Bowl score, then most players who took the field in the Super Bowl, then split the prize.
-- **Prizes:** winner takes all up to $200; above that, 60/30/10. The site tracks who has paid but never handles money.
+- **Prizes:** winner takes all up to $200; above that, 60/30/10. The owner can choose another split.
+- **No payment, no points.** In a league with a fee, a team counts only if the owner has recorded its payment by the first kickoff. Players must accept this to join, and see it on the payment page and above their roster. An owner who was paid in time but recorded it late can still add it, and the log says so.
+- The site shows every way to pay in one place but never handles money. See `PAYMENTS.md`.
 - Scoring values: `src/lib/scoring/rules.ts`, shown at `/rules`.
 
 ## Season timeline
@@ -16,7 +18,7 @@
 1. **Before the field is set:** people can join and practice with last year's playoffs.
 2. **Field set:** when ESPN's seeds and its published Wild Card matchups name the same 14 teams, the sync loads teams and players and the roster builder opens.
 3. **Lock:** an hour before first kickoff. No lock exists until ESPN confirms real kickoff times, because it shows midnight placeholders first.
-4. **Each round:** live scores, a one-time intro on the first visit, and a recap about eight hours after the last game.
+4. **Each round:** live scores, a one-time intro on the first visit (from the second round it continues into the standings scramble), and a recap about eight hours after the last game.
 5. **After the Super Bowl:** the commissioner waits for stat corrections, then marks the standings final.
 
 ## Data

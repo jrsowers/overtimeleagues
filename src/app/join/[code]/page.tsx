@@ -5,7 +5,10 @@ import { joinLeague } from '@/app/actions'
 import { RulesContent } from '@/components/league/rules-content'
 import { ActionForm, Field } from '@/components/ui/form'
 import { Notice, PlainShell } from '@/components/ui/page'
+import { kickoffText } from '@/components/payments/payment-notice'
+import { methodOf, readMethods } from '@/lib/payments/methods'
 import { getInvite, getMyLeagues, getViewer } from '@/lib/data/access'
+import { CLOSED } from '@/lib/league-closed'
 import { fmtDateTime, money } from '@/lib/format'
 export const metadata: Metadata = { title: 'Join a league', referrer: 'no-referrer', robots: { index: false } }
 
@@ -22,6 +25,7 @@ export default async function Page({ params }: { params: Promise<{ code: string 
     )
   if (viewer && (await getMyLeagues(viewer)).some((l) => l.slug === league.slug && l.team))
     redirect(`/l/${league.slug}`)
+  const payNames = readMethods(league.payment_methods).map((m) => methodOf(m.type)!.name)
   return (
     <PlainShell narrow={false}>
       <div className="grid gap-8 md:grid-cols-2">
@@ -31,7 +35,7 @@ export default async function Page({ params }: { params: Promise<{ code: string 
           <dl className="mt-5 space-y-2 text-[15px]">
             {[
               ['Season', `${league.year} NFL playoffs`],
-              ['Teams so far', String(league.teams)],
+              ['Teams so far', league.max_teams ? `${league.teams} of ${league.max_teams}` : String(league.teams)],
               ['Entry fee', league.entry_fee_cents ? money(league.entry_fee_cents) : 'Free'],
               ['Rosters lock', league.lockAt ? fmtDateTime(league.lockAt) : 'One hour before the first Wild Card game'],
             ].map(([k, v]) => (
@@ -41,15 +45,26 @@ export default async function Page({ params }: { params: Promise<{ code: string 
               </div>
             ))}
           </dl>
+          {league.entry_fee_cents > 0 && (
+            <div className="mt-5 rounded-lg border-2 border-loss bg-loss-soft px-4 py-3">
+              <p className="display text-[21px] leading-tight">No payment, no points.</p>
+              <p className="mt-1 text-[14.5px] leading-relaxed">
+                Your {money(league.entry_fee_cents)} has to be paid and recorded before{' '}
+                {kickoffText(league.season.first_kickoff, league.season.teams_set_at)}. If it isn’t, your roster is not
+                eligible to play.
+                {payNames.length > 0 && ` You can pay by ${payNames.join(', ')}.`}
+              </p>
+            </div>
+          )}
           {league.entry_fee_cents > 0 && league.payment_note && (
             <p className="mt-4 whitespace-pre-wrap text-[14.5px]">
-              <strong>How to pay:</strong> {league.payment_note}
+              <strong>From your commissioner:</strong> {league.payment_note}
             </p>
           )}
         </div>
         <div className="rounded-lg border border-border bg-surface p-5">
           {league.closed ? (
-            <Notice tone="warn">Rosters are locked, so this league is closed to new teams.</Notice>
+            <Notice tone="warn">{CLOSED[league.closed]}</Notice>
           ) : !viewer ? (
             <>
               <h2 className="text-[17px] font-semibold">First, sign in</h2>
@@ -73,12 +88,26 @@ export default async function Page({ params }: { params: Promise<{ code: string 
                 hint="Other teams in the league will see this."
               />
               <Field label="Team name" name="team" required maxLength={40} />
+              {league.entry_fee_cents > 0 && (
+                <label className="flex cursor-pointer gap-3 text-[14.5px] leading-snug">
+                  <input
+                    type="checkbox"
+                    name="agree"
+                    required
+                    className="mt-0.5 size-[22px] shrink-0 accent-[var(--brand)]"
+                  />
+                  <span>
+                    I understand that my roster only counts if my {money(league.entry_fee_cents)} is paid and recorded
+                    before kickoff.
+                  </span>
+                </label>
+              )}
             </ActionForm>
           )}
         </div>
       </div>
       <div className="mt-12">
-        <RulesContent />
+        <RulesContent split={league.prize_split} />
       </div>
     </PlainShell>
   )

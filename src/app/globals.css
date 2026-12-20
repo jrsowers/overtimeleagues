@@ -368,9 +368,8 @@ body {
 
 /* ---- WEEK INTRO ------------------------------------------- */
 .intro {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 100;
   overflow: hidden;
   color: #f5f8fd;
   background: #0c1a35;
@@ -496,6 +495,186 @@ body {
   }
   .intro-slash,
   .intro-ball {
+    display: none;
+  }
+}
+
+/* ---- STANDINGS SCRAMBLE ------------------------------------ */
+.scramble {
+  --lane: clamp(42px, calc((100dvh - 236px) / var(--lanes)), 62px);
+}
+/* Small phones: shorter lanes, so the title and the commentary both stay on screen. */
+@media (max-height: 620px) {
+  .scramble {
+    --lane: clamp(34px, calc((100dvh - 188px) / var(--lanes)), 62px);
+  }
+}
+.scramble-row {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--lane);
+  transform: translateY(calc(var(--at) * var(--lane)));
+  transition: transform 720ms cubic-bezier(0.5, 0, 0.2, 1);
+}
+.scramble-row[data-move='kicked'] {
+  z-index: 30;
+  /* Hangs for a moment after the boot lands, then drops and bounces. */
+  transition: transform 1150ms 260ms linear(0, 0.04 12%, 0.25 30%, 0.63 46%, 1 60%, 0.88 69%, 1 79%, 0.96 87%, 1);
+}
+.scramble-row[data-move='climb'] {
+  z-index: 20;
+  transition-duration: 900ms;
+}
+.scramble-row[data-move='kick'] {
+  z-index: 25;
+}
+.scramble-row[data-move='cower'] {
+  z-index: 1;
+}
+.scramble-enter {
+  animation: scramble-enter 460ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.scramble-body {
+  position: relative;
+  height: calc(100% - 12px);
+}
+[data-move='climb'] > .scramble-enter > .scramble-body {
+  animation: scramble-weave 900ms ease-in-out;
+}
+[data-move='kicked'] > .scramble-enter > .scramble-body {
+  animation: scramble-tumble 1500ms 180ms cubic-bezier(0.3, 0.2, 0.4, 1) both;
+}
+[data-move='kick'] > .scramble-enter > .scramble-body {
+  animation: scramble-lunge 520ms ease-out;
+}
+[data-move='shoved'] > .scramble-enter > .scramble-body {
+  animation: scramble-shoved 560ms ease-out;
+}
+[data-move='cower'] > .scramble-enter > .scramble-body {
+  scale: 0.93;
+  transform-origin: 0 100%;
+  animation: scramble-tremble 110ms linear infinite alternate;
+}
+[data-move='cheer'] > .scramble-enter > .scramble-body {
+  animation: scramble-hop 420ms ease-out infinite alternate;
+}
+.scramble-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+:is([data-move='climb'], [data-move='shoved'], [data-move='kick']) .scramble-leg {
+  animation: scramble-run 150ms linear infinite alternate;
+}
+[data-move='kicked'] .scramble-leg {
+  animation: scramble-run 90ms linear infinite alternate;
+}
+.scramble-leg:nth-child(2) {
+  animation-direction: alternate-reverse !important;
+}
+.scramble-pow {
+  animation: scramble-pow 620ms ease-out both;
+}
+.scramble-pop {
+  animation: scramble-enter 320ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.scramble-confetti {
+  position: absolute;
+  top: -20px;
+  width: 8px;
+  height: 14px;
+  animation: scramble-fall var(--t) var(--d) linear both;
+}
+@keyframes scramble-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.85);
+  }
+}
+@keyframes scramble-weave {
+  20% {
+    transform: translateX(22px) rotate(3deg);
+  }
+  45% {
+    transform: translateX(-12px) rotate(-3deg);
+  }
+  70% {
+    transform: translateX(16px) rotate(2deg);
+  }
+}
+@keyframes scramble-tumble {
+  12% {
+    transform: translateX(30px) rotate(14deg);
+  }
+  60% {
+    transform: translateX(10px) rotate(360deg);
+  }
+  72% {
+    transform: translateX(0) rotate(352deg);
+  }
+  84%,
+  100% {
+    transform: rotate(360deg);
+  }
+}
+@keyframes scramble-lunge {
+  35% {
+    transform: translateX(26px) rotate(-5deg);
+  }
+}
+@keyframes scramble-shoved {
+  30% {
+    transform: translateX(-12px) rotate(-3deg);
+  }
+  65% {
+    transform: translateX(5px) rotate(1deg);
+  }
+}
+@keyframes scramble-tremble {
+  from {
+    transform: translateX(-1.2px);
+  }
+  to {
+    transform: translateX(1.2px);
+  }
+}
+@keyframes scramble-hop {
+  to {
+    transform: translateY(-5px);
+  }
+}
+@keyframes scramble-run {
+  from {
+    transform: rotate(32deg);
+  }
+  to {
+    transform: rotate(-32deg);
+  }
+}
+@keyframes scramble-pow {
+  from {
+    transform: scale(0) rotate(-30deg);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.15) rotate(6deg);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.3) rotate(10deg);
+  }
+}
+@keyframes scramble-fall {
+  to {
+    transform: translateY(112dvh) rotate(var(--spin));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scramble *,
+  .scramble *::before {
+    animation: none !important;
+    transition: none !important;
+  }
+  .scramble-confetti {
     display: none;
   }
 }

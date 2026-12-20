@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { payouts, rankEntries, type EntryScore } from '@/lib/scoring/standings'
+import { payouts, PRIZE_SPLITS, rankEntries, type EntryScore } from '@/lib/scoring/standings'
 const e = (id: string, rounds: number[], superBowlActive = 0): EntryScore => ({
   id,
   rounds: rounds as EntryScore['rounds'],
@@ -28,6 +28,12 @@ describe('payouts', () => {
   it('pays the winner everything up to $200 and splits 60/30/10 above it', () => {
     expect([...payouts(s(1, 2, 3), 20_000)]).toEqual([['0', 20_000]])
     expect([...payouts(s(1, 2, 3, 4), 30_000).values()]).toEqual([18_000, 9_000, 3_000])
+  })
+  it('uses the split the owner chose, whatever the pot', () => {
+    expect([...payouts(s(1, 2, 3), 10_000, [70, 30]).values()]).toEqual([7_000, 3_000])
+    expect([...payouts(s(1, 2, 3), 30_000, [100]).values()]).toEqual([30_000])
+    for (const { value } of PRIZE_SPLITS.filter((x) => x.value))
+      expect(value.split(',').reduce((t, n) => t + Number(n), 0)).toBe(100)
   })
   it('pools prizes across tied places and never loses a cent', () => {
     expect([...payouts(s(1, 1, 3), 30_000).values()]).toEqual([13_500, 13_500, 3_000])

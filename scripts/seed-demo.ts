@@ -13,6 +13,8 @@ import { scorePlayer } from '@/lib/scoring/rules'
 import { SLOTS, slotPosition, type Position } from '@/lib/season/config'
 import { checkRoster } from '@/lib/roster/validate'
 import { publishRecaps } from '@/lib/recap/publish'
+import { publishWritten } from '@/lib/recap/written'
+import { DEMO_RECAPS } from '@/content/demo-recaps'
 
 const YEAR = 2025
 const CAST = [
@@ -29,6 +31,7 @@ const CAST = [
   ['The Long Snappers', 'Reese'],
   ['Wide Right', 'Parker'],
 ]
+const PAID_VIA = ['Venmo', 'LeagueSafe', 'Cash', 'PayPal']
 let seed = 2025
 const rnd = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296
@@ -148,6 +151,8 @@ async function main() {
             manager_name,
             submitted_at: '2026-01-10T18:00:00Z',
             paid: true,
+            paid_at: '2026-01-09T17:00:00Z',
+            paid_via: PAID_VIA[CAST.findIndex(([t]) => t === team_name) % PAID_VIA.length],
             draft: top.picks as unknown as JsonValue,
           },
           { onConflict: 'league_id,team_name' },
@@ -159,7 +164,9 @@ async function main() {
     ok(await db.from('entry_players').delete().eq('entry_id', e.id), 'clear')
     ok(await db.from('entry_players').insert(top.picks.map((p) => ({ ...p, entry_id: e.id, year: YEAR }))), 'picks')
   }
+  // The automatic version first, then Rex's own words over the top, as a real league would get them.
   console.log('recaps', await publishRecaps(db, league.id))
+  for (const [i, draft] of DEMO_RECAPS.entries()) await publishWritten(db, league, i + 1, draft)
 }
 main().catch((e) => {
   console.error(e)

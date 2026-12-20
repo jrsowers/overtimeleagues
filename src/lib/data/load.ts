@@ -60,7 +60,7 @@ export async function loadBoardInput(
           ok(
             await db
               .from('players')
-              .select('player_id, full_name, position, team, injury_status')
+              .select('player_id, full_name, position, team, injury_status, season_points')
               .eq('year', league.year)
               .in('player_id', c),
             'players',

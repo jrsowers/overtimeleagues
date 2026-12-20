@@ -1,6 +1,8 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BRAND, MarkShapes } from '@/components/brand/logo'
+import { choreograph, type Scramble, type ScrambleRow } from '@/lib/shuffle/choreograph'
+import { StandingsScramble } from './standings-scramble'
 import { ROUNDS } from '@/lib/season/config'
 
 export interface IntroFact {
@@ -8,7 +10,9 @@ export interface IntroFact {
   label: string
 }
 const EVENT = 'overtime:intro',
-  RUN_MS = 3950
+  RUN_MS = 3950,
+  /** The title card starts to fade here, with the scramble already standing behind it. */ HANDOFF_MS = 3450
+type Request = { round: number; only?: 'scramble' }
 
 /**
  * Plays once per league per round, the first time someone opens their league
@@ -19,26 +23,41 @@ export function WeekIntro({
   round,
   facts,
   auto,
+  scrambles,
 }: {
   slug: string
   round: number
   facts: IntroFact[]
   auto: boolean
+  /** Who moved where going into each round. Empty when there is nothing to show. */
+  scrambles: Record<number, ScrambleRow[]>
 }) {
   const [playing, setPlaying] = useState<number | null>(null),
+    [title, setTitle] = useState(false),
+    [scramble, setScramble] = useState<Scramble | null>(null),
     skip = useRef<HTMLButtonElement>(null),
-    timer = useRef(0)
+    timers = useRef<number[]>([])
   const close = useCallback(() => {
-    window.clearTimeout(timer.current)
+    timers.current.forEach(clearTimeout)
     setPlaying(null)
   }, [])
   useEffect(() => {
-    const play = (r: number) => {
-      window.clearTimeout(timer.current)
+    const play = ({ round: r, only }: Request) => {
+      timers.current.forEach(clearTimeout)
+      const next = choreograph(scrambles[r] ?? [])
       setPlaying(r)
-      timer.current = window.setTimeout(() => setPlaying(null), RUN_MS)
+      setTitle(only !== 'scramble')
+      setScramble(only === 'scramble' ? next : null)
+      // The scramble closes itself when its last beat is over.
+      timers.current =
+        only === 'scramble'
+          ? []
+          : [
+              window.setTimeout(() => setScramble(next), HANDOFF_MS),
+              window.setTimeout(() => (next ? setTitle(false) : setPlaying(null)), RUN_MS),
+            ]
     }
-    const onReplay = (e: Event) => play((e as CustomEvent<number>).detail ?? round)
+    const onReplay = (e: Event) => play((e as CustomEvent<Request>).detail)
     window.addEventListener(EVENT, onReplay)
     let start = 0
     if (auto) {
@@ -52,15 +71,15 @@ export function WeekIntro({
           try {
             localStorage.setItem(key, '1')
           } catch {}
-          play(round)
+          play({ round })
         }, 60)
     }
     return () => {
       window.removeEventListener(EVENT, onReplay)
       window.clearTimeout(start)
-      window.clearTimeout(timer.current)
+      timers.current.forEach(clearTimeout)
     }
-  }, [slug, round, auto])
+  }, [slug, round, auto, scrambles])
   useEffect(() => {
     if (playing === null) return
     const back = document.activeElement as HTMLElement | null
@@ -77,7 +96,31 @@ export function WeekIntro({
   if (playing === null) return null
   const r = ROUNDS[playing - 1]
   return (
-    <div key={playing} className="intro" role="dialog" aria-modal="true" aria-label={`${r.name} round`} onClick={close}>
+    <div
+      key={playing}
+      className="fixed inset-0 z-[100] text-[#f5f8fd]"
+      role="dialog"
+      aria-modal="true"
+      aria-label={`${r.name} round`}
+      onClick={close}
+    >
+      {scramble && <StandingsScramble scramble={scramble} round={r.name} onDone={close} />}
+      {title && <TitleCard round={playing} facts={facts} />}
+      <button
+        ref={skip}
+        type="button"
+        onClick={close}
+        className="absolute right-4 top-[max(12px,env(safe-area-inset-top))] z-10 min-h-11 rounded-md border border-white/30 bg-[#0c1a35]/80 px-4 text-[14px] font-medium text-white hover:bg-white/10"
+      >
+        Skip
+      </button>
+    </div>
+  )
+}
+function TitleCard({ round, facts }: { round: number; facts: IntroFact[] }) {
+  const r = ROUNDS[round - 1]
+  return (
+    <div className="intro">
       <div className="intro-field" />
       <svg className="intro-ball" viewBox="-30 -20 60 40" aria-hidden>
         <path fill={BRAND.orange} d="M-25.5 0C-14-17.5 14-17.5 25.5 0 14 17.5-14 17.5-25.5 0Z" />
@@ -124,23 +167,15 @@ export function WeekIntro({
         )}
       </div>
       <div className="intro-slash" />
-      <button
-        ref={skip}
-        type="button"
-        onClick={close}
-        className="absolute bottom-[max(20px,env(safe-area-inset-bottom))] right-5 min-h-11 rounded-md border border-white/30 bg-[#0c1a35]/70 px-4 text-[14px] font-medium text-white hover:bg-white/10"
-      >
-        Skip
-      </button>
     </div>
   )
 }
-export function ReplayIntro({ round, children }: { round: number; children: React.ReactNode }) {
+export function ReplayIntro({ children, ...detail }: Request & { children: React.ReactNode }) {
   return (
     <button
       type="button"
       className="btn btn-quiet"
-      onClick={() => window.dispatchEvent(new CustomEvent(EVENT, { detail: round }))}
+      onClick={() => window.dispatchEvent(new CustomEvent<Request>(EVENT, { detail }))}
     >
       {children}
     </button>

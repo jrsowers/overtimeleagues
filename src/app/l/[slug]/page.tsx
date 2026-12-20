@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Check, Circle } from 'lucide-react'
+import { PaymentNotice } from '@/components/payments/payment-notice'
 import { Countdown } from '@/components/league/countdown'
 import { GamesStrip } from '@/components/league/games-strip'
 import { Leaderboard } from '@/components/league/leaderboard'
@@ -19,12 +20,21 @@ export default async function Page({ params }: PageProps<'/l/[slug]'>) {
   return v.locked ? <Board slug={slug} /> : <Lobby slug={slug} />
 }
 
+const Announcement = ({ text }: { text: string | null }) =>
+  text && (
+    <div className="mb-6 border-l-4 border-accent bg-surface px-4 py-3">
+      <div className="eyebrow mb-1">From the commissioner</div>
+      <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{text}</p>
+    </div>
+  )
+
 async function Board({ slug }: { slug: string }) {
   const v = await getLeague(slug),
     [rows, recaps, sync] = await Promise.all([getBoard(slug), getRecaps(v.league.id), getLastSync()])
   const live = anyLive(v.games),
-    pot = rows.length * v.league.entry_fee_cents,
-    paid = payouts(rows, pot),
+    pot = v.entries.filter((e) => e.paid).length * v.league.entry_fee_cents,
+    barred = v.entries.filter((e) => e.submitted && !e.eligible),
+    paid = payouts(rows, pot, v.league.prize_split),
     champs = rows.filter((r) => r.rank === 1),
     demo = slug === 'demo'
   return (
@@ -50,6 +60,9 @@ async function Board({ slug }: { slug: string }) {
               {roundName(r)} intro
             </ReplayIntro>
           ))}
+          <ReplayIntro round={3} only="scramble">
+            Just the standings scramble
+          </ReplayIntro>
         </div>
       )}
       {v.over && !v.league.finalized_at && (
@@ -59,6 +72,10 @@ async function Board({ slug }: { slug: string }) {
           </Notice>
         </div>
       )}
+      <Announcement text={v.league.announcement} />
+      <div className="mb-5 empty:hidden">
+        <PaymentNotice slug={slug} v={v} />
+      </div>
       <Leaderboard
         slug={slug}
         rows={rows}
@@ -67,6 +84,12 @@ async function Board({ slug }: { slug: string }) {
         over={v.over}
         started={[1, 2, 3, 4].map((r) => v.games.some((g) => g.round === r && g.state !== 'pre'))}
       />
+      {barred.length > 0 && (
+        <p className="mt-3 text-[14px] text-muted">
+          <strong className="text-loss">Not eligible:</strong> {barred.map((e) => e.team_name).join(', ')}. Payment
+          wasn’t recorded before kickoff.
+        </p>
+      )}
       <div className="mt-9 grid gap-9 lg:grid-cols-[1.6fr_1fr]">
         <section>
           <SectionHeader title={`${roundName(v.round)} ${v.round === 4 ? '' : 'games'}`} />
@@ -112,6 +135,7 @@ async function Lobby({ slug }: { slug: string }) {
   const v = await getLeague(slug),
     n = v.entries.length,
     pot = n * v.league.entry_fee_cents,
+    split = prizeSplit(pot, v.league.prize_split),
     inCount = v.entries.filter((e) => e.submitted).length
   return (
     <>
@@ -131,7 +155,9 @@ async function Lobby({ slug }: { slug: string }) {
           ? `Rosters lock ${fmtDateTime(v.lockAt!)}.`
           : 'Roster building opens as soon as the NFL sets all 14 playoff teams, when the regular season ends.'}
       </PageHeader>
-      <div className="mb-8">
+      <Announcement text={v.league.announcement} />
+      <div className="mb-8 space-y-2.5">
+        <PaymentNotice slug={slug} v={v} />
         {v.mine ? (
           v.open ? (
             v.mine.submitted_at ? (
@@ -182,7 +208,7 @@ async function Lobby({ slug }: { slug: string }) {
           <StatTile
             label="Pot"
             value={money(pot)}
-            sub={prizeSplit(pot).length === 1 ? 'Winner takes all' : 'Pays 60 / 30 / 10'}
+            sub={split.length === 1 ? 'Winner takes all' : `Pays ${split.join(' / ')}`}
           />
         )}
       </div>

@@ -42,14 +42,28 @@ export function rankEntries(entries: EntryScore[]): Standing[] {
   })
 }
 
-/** Up to $200 the winner takes it all; above that, 60/30/10. */
-export const prizeSplit = (potCents: number) => (potCents <= 20_000 ? [100] : [60, 30, 10])
+/** Percent for each place. Unless the league picked its own: up to $200 the winner takes it all; above that, 60/30/10. */
+export const prizeSplit = (potCents: number, own?: number[] | null) =>
+  own?.length ? own : potCents <= 20_000 ? [100] : [60, 30, 10]
+/** The splits a commissioner can choose from. The empty one is the house rule. */
+export const PRIZE_SPLITS: { value: string; label: string }[] = [
+  { value: '', label: 'Automatic: winner takes all up to $200, then 60 / 30 / 10' },
+  { value: '100', label: 'Winner takes all' },
+  { value: '70,30', label: 'Top two: 70 / 30' },
+  { value: '60,30,10', label: 'Top three: 60 / 30 / 10' },
+  { value: '50,30,20', label: 'Top three: 50 / 30 / 20' },
+  { value: '45,25,15,10,5', label: 'Top five: 45 / 25 / 15 / 10 / 5' },
+]
 
 /** Tied entries pool the prizes for the places they cover and share them evenly. Odd cents go to the earliest listed. */
-export function payouts(standings: Pick<Standing, 'id' | 'rank'>[], potCents: number): Map<string, number> {
+export function payouts(
+  standings: Pick<Standing, 'id' | 'rank'>[],
+  potCents: number,
+  own?: number[] | null,
+): Map<string, number> {
   const out = new Map<string, number>()
   if (potCents <= 0 || !standings.length) return out
-  const split = prizeSplit(potCents).slice(0, Math.max(1, standings.length))
+  const split = prizeSplit(potCents, own).slice(0, Math.max(1, standings.length))
   const prizes = split.map((p) => Math.floor((potCents * p) / 100))
   prizes[0] += potCents - prizes.reduce((a, b) => a + b, 0)
   for (let i = 0; i < standings.length;) {

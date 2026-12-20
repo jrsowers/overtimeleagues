@@ -38,7 +38,8 @@ export function ScoringTables() {
     </div>
   )
 }
-export function RulesContent() {
+const PLACE = ['first', 'second', 'third', 'fourth', 'fifth']
+export function RulesContent({ split }: { split?: number[] | null }) {
   const shape = POSITIONS.map((p) => `${ROSTER_SHAPE[p]} ${p === 'DEF' ? 'team defenses' : p}`)
   const rules: [string, string][] = [
     [
@@ -56,6 +57,10 @@ export function RulesContent() {
     [
       'Then hands off',
       'No trades, no waivers, no injury replacements. A player who is hurt, on a bye or knocked out scores zero.',
+    ],
+    [
+      'Pay before kickoff',
+      'If your league has an entry fee, it has to be paid and recorded by your commissioner before the first Wild Card kickoff. If it isn’t, your roster is not eligible to play.',
     ],
     ['Highest total wins', 'Points add up across all four rounds. The highest total after the Super Bowl wins.'],
   ]
@@ -95,8 +100,11 @@ export function RulesContent() {
         <div>
           <SectionHeader title="Prizes" />
           <p className="text-[14.5px] leading-relaxed">
-            If the pot is $200 or less, the winner takes all of it. Above that, first gets 60%, second 30% and third
-            10%.
+            {!split
+              ? 'If the pot is $200 or less, the winner takes all of it. Above that, first gets 60%, second 30% and third 10%.'
+              : split.length === 1
+                ? 'The winner takes the whole pot.'
+                : `The pot pays ${split.length} places: ${split.map((p, i) => `${PLACE[i]} gets ${p}%`).join(', ')}.`}
           </p>
         </div>
       </section>

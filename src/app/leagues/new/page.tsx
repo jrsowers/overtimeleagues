@@ -23,14 +23,14 @@ export default async function Page() {
             step="1"
             inputMode="decimal"
             defaultValue={10}
-            hint="Enter 0 for a free league. Money changes hands outside this site."
+            hint="Enter 0 for a free league. Players pay you directly, and a team only counts once you record its payment before kickoff."
           />
           <Field
-            label="How to pay you"
+            label="How should people pay you?"
             name="note"
             multiline
             maxLength={300}
-            hint="Shown only to people in your league or with the invite link."
+            hint="You can add LeagueSafe, Venmo, PayPal and other links in League Settings."
           />
         </ActionForm>
       )}

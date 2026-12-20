@@ -84,35 +84,50 @@ export type Database = {
       }
       entries: {
         Row: {
+          claimed_at: string | null
+          claimed_via: string | null
           created_at: string
           draft: NonNullable<Json>
           id: string
           league_id: string
           manager_name: string
           paid: boolean
+          paid_at: string | null
+          paid_note: string | null
+          paid_via: string | null
           submitted_at: string | null
           team_name: string
           user_id: string | null
         }
         ComputedFields: never
         Insert: {
+          claimed_at?: string | null
+          claimed_via?: string | null
           created_at?: string
           draft?: NonNullable<Json>
           id?: string
           league_id: string
           manager_name: string
           paid?: boolean
+          paid_at?: string | null
+          paid_note?: string | null
+          paid_via?: string | null
           submitted_at?: string | null
           team_name: string
           user_id?: string | null
         }
         Update: {
+          claimed_at?: string | null
+          claimed_via?: string | null
           created_at?: string
           draft?: NonNullable<Json>
           id?: string
           league_id?: string
           manager_name?: string
           paid?: boolean
+          paid_at?: string | null
+          paid_note?: string | null
+          paid_via?: string | null
           submitted_at?: string | null
           team_name?: string
           user_id?: string | null
@@ -230,44 +245,59 @@ export type Database = {
       }
       leagues: {
         Row: {
+          announcement: string | null
           commissioner_id: string | null
           created_at: string
           entry_fee_cents: number
           finalized_at: string | null
           id: string
           invite_code: string
+          joining_open: boolean
           lock_at: string | null
+          max_teams: number | null
           name: string
+          payment_methods: NonNullable<Json>
           payment_note: string | null
+          prize_split: number[] | null
           slug: string
           visibility: string
           year: number
         }
         ComputedFields: never
         Insert: {
+          announcement?: string | null
           commissioner_id?: string | null
           created_at?: string
           entry_fee_cents?: number
           finalized_at?: string | null
           id?: string
           invite_code: string
+          joining_open?: boolean
           lock_at?: string | null
+          max_teams?: number | null
           name: string
+          payment_methods?: NonNullable<Json>
           payment_note?: string | null
+          prize_split?: number[] | null
           slug: string
           visibility?: string
           year: number
         }
         Update: {
+          announcement?: string | null
           commissioner_id?: string | null
           created_at?: string
           entry_fee_cents?: number
           finalized_at?: string | null
           id?: string
           invite_code?: string
+          joining_open?: boolean
           lock_at?: string | null
+          max_teams?: number | null
           name?: string
+          payment_methods?: NonNullable<Json>
           payment_note?: string | null
+          prize_split?: number[] | null
           slug?: string
           visibility?: string
           year?: number
@@ -442,6 +472,7 @@ export type Database = {
           league_id: string
           published_at: string
           round: number
+          source: string
           summary: string
           title: string
         }
@@ -453,6 +484,7 @@ export type Database = {
           league_id: string
           published_at?: string
           round: number
+          source?: string
           summary: string
           title: string
         }
@@ -463,6 +495,7 @@ export type Database = {
           league_id?: string
           published_at?: string
           round?: number
+          source?: string
           summary?: string
           title?: string
         }

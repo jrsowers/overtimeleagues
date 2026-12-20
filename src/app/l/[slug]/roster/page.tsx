@@ -2,11 +2,12 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { TeamRoster } from '@/components/league/team-roster'
 import { RosterBuilder } from '@/components/roster/roster-builder'
+import { PaymentNotice } from '@/components/payments/payment-notice'
 import { Notice, PageHeader } from '@/components/ui/page'
 import { getBoard, getLeague, getMyPicks, getPool, getRoundTotals } from '@/lib/data/access'
 import type { Pick } from '@/lib/roster/validate'
 import type { BuilderPlayer } from '@/components/roster/roster-builder'
-export const metadata: Metadata = { title: 'My roster' }
+export const metadata: Metadata = { title: 'My Roster' }
 
 export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
   const { slug } = await params,
@@ -36,7 +37,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
   if (!v.mine)
     return (
       <>
-        <PageHeader eyebrow={v.league.name} title="My roster" />
+        <PageHeader eyebrow={v.league.name} title="My Roster" />
         <Notice>
           You don’t have a team in this league.
           {v.isCommissioner && !v.locked && (
@@ -57,12 +58,16 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
     const [pool, submitted] = await Promise.all([getPool(year), v.mine.submitted_at ? getMyPicks(v.mine.id) : null])
     return (
       <>
-        <PageHeader eyebrow={v.mine.team_name} title="My roster">
+        <PageHeader eyebrow={v.mine.team_name} title="My Roster">
           Pick 16 players, with at least one from each of the 14 playoff teams and no more than two from any.
         </PageHeader>
+        <div className="mb-2.5 empty:hidden">
+          <PaymentNotice slug={slug} v={v} />
+        </div>
         <RosterBuilder
           slug={slug}
           mode="live"
+          unpaid={v.league.entry_fee_cents > 0 && !v.mine.paid}
           teams={v.teams}
           pool={pool as BuilderPlayer[]}
           draft={v.mine.draft as unknown as Pick[]}
@@ -72,11 +77,15 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
       </>
     )
   }
-  if (v.locked && v.mine.submitted_at) return <TeamRoster slug={slug} entryId={v.mine.id} />
+  if (v.locked && v.mine.submitted_at && v.entries.find((e) => e.id === v.mine!.id)?.eligible)
+    return <TeamRoster slug={slug} entryId={v.mine.id} />
   return (
     <>
-      <PageHeader eyebrow={v.mine.team_name} title="My roster" />
-      {v.locked ? (
+      <PageHeader eyebrow={v.mine.team_name} title="My Roster" />
+      <div className="mb-2.5 empty:hidden">
+        <PaymentNotice slug={slug} v={v} />
+      </div>
+      {v.locked && v.mine.submitted_at ? null : v.locked ? (
         <Notice tone="warn">
           Rosters locked before you submitted one, so this team isn’t scoring. If that’s a mistake, talk to your
           commissioner.

@@ -7,12 +7,15 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 - **Never use the Supabase MCP tools (`mcp__supabase__*`).** They are signed in to a different account. Use the Supabase CLI, and check `supabase/.temp/project-ref` before any push.
 - **This repository is public.** No secrets, no real participants' names, emails or payment details, including in fixtures.
 - The browser never queries the database. Reads go through `src/lib/data`, writes through `src/app/actions.ts`, and both check who is asking.
+- **The site never holds money.** It shows the owner's payment links, and only the owner can record a payment. In a league with a fee, a team with no recorded payment at kickoff is left off the board (`src/lib/payments/eligibility.ts`). Read `docs/PAYMENTS.md` before adding a payment method; Stripe is out on purpose.
 - Rosters are private until lock, including from the commissioner. `getBoard` returns nothing before then; keep it that way.
 - Roster rules live in two places on purpose: `src/lib/roster/validate.ts` (instant feedback) and `submit_roster` in SQL (the authority). Change them together.
 - Scoring lives in `src/lib/scoring/rules.ts`, which also renders the rules page. Never restate a point value elsewhere.
+- Recaps are by Rex Mahogany (`src/content/host.ts`). `generate.ts` writes one from templates after each round; the `overtime-recap` skill writes a better one over it, and the automatic writer never replaces a hand-written one. Jokes are about picks, never people, and managers never get a pronoun.
+- The standings scramble must end on the true standings. Everything before that is theater (`src/lib/shuffle/choreograph.ts`).
 - Every schema change is a migration. Every sync write is an upsert, and a provider failure keeps the last good data.
 - Read `node_modules/next/dist/docs/` before writing Next.js code.
 
 ## Commands
 
-`npm run dev` (port 3100) · `npm test` · `npm run typecheck` · `npm run lint` · `npm run test:e2e` (production build against a local Supabase stand-in; also checks every page at five widths) · `npm run verify:rls` · `npm run sync` · `npm run seed:demo`
+`npm run dev` (port 3100) · `npm test` · `npm run typecheck` · `npm run lint` · `npm run test:e2e` (production build against a local Supabase stand-in; also checks every page at five widths) · `npm run verify:rls` · `npm run sync` · `npm run seed:demo` · `npm run recap:gather` and `npm run recap:save` (see the `overtime-recap` skill)

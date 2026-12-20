@@ -1,5 +1,5 @@
 /** The real migration running in an embedded Postgres, loaded with the finished 2025 postseason. */
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { PGlite } from '@electric-sql/pglite'
 import season from '../fixtures/season-2025.json'
 
@@ -7,7 +7,11 @@ export async function testDb(year = 2026) {
   const db = new PGlite()
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
     create schema auth; create table auth.users (id uuid primary key default gen_random_uuid(), email text unique);`)
-  await db.exec(readFileSync('supabase/migrations/20261219190000_core.sql', 'utf8'))
+  // Everything except the scheduler, which needs extensions the embedded Postgres does not have.
+  for (const f of readdirSync('supabase/migrations')
+    .filter((f) => !f.includes('scheduled_sync'))
+    .sort())
+    await db.exec(readFileSync(`supabase/migrations/${f}`, 'utf8'))
   const kick = new Date(Date.now() + 10 * 86_400_000).toISOString()
   await db.query(`insert into seasons (year, first_kickoff, teams_set_at) values ($1, $2, now())`, [year, kick])
   const load = (table: string, cols: string, rows: unknown[]) =>

@@ -1,0 +1,46 @@
+---
+name: overtime-recap
+description: Write and publish a hand-written weekly recap for an Overtime Leagues playoff league in the voice of Rex Mahogany, replacing the automatic one. Use after a playoff round ends, or when asked for "the recap", "Rex's recap" or "write up the Divisional round".
+---
+
+# Rex Mahogany's recap
+
+Every league already gets an automatic recap the morning after a round ends
+(`src/lib/recap/generate.ts`). This skill replaces it with a longer, funnier one
+written for that league. Once saved, the automatic writer never overwrites it.
+
+1. **Gather.** `npm run recap:gather -- <slug> <round> > .data/recaps/<slug>-<round>.txt`,
+   then read all of it, including the recaps already published. Running jokes
+   and wrong predictions are half the fun.
+2. **Write.** Read `references/voice.md` first. Save the draft as
+   `.data/recaps/<slug>-<round>.json`. `.data/` is ignored by git, and it has to
+   stay that way: the repository is public and the draft names real people.
+3. **Check every number** against the gathered file. If a fact is not in that
+   file, it does not go in. No injuries, trades or game details from memory.
+4. **Publish** only when asked to: `npm run recap:save -- <slug> <round> <file>`.
+   It goes live for the league at once. Open the page and read it through.
+
+## Draft format
+
+```json
+{
+  "title": "Under 90 characters, names a team",
+  "summary": "One or two sentences, under 300 characters",
+  "body": [
+    { "type": "paragraph", "text": "What’s up, Sportsfans?! …" },
+    { "type": "heading", "text": "Around the league" },
+    { "type": "scores" },
+    { "type": "heading", "text": "The big board" },
+    { "type": "standings" },
+    { "type": "stat", "label": "Star of the show", "value": "Name, 30.0 points", "note": "…" },
+    { "type": "quote", "text": "A line already in the piece that works alone" },
+    { "type": "call", "pick": "Exact team name", "text": "Who leads after the next round" }
+  ]
+}
+```
+
+`scores` and `standings` are filled in from the database. `call` is Rex's
+prediction, and the next recap opens by settling it. Leave it out of the Super
+Bowl recap. The byline card closes the page, so never type a signature.
+
+`src/content/demo-recaps.ts` holds four finished examples.

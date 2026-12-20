@@ -2,6 +2,7 @@ import { SideNav } from '@/components/navigation/side-nav'
 import { WeekIntro, type IntroFact } from '@/components/league/week-intro'
 import { getBoard, getLeague } from '@/lib/data/access'
 import { pts } from '@/lib/format'
+import { scrambleRows } from '@/lib/shuffle/choreograph'
 import { ordinal } from '@/lib/recap/generate'
 
 export async function generateMetadata({ params }: LayoutProps<'/l/[slug]'>) {
@@ -37,19 +38,26 @@ export default async function Layout({ children, params }: LayoutProps<'/l/[slug
           ...(v.round > 1 ? [{ value: pts(leader.total), label: 'to beat' }] : []),
         ]
       : []
+  // The demo can replay every round. A live league only ever needs the one it is in.
+  const rounds = v.over ? [2, 3, 4] : [v.round]
   return (
     <>
       <SideNav
         slug={slug}
         leagueName={v.league.name}
-        locked={v.locked}
-        commissioner={v.isCommissioner}
+        settings={v.isCommissioner || v.previewSettings}
         signedIn={v.viewer !== null}
       />
       <main className="min-h-dvh px-4 pb-16 pt-[calc(76px+env(safe-area-inset-top))] sm:px-6 lg:pl-[calc(14rem+1.5rem)] lg:pt-7">
         <div className="mx-auto max-w-6xl">{children}</div>
       </main>
-      <WeekIntro slug={slug} round={v.round} facts={facts} auto={v.locked && !v.over} />
+      <WeekIntro
+        slug={slug}
+        round={v.round}
+        facts={facts}
+        auto={v.locked && !v.over}
+        scrambles={Object.fromEntries(rounds.map((r) => [r, scrambleRows(board, r, v.mine?.id ?? null)]))}
+      />
     </>
   )
 }

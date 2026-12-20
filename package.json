@@ -12,6 +12,8 @@
     "test:e2e": "playwright test",
     "sync": "tsx --env-file=.env.local scripts/sync.ts",
     "seed:demo": "tsx --env-file=.env.local scripts/seed-demo.ts",
+    "recap:gather": "tsx --env-file=.env.local scripts/recap-gather.ts",
+    "recap:save": "tsx --env-file=.env.local scripts/recap-save.ts",
     "verify:rls": "tsx --env-file=.env.local scripts/verify-rls.ts",
     "grant:owner": "tsx --env-file=.env.local scripts/grant-owner.ts",
     "brand": "tsx scripts/brand.tsx"
@@ -24,6 +26,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "server-only": "^0.0.1",
+    "uqr": "^0.1.3",
     "zod": "^4.4.3"
   },
   "devDependencies": {

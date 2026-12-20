@@ -6,10 +6,14 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getInvite, getLeague, getPool, getViewer, requireViewer } from '@/lib/data/access'
+import { CLOSED } from '@/lib/league-closed'
 import { serviceClient, sessionClient } from '@/lib/supabase/server'
 import { checkRoster, type PoolPlayer } from '@/lib/roster/validate'
 import { SLOTS } from '@/lib/season/config'
 import { safeNext } from '@/lib/safe-next'
+import { fmtDateTime, fromEasternInput } from '@/lib/format'
+import { parseMethods, RECORDED_AS } from '@/lib/payments/methods'
+import { PRIZE_SPLITS } from '@/lib/scoring/standings'
 import type { JsonValue } from '@/types/json'
 
 export interface FormState {
@@ -128,16 +132,18 @@ export async function createLeague(_: FormState, form: FormData): Promise<FormSt
     console.error('create league:', error.message)
     return { error: 'The league could not be created. Try again.' }
   }
-  redirect(`/l/${slug}/commish`)
+  redirect(`/l/${slug}/settings`)
 }
 export async function joinLeague(_: FormState, form: FormData): Promise<FormState> {
   const invite = String(form.get('code') ?? ''),
     viewer = await requireViewer(`/join/${encodeURIComponent(invite)}`),
     league = await getInvite(invite)
   if (!league) return { error: 'This invite link no longer works. Ask your commissioner for a new one.' }
-  if (league.closed) return { error: 'Rosters are locked, so this league is closed to new teams.' }
+  if (league.closed) return { error: CLOSED[league.closed] }
   const p = z.object({ name: Name, team: TeamName }).safeParse({ name: form.get('name'), team: form.get('team') })
   if (!p.success) return { error: first(p.error) }
+  if (league.entry_fee_cents > 0 && form.get('agree') !== 'on')
+    return { error: 'Confirm that you understand the payment deadline to join.' }
   const db = serviceClient(),
     { error } = await db
       .from('entries')
@@ -147,7 +153,24 @@ export async function joinLeague(_: FormState, form: FormData): Promise<FormStat
       error: error.code === '23505' ? 'Another team already has that name.' : 'You could not be added. Try again.',
     }
   if (!viewer.name) await db.from('profiles').update({ display_name: p.data.name }).eq('id', viewer.id)
-  redirect(`/l/${league.slug}/roster`)
+  redirect(`/l/${league.slug}/${league.entry_fee_cents > 0 ? 'pay' : 'roster'}`)
+}
+
+/** A player saying "I've paid". It points the commissioner at the money and changes nothing else. */
+export async function claimPayment(_: FormState, form: FormData): Promise<FormState> {
+  const slug = String(form.get('slug') ?? '')
+  await requireViewer(`/l/${slug}/pay`)
+  const v = await getLeague(slug),
+    via = z.enum(RECORDED_AS).safeParse(form.get('via'))
+  if (!v.mine || v.mine.paid || v.paymentsClosed) return { error: 'There is nothing to pay here.' }
+  if (!via.success) return { error: 'Choose how you paid.' }
+  const { error } = await serviceClient()
+    .from('entries')
+    .update({ claimed_at: new Date().toISOString(), claimed_via: via.data })
+    .eq('id', v.mine.id)
+  if (error) return { error: 'That was not saved. Try again.' }
+  revalidatePath(`/l/${slug}`, 'layout')
+  return {}
 }
 
 // ---- Rosters ----------------------------------------------------------------
@@ -212,7 +235,7 @@ export async function saveRoster(
 // ---- Commissioner -----------------------------------------------------------
 async function commish(form: FormData) {
   const slug = String(form.get('slug') ?? ''),
-    viewer = await requireViewer(`/l/${slug}/commish`),
+    viewer = await requireViewer(`/l/${slug}/settings`),
     v = await getLeague(slug)
   if (!v.isCommissioner) throw new Error('Not allowed')
   const db = serviceClient()
@@ -229,12 +252,39 @@ async function commish(form: FormData) {
 const entryIn = (v: Awaited<ReturnType<typeof getLeague>>, form: FormData) =>
   v.entries.find((e) => e.id === form.get('entry'))
 
-export async function togglePaid(form: FormData) {
+/**
+ * Records money that arrived, however it came. After kickoff the same step puts
+ * a team back in the standings, so it needs a second tap and a line in the log.
+ */
+export async function recordPayment(_: FormState, form: FormData): Promise<FormState> {
   const c = await commish(form),
     e = entryIn(c.v, form)
-  if (!e) return
-  await c.db.from('entries').update({ paid: !e.paid }).eq('id', e.id)
-  await c.log(e.paid ? 'payment.unmarked' : 'payment.marked', { entry: e.id })
+  if (!e || e.paid || c.v.league.finalized_at) return { error: 'Reload the page and try again.' }
+  const p = z
+    .object({
+      via: z.enum(RECORDED_AS),
+      note: z.string().trim().max(200, 'Keep the note under 200 characters.'),
+    })
+    .safeParse({ via: form.get('via'), note: form.get('note') ?? '' })
+  if (!p.success) return { error: first(p.error) }
+  if (c.v.paymentsClosed && form.get('late') !== 'on')
+    return { error: 'Kickoff has passed. Confirm that this payment reached you in time.' }
+  const { error } = await c.db
+    .from('entries')
+    .update({ paid: true, paid_at: new Date().toISOString(), paid_via: p.data.via, paid_note: p.data.note || null })
+    .eq('id', e.id)
+  if (error) return { error: 'The payment was not recorded.' }
+  await c.log(c.v.paymentsClosed ? 'payment.late' : 'payment.marked', { entry: e.id, via: p.data.via })
+  c.done()
+  return {}
+}
+/** Closed after kickoff: nobody can be quietly dropped from a league that is under way. */
+export async function undoPayment(form: FormData) {
+  const c = await commish(form),
+    e = entryIn(c.v, form)
+  if (!e || !e.paid || c.v.paymentsClosed || form.get('confirm') !== 'yes') return
+  await c.db.from('entries').update({ paid: false, paid_at: null, paid_via: null, paid_note: null }).eq('id', e.id)
+  await c.log('payment.unmarked', { entry: e.id })
   c.done()
 }
 export async function removeEntry(form: FormData) {
@@ -251,24 +301,102 @@ export async function resetInvite(form: FormData) {
   await c.log('invite.reset')
   c.done()
 }
-export async function updateLeague(_: FormState, form: FormData): Promise<FormState> {
+export async function updateDetails(_: FormState, form: FormData): Promise<FormState> {
   const c = await commish(form)
   const p = z
     .object({
       name: z.string().trim().min(3, 'League names need at least 3 characters.').max(60),
-      fee: z.coerce.number().min(0).max(1000),
-      note: z.string().trim().max(300),
+      announcement: z.string().trim().max(500, 'Keep the announcement under 500 characters.'),
+      lock: z.string(),
     })
-    .safeParse({ name: form.get('name'), fee: form.get('fee') || 0, note: form.get('note') ?? '' })
+    .safeParse({
+      name: form.get('name'),
+      announcement: form.get('announcement') ?? '',
+      lock: form.get('lock') ?? '',
+    })
   if (!p.success) return { error: first(p.error) }
+  let lock = {}
+  if (!c.v.locked && form.has('lock')) {
+    const at = p.data.lock ? fromEasternInput(p.data.lock) : null
+    if (p.data.lock && !at) return { error: 'Enter the deadline as a date and a time.' }
+    if (at && at !== c.v.league.lock_at) {
+      if (new Date(at).getTime() <= Date.now()) return { error: 'That deadline has already passed.' }
+      if (c.v.latestLock && at > c.v.latestLock)
+        return { error: `Rosters lock by ${fmtDateTime(c.v.latestLock)} at the latest. Choose an earlier time.` }
+    }
+    lock = { lock_at: at }
+  }
   const { error } = await c.db
     .from('leagues')
-    .update({ name: p.data.name, entry_fee_cents: Math.round(p.data.fee * 100), payment_note: p.data.note || null })
+    .update({ name: p.data.name, announcement: p.data.announcement || null, ...lock })
     .eq('id', c.v.league.id)
   if (error) return { error: 'Those settings were not saved.' }
   await c.log('league.updated')
   c.done()
   return { notice: 'Settings saved.' }
+}
+/** The fee and payouts freeze with the rosters, so nobody's winnings change once the games start. */
+export async function updateMoney(_: FormState, form: FormData): Promise<FormState> {
+  const c = await commish(form)
+  const p = z
+    .object({
+      fee: z.coerce.number().min(0).max(1000, 'Entry fees top out at $1,000.'),
+      split: z.enum(PRIZE_SPLITS.map((x) => x.value)),
+      note: z.string().trim().max(300, 'Keep the payment note under 300 characters.'),
+    })
+    .safeParse({ fee: form.get('fee') || 0, split: form.get('split') ?? '', note: form.get('note') ?? '' })
+  if (!p.success) return { error: first(p.error) }
+  const m = parseMethods((t) => form.get(t))
+  if ('error' in m) return m
+  const { error } = await c.db
+    .from('leagues')
+    .update({
+      payment_note: p.data.note || null,
+      payment_methods: m.methods,
+      ...(c.v.locked
+        ? {}
+        : {
+            entry_fee_cents: Math.round(p.data.fee * 100),
+            prize_split: p.data.split ? p.data.split.split(',').map(Number) : null,
+          }),
+    })
+    .eq('id', c.v.league.id)
+  if (error) return { error: 'Those settings were not saved.' }
+  await c.log('league.money')
+  c.done()
+  return { notice: 'Entry fee and prizes saved.' }
+}
+export async function updateJoining(_: FormState, form: FormData): Promise<FormState> {
+  const c = await commish(form),
+    max = String(form.get('max') ?? '').trim()
+  const p = z
+    .number('Enter a number of teams, or leave it blank for no limit.')
+    .int()
+    .min(2, 'A league needs room for at least 2 teams.')
+    .max(200, 'Leagues top out at 200 teams.')
+    .nullable()
+    .safeParse(max ? Number(max) : null)
+  if (!p.success) return { error: first(p.error) }
+  if (p.data !== null && p.data < c.v.entries.length)
+    return { error: `You already have ${c.v.entries.length} teams. Set the limit at or above that.` }
+  const { error } = await c.db
+    .from('leagues')
+    .update({ joining_open: form.get('open') === 'on', max_teams: p.data })
+    .eq('id', c.v.league.id)
+  if (error) return { error: 'Those settings were not saved.' }
+  await c.log('league.joining')
+  c.done()
+  return { notice: 'Saved.' }
+}
+/** Only before lock, and only after typing the name. Teams, drafts and the log go with it. */
+export async function deleteLeague(_: FormState, form: FormData): Promise<FormState> {
+  const c = await commish(form)
+  if (c.v.locked) return { error: 'A league can’t be deleted after rosters lock.' }
+  if (String(form.get('typed') ?? '').trim() !== c.v.league.name)
+    return { error: 'Type the league name exactly to delete it.' }
+  const { error } = await c.db.from('leagues').delete().eq('id', c.v.league.id)
+  if (error) return { error: 'The league was not deleted. Try again.' }
+  redirect('/')
 }
 export async function addAdjustment(_: FormState, form: FormData): Promise<FormState> {
   const c = await commish(form),

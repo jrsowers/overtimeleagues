@@ -1,7 +1,7 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Plus, Search, X } from 'lucide-react'
+import { Plus, RotateCcw, Search, Undo2, X } from 'lucide-react'
 import { saveRoster } from '@/app/actions'
 import { PlayerHeadshot, TeamLogo } from '@/components/ui/player-headshot'
 import { Notice } from '@/components/ui/page'
@@ -18,6 +18,7 @@ import {
   slotPosition,
   type Position,
 } from '@/lib/season/config'
+import { TeamFilter } from './team-filter'
 import { TeamTracker } from './team-tracker'
 
 export interface BuilderPlayer extends PoolPlayer {
@@ -43,6 +44,7 @@ interface Props {
   submitted: Pick[] | null
   lockAt: string | null
   /** Practice mode: totals to compare against. */ field?: number[]
+  /** A submitted roster is not a counting one until the entry fee is recorded. */ unpaid?: boolean
 }
 const PAGE = 40,
   DRAFT_DELAY = 900
@@ -67,6 +69,7 @@ export function RosterBuilder({
   submitted: initialSubmitted,
   lockAt,
   field,
+  unpaid,
 }: Props) {
   const router = useRouter()
   const [picks, setPicks] = useState(draft),
@@ -78,7 +81,8 @@ export function RosterBuilder({
     [limit, setLimit] = useState(PAGE)
   const [view, setView] = useState<'players' | 'roster'>('players'),
     [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'submitting' | 'done'>('idle'),
-    [error, setError] = useState<string | null>(null)
+    [error, setError] = useState<string | null>(null),
+    [cleared, setCleared] = useState<Pick[] | null>(null)
   const players = useMemo(() => new Map(pool.map((p) => [p.player_id, p])), [pool]),
     teamInfo = useMemo(() => new Map(teams.map((t) => [t.team, t])), [teams])
   const check = checkRoster(picks, players, teams),
@@ -123,6 +127,7 @@ export function RosterBuilder({
   }, [flush])
   const change = (next: Pick[]) => {
     setPicks(next)
+    setCleared(null)
     setError(null)
     if (mode !== 'live') {
       setStatus('idle')
@@ -138,6 +143,10 @@ export function RosterBuilder({
     if (slot && !chosen.has(p.player_id)) change([...picks, { slot, player_id: p.player_id }])
   }
   const remove = (id: string) => change(picks.filter((p) => p.player_id !== id))
+  const clear = () => {
+    change([])
+    setCleared(picks)
+  }
   const submit = async () => {
     if (!check.valid) return
     if (mode === 'practice') {
@@ -172,7 +181,10 @@ export function RosterBuilder({
         (position === 'ALL' || p.position === position) &&
         (!team || p.team === team) &&
         (!needOnly || counts.get(p.team)?.state === 'missing') &&
-        (!q || p.full_name.toLowerCase().includes(q) || teamInfo.get(p.team)?.name.toLowerCase().includes(q)),
+        (!q ||
+          p.full_name.toLowerCase().includes(q) ||
+          p.team.toLowerCase() === q ||
+          teamInfo.get(p.team)?.name.toLowerCase().includes(q)),
     )
     .sort((a, b) =>
       a.position === 'DEF' && b.position === 'DEF'
@@ -222,8 +234,9 @@ export function RosterBuilder({
               </button>
             </Notice>
           ) : (
-            <Notice tone="good">
-              <strong>Your roster is in.</strong> {lockAt && `You can change it until ${fmtDateTime(lockAt)}.`}
+            <Notice tone={unpaid ? 'warn' : 'good'}>
+              <strong>Your roster is in.</strong> {unpaid && 'It counts once your entry fee is recorded. '}
+              {lockAt && `You can change it until ${fmtDateTime(lockAt)}.`}
             </Notice>
           ))}
         {mode === 'override' && status === 'done' && (
@@ -271,6 +284,9 @@ export function RosterBuilder({
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <section aria-label="Available players" className={view === 'players' ? '' : 'max-lg:hidden'}>
           <div className="mb-3 space-y-2.5">
+            <div className="eyebrow" aria-hidden>
+              Position
+            </div>
             <div role="group" aria-label="Position" className="flex flex-wrap gap-1.5">
               {(['ALL', ...POSITIONS] as const).map((p) => {
                 const c = check.positions.find((x) => x.position === p)
@@ -293,7 +309,11 @@ export function RosterBuilder({
                 )
               })}
             </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="eyebrow pt-1" aria-hidden>
+              Team
+            </div>
+            <TeamFilter teams={teams} selected={team} onSelect={(t) => pick(() => setTeam(t))} />
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
               <label className="relative min-w-[200px] flex-1">
                 <span className="sr-only">Search players</span>
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
@@ -315,17 +335,6 @@ export function RosterBuilder({
                 Only teams I still need
               </label>
             </div>
-            {team && (
-              <button
-                type="button"
-                onClick={() => pick(() => setTeam(null))}
-                className="tap-target inline-flex items-center gap-1.5 rounded-md bg-brand-soft px-3 text-[13.5px] font-medium"
-              >
-                {teamInfo.get(team)?.name}
-                <X size={14} aria-hidden />
-                <span className="sr-only">Clear team filter</span>
-              </button>
-            )}
           </div>
           <ul className="overflow-hidden rounded-lg border border-border bg-surface">
             {list.slice(0, limit).map((p) => {
@@ -385,7 +394,21 @@ export function RosterBuilder({
             })}
             {list.length === 0 && (
               <li className="px-4 py-10 text-center text-[14.5px] text-muted">
-                No players match. Clear a filter to see more.
+                No players match.{' '}
+                <button
+                  type="button"
+                  className="tap-target font-semibold underline"
+                  onClick={() =>
+                    pick(() => {
+                      setPosition('ALL')
+                      setTeam(null)
+                      setQuery('')
+                      setNeedOnly(false)
+                    })
+                  }
+                >
+                  Show everyone
+                </button>
               </li>
             )}
           </ul>
@@ -397,7 +420,28 @@ export function RosterBuilder({
         </section>
 
         <section aria-label="My roster" className={`lg:sticky lg:top-5 ${view === 'roster' ? '' : 'max-lg:hidden'}`}>
-          <h2 className="display mb-2 text-2xl max-lg:hidden">My roster</h2>
+          <div className="mb-2 flex min-h-11 items-center justify-between gap-3">
+            <h2 className="display text-2xl">My Roster</h2>
+            {cleared?.length && !picks.length ? (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => change(cleared)}
+                className="btn btn-quiet !px-3 text-[13px]"
+              >
+                <Undo2 size={14} aria-hidden /> Undo clear
+              </button>
+            ) : (
+              <button
+                type="button"
+                disabled={busy || !picks.length}
+                onClick={clear}
+                className="btn btn-quiet !px-3 text-[13px]"
+              >
+                <RotateCcw size={14} aria-hidden /> Clear selections
+              </button>
+            )}
+          </div>
           <ul className="overflow-hidden rounded-lg border border-border bg-surface">
             {SLOTS.map((slot) => {
               const id = picks.find((p) => p.slot === slot)?.player_id,
@@ -412,10 +456,22 @@ export function RosterBuilder({
                   <span className="eyebrow w-8 shrink-0">{pos}</span>
                   {id ? (
                     <>
-                      <span className="min-w-0 flex-1 py-1 text-[14px] font-medium leading-tight">
+                      {p ? (
+                        <PlayerHeadshot
+                          key={id}
+                          playerId={id}
+                          name={p.full_name}
+                          team={p.team}
+                          position={p.position}
+                          size={32}
+                        />
+                      ) : (
+                        <EmptyFace />
+                      )}
+                      <span className="min-w-0 flex-1 py-1.5 text-[14px] font-medium leading-tight">
                         {p ? `${p.full_name}${pos === 'DEF' ? ' D/ST' : ''}` : 'No longer available'}
                       </span>
-                      {p && <TeamLogo team={p.team} />}
+                      {p && p.position !== 'DEF' && <TeamLogo team={p.team} />}
                       <button
                         type="button"
                         disabled={busy}
@@ -436,9 +492,10 @@ export function RosterBuilder({
                           setView('players')
                         })
                       }
-                      className="tap-target flex-1 text-left text-[14px] text-muted hover:text-text hover:underline"
+                      className="tap-target flex flex-1 items-center gap-2.5 text-left text-[14px] text-muted hover:text-text hover:underline"
                     >
-                      Choose {pos === 'DEF' ? 'a defense' : pos === 'RB' ? 'an RB' : `a ${pos}`}
+                      <EmptyFace />
+                      {`Choose ${pos === 'DEF' ? 'a defense' : pos === 'RB' ? 'an RB' : `a ${pos}`}`}
                     </button>
                   )}
                 </li>
@@ -494,3 +551,7 @@ export function RosterBuilder({
     </div>
   )
 }
+
+const EmptyFace = () => (
+  <span aria-hidden className="size-8 shrink-0 rounded-full border border-dashed border-border-strong" />
+)

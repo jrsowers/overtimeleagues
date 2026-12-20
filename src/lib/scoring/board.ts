@@ -9,6 +9,7 @@ export interface BoardPlayer {
   position: string
   team: string
   injury_status: string | null
+  season_points: number | null
 }
 export interface BoardEntry {
   id: string
@@ -45,6 +46,8 @@ export interface BoardRow extends Standing {
   playing: number
   adjustments: number
   previousRank: number | null
+  /** Regular-season points of everyone on the roster: how good it looked before a game was played. */
+  onPaper: number
 }
 
 const c = (n: number) => Math.round(n * 100)
@@ -113,6 +116,7 @@ export function buildBoard(i: BoardInput): BoardRow[] {
         adjustments: s.adjustments,
         previousRank: before?.get(st.id) ?? null,
         remaining: s.roster.filter((p) => !out.has(p.team)).length,
+        onPaper: s.roster.reduce((t, p) => t + (players.get(p.player_id)?.season_points ?? 0), 0),
         playing: s.roster.filter((p) => p.status === 'playing').length,
       }
     },

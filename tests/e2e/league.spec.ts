@@ -71,7 +71,7 @@ async function build(page: Page, ids: string[]) {
 }
 
 test.describe.configure({ mode: 'serial' })
-let owner: Page, player: Page, league: string, invite: string
+let owner: Page, player: Page, freeloader: Page, league: string, invite: string
 const roster = legalRoster()
 
 test('only an approved account can create a league', async ({ browser }) => {
@@ -81,9 +81,9 @@ test('only an approved account can create a league', async ({ browser }) => {
   await sql(`update profiles set can_create_leagues = true`)
   await owner.reload()
   await owner.getByLabel('League name').fill('Test League')
-  await owner.getByLabel('How to pay you').fill('Pay me at the party')
+  await owner.getByLabel('How should people pay you?').fill('Pay me at the party')
   await owner.getByRole('button', { name: 'Create league' }).click()
-  await owner.waitForURL(/\/l\/test-league-\w+\/commish/)
+  await owner.waitForURL(/\/l\/test-league-\w+\/settings/)
   league = owner.url().replace(/.*(\/l\/[^/]+).*/, '$1')
   invite = new URL((await owner.locator('code').textContent())!).pathname
 })
@@ -91,10 +91,52 @@ test('an invite leads through sign-in and back, with the scoring shown', async (
   player = await person(browser, 'player@example.test', invite)
   await expect(player).toHaveURL(new RegExp(invite))
   await expect(player.getByText('Extra point missed')).toBeVisible()
+  await expect(player.getByText('No payment, no points.')).toBeVisible()
   await player.getByLabel('Your name').fill('Pat')
   await player.getByLabel('Team name').fill('Pat Attack')
+  await player.getByLabel(/my roster only counts/).check()
   await player.getByRole('button', { name: 'Join league' }).click()
-  await player.waitForURL(/roster$/)
+  await player.waitForURL(/pay$/)
+  freeloader = await person(browser, 'freeloader@example.test', invite)
+  await freeloader.getByLabel('Your name').fill('Lee')
+  await freeloader.getByLabel('Team name').fill('Free Lunch')
+  await freeloader.getByLabel(/my roster only counts/).check()
+  await freeloader.getByRole('button', { name: 'Join league' }).click()
+  await freeloader.waitForURL(/pay$/)
+})
+test('the owner lists ways to pay, a player follows one, and only the owner can record it', async () => {
+  await owner.goto(`${league}/settings`)
+  await owner.getByLabel('Venmo username').fill('https://venmo.com/test-owner')
+  await owner.getByLabel('LeagueSafe invite link').fill('https://evil.example/join/1')
+  await owner.getByRole('button', { name: 'Save fee and prizes' }).click()
+  await expect(owner.getByText('Paste the invite link LeagueSafe gave you')).toBeVisible()
+  await owner.getByLabel('LeagueSafe invite link').fill('https://www.leaguesafe.com/join/123')
+  await owner.getByRole('button', { name: 'Save fee and prizes' }).click()
+  await expect(owner.getByText('Entry fee and prizes saved.')).toBeVisible()
+
+  await player.goto(`${league}/pay`)
+  await expect(player.getByText('No payment, no points.')).toBeVisible()
+  await expect(player.getByRole('link', { name: 'Pay $10 with LeagueSafe' })).toHaveAttribute(
+    'href',
+    'https://www.leaguesafe.com/join/123',
+  )
+  await expect(player.getByRole('link', { name: 'Pay $10 with Venmo' })).toHaveAttribute(
+    'href',
+    /^https:\/\/venmo\.com\/test-owner\?txn=pay&amount=10\.00&note=Pat%20Attack/,
+  )
+  await player.getByLabel('How did you pay?').selectOption('Venmo')
+  await player.getByRole('button', { name: 'I’ve paid' }).click()
+  await expect(player.getByText('Waiting on your commissioner.')).toBeVisible()
+  expect(await sql('select paid from entries where paid')).toHaveLength(0)
+
+  await owner.reload()
+  const row = owner.getByRole('listitem').filter({ hasText: 'Pat Attack' })
+  await expect(row.getByText('Says they paid by Venmo')).toBeVisible()
+  await row.getByText('Record payment', { exact: true }).click()
+  await row.getByRole('button', { name: 'Record payment for Pat Attack' }).click()
+  await expect(owner.getByText('1 of 2 paid, $10 collected')).toBeVisible()
+  await player.reload()
+  await expect(player.getByRole('heading', { name: 'You’re paid up' })).toBeVisible()
 })
 test('a third player from one team turns red and blocks submitting', async () => {
   const bills = season.players
@@ -102,6 +144,7 @@ test('a third player from one team turns red and blocks submitting', async () =>
     .sort((a, b) => b.season_points - a.season_points)
     .slice(0, 3)
     .map((p) => p.player_id)
+  await player.goto(`${league}/roster`)
   await build(player, bills)
   await expect(player.getByText('Buffalo Bills: 3/2')).toBeVisible()
   await expect(player.getByRole('button', { name: /Buffalo Bills.*3\/2.*too many/ })).toBeVisible()
@@ -112,6 +155,23 @@ test('a third player from one team turns red and blocks submitting', async () =>
       .getByRole('button', { name: `Remove ${name(id)}` })
       .first()
       .click()
+})
+test('the team row narrows the list, and one tap clears the roster', async () => {
+  const bears = player.getByRole('button', { name: 'CHI, Chicago Bears', exact: true })
+  await player.getByRole('button', { name: 'All', exact: true }).first().click()
+  await bears.click()
+  await expect(bears).toHaveAttribute('aria-pressed', 'true')
+  const add = player.getByRole('button', { name: /^Add / })
+  await add.first().click()
+  await add.first().click()
+  const remove = player.getByRole('button', { name: /^Remove / })
+  expect(await remove.count()).toBeGreaterThan(1)
+  await player.getByRole('button', { name: 'Clear selections' }).click()
+  await expect(remove).toHaveCount(0)
+  await player.getByRole('button', { name: 'Undo clear' }).click()
+  expect(await remove.count()).toBeGreaterThan(1)
+  await player.getByRole('button', { name: 'Clear selections' }).click()
+  await bears.click()
 })
 test('a legal roster submits, survives a reload, and flags later changes', async () => {
   await build(
@@ -136,19 +196,19 @@ test('a legal roster submits, survives a reload, and flags later changes', async
   await expect(player.getByText('Draft saved')).toBeVisible()
 })
 test('nobody sees a roster before lock, and outsiders see nothing at all', async ({ browser }) => {
-  const [{ id }] = await sql('select id from entries'),
+  const [{ id }] = await sql(`select id from entries where team_name = 'Pat Attack'`),
     responses: string[] = []
   expect((await owner.goto(`${league}/team/${id}`))?.status()).toBe(404)
-  for (const p of ['', '/picks', '/commish', '/recaps']) {
+  for (const p of ['', '/settings', '/recaps']) {
     await owner.goto(league + p)
     responses.push(await owner.content())
   }
   for (const r of roster.slice(0, 12)) expect(responses.join()).not.toContain(name(r.player_id))
   expect(responses.join()).not.toContain('player@example.test')
-  expect((await owner.goto(`${league}/commish/roster/${id}`))?.status()).toBe(404)
-  expect((await player.goto(`${league}/commish`))?.status()).toBe(404)
+  expect((await owner.goto(`${league}/settings/roster/${id}`))?.status()).toBe(404)
+  expect((await player.goto(`${league}/settings`))?.status()).toBe(404)
   const outsider = await person(browser, 'outsider@example.test')
-  for (const p of ['', '/roster', '/picks', '/commish', `/team/${id}`])
+  for (const p of ['', '/roster', '/pay', '/settings', `/team/${id}`])
     expect((await outsider.goto(league + p))?.status(), p).toBe(404)
   const anon = await (await browser.newContext()).newPage()
   await anon.goto(league)
@@ -162,10 +222,11 @@ test('pages before lock fit every screen', async ({ browser }) => {
     invite,
     league,
     `${league}/roster`,
-    `${league}/picks`,
     `${league}/recaps`,
+    `${league}/rules`,
   ])
-  await audit(browser, owner, ['/leagues/new', `${league}/commish`])
+  await audit(browser, freeloader, [`${league}/pay`, `${league}/roster`, league])
+  await audit(browser, owner, ['/leagues/new', `${league}/settings`])
 })
 
 test('at lock the board opens, the builder closes and the intro plays once', async () => {
@@ -184,6 +245,11 @@ test('at lock the board opens, the builder closes and the intro plays once', asy
   await sql(
     `insert into player_stats (year, round, player_id, stats, points, appeared) select 2026, round, player_id, stats, points, appeared from jsonb_populate_recordset(null::player_stats, '${stats}')`,
   )
+  // Free Lunch copies a good roster but never pays.
+  await sql(
+    `insert into entry_players (entry_id, slot, player_id, year) select (select id from entries where team_name = 'Free Lunch'), slot, player_id, year from entry_players`,
+  )
+  await sql(`update entries set submitted_at = now() where team_name = 'Free Lunch'`)
   await sql(`update seasons set first_kickoff = now()`)
   await player.waitForTimeout(1200)
   await expect(player.getByText('Rosters are locked')).toBeVisible()
@@ -204,15 +270,30 @@ test('at lock the board opens, the builder closes and the intro plays once', asy
   await player.goto(league)
   await expect(player.getByRole('row', { name: /Pat Attack/ })).toContainText(want.toFixed(1))
 })
-test('the commissioner can mark paid and adjust a score, in the open', async () => {
-  await owner.goto(`${league}/commish`)
+test('an unpaid team does not count after kickoff, until a late payment is confirmed', async () => {
+  await owner.goto(`${league}/settings`)
   const skip = owner.getByRole('button', { name: 'Skip' })
   await skip
     .waitFor({ timeout: 3000 })
     .then(() => skip.click())
     .catch(() => {})
-  await owner.getByRole('button', { name: 'Mark paid' }).click()
-  await expect(owner.getByText('1 of 1 paid, $10 collected')).toBeVisible()
+  await player.goto(league)
+  await expect(player.getByRole('row', { name: /Free Lunch/ })).toHaveCount(0)
+  await expect(player.getByText('Not eligible:')).toBeVisible()
+  await freeloader.goto(`${league}/roster`)
+  await expect(freeloader.getByText('Your team isn’t eligible.')).toBeVisible()
+  const row = owner.getByRole('listitem').filter({ hasText: 'Free Lunch' })
+  await row.getByText('Record payment', { exact: true }).click()
+  await row.getByLabel('How it arrived').selectOption('Cash')
+  await row.getByLabel(/reached me before kickoff/).check()
+  await row.getByRole('button', { name: 'Record payment for Free Lunch' }).click()
+  await expect(owner.getByText('2 of 2 paid, $20 collected')).toBeVisible()
+  await expect(owner.getByText('Payment recorded after kickoff')).toBeVisible()
+  await player.reload()
+  await expect(player.getByRole('row', { name: /Free Lunch/ })).toBeVisible()
+})
+test('the owner can adjust a score, in the open', async () => {
+  await owner.locator('select[name=entry]').selectOption({ label: 'Pat Attack' })
   await owner.getByLabel('Points to add or take away').fill('-2')
   await owner.getByRole('button', { name: 'Add adjustment' }).click()
   await owner.getByLabel('Reason').fill('Stat correction')
@@ -223,9 +304,9 @@ test('the commissioner can mark paid and adjust a score, in the open', async () 
 })
 test('pages after lock fit every screen', async ({ browser }) => {
   test.setTimeout(180_000)
-  const [{ id }] = await sql('select id from entries')
-  await audit(browser, player, [league, `${league}/roster`, `${league}/picks`])
-  await audit(browser, owner, [`${league}/commish`, `${league}/commish/roster/${id}`])
+  const [{ id }] = await sql(`select id from entries where team_name = 'Pat Attack'`)
+  await audit(browser, player, [league, `${league}/roster`, `${league}/pay`])
+  await audit(browser, owner, [`${league}/settings`, `${league}/settings/roster/${id}`])
 })
 test('sign-in links wait for a tap, and bad ones or off-site returns go nowhere', async ({ browser }) => {
   const p = await (await browser.newContext()).newPage()

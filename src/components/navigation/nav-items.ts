@@ -1,14 +1,13 @@
-import { BookOpenText, ClipboardList, Newspaper, PieChart, Settings2, Trophy, type LucideIcon } from 'lucide-react'
+import { BookOpenText, ClipboardList, Newspaper, Settings2, Trophy, type LucideIcon } from 'lucide-react'
 export interface NavItem {
   href: string
   label: string
   icon: LucideIcon
 }
-export const leagueNav = (slug: string, o: { locked: boolean; commissioner: boolean }): NavItem[] => [
-  { href: `/l/${slug}`, label: o.locked ? 'Leaderboard' : 'League home', icon: Trophy },
-  { href: `/l/${slug}/roster`, label: 'My roster', icon: ClipboardList },
-  { href: `/l/${slug}/picks`, label: 'Player picks', icon: PieChart },
-  { href: `/l/${slug}/recaps`, label: 'Weekly recaps', icon: Newspaper },
-  { href: `/l/${slug}/rules`, label: 'Rules and scoring', icon: BookOpenText },
-  ...(o.commissioner ? [{ href: `/l/${slug}/commish`, label: 'Commissioner', icon: Settings2 }] : []),
+export const leagueNav = (slug: string, o: { settings: boolean }): NavItem[] => [
+  { href: `/l/${slug}`, label: 'Leaderboard', icon: Trophy },
+  { href: `/l/${slug}/roster`, label: 'My Roster', icon: ClipboardList },
+  { href: `/l/${slug}/recaps`, label: 'Weekly Recaps', icon: Newspaper },
+  { href: `/l/${slug}/rules`, label: 'Rules & Scoring', icon: BookOpenText },
+  ...(o.settings ? [{ href: `/l/${slug}/settings`, label: 'League Settings', icon: Settings2 }] : []),
 ]
