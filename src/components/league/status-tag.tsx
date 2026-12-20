@@ -6,7 +6,7 @@ export function StatusTag({ status }: { status: TeamStatus }) {
   ) : status === 'eliminated' ? (
     <Tag tone="loss">Out</Tag>
   ) : status === 'bye' ? (
-    <Tag tone="warn">Bye</Tag>
+    <Tag tone="brand">Bye</Tag>
   ) : status === 'played' ? (
     <Tag>Played</Tag>
   ) : (

@@ -19,6 +19,7 @@ import {
   slotPosition,
   type Position,
 } from '@/lib/season/config'
+import { InjuryTag } from '@/components/ui/injury-tag'
 import { TeamFilter } from './team-filter'
 import { TeamTracker } from './team-tracker'
 
@@ -48,6 +49,7 @@ interface Props {
   submitted: Pick[] | null
   lockAt: string | null
   /** Practice mode: totals to compare against. */ field?: number[]
+  /** When the injury statuses were last fetched. */ injuriesAt?: string | null
   /** A submitted roster is not a counting one until the entry fee is recorded. */ unpaid?: boolean
 }
 const PAGE = 40,
@@ -75,6 +77,7 @@ export function RosterBuilder({
   lockAt,
   field,
   unpaid,
+  injuriesAt,
 }: Props) {
   const router = useRouter()
   const [picks, setPicks] = useState(draft),
@@ -339,6 +342,7 @@ export function RosterBuilder({
           </div>
           <p className="mb-2 text-[13px] text-muted">
             Stats are from the {year} regular season. Points use Overtime Leagues scoring, and the average is per game.
+            {injuriesAt && ` Injury statuses were last updated ${fmtDateTime(injuriesAt)}.`}
           </p>
           <ul className="@container overflow-hidden rounded-lg border border-border bg-surface">
             {list.slice(0, limit).map((p) => {
@@ -361,8 +365,8 @@ export function RosterBuilder({
                       <span>
                         {p.position} · {p.team}
                       </span>
-                      {t.has_bye && <Tag tone="warn">Bye round 1</Tag>}
-                      {p.injury_status && <Tag tone="loss">{p.injury_status}</Tag>}
+                      {t.has_bye && <Tag tone="brand">Round 1 Bye</Tag>}
+                      <InjuryTag status={p.injury_status} />
                       {!on && n >= MAX_PER_TEAM && <span className="text-loss">{t.nickname} full</span>}
                     </div>
                   </div>
@@ -480,6 +484,11 @@ export function RosterBuilder({
                       )}
                       <span className="min-w-0 flex-1 py-1.5 text-[14px] font-medium leading-tight">
                         {p ? `${p.full_name}${pos === 'DEF' ? ' D/ST' : ''}` : 'No longer available'}
+                        {p?.injury_status && (
+                          <span className="mt-1 block">
+                            <InjuryTag status={p.injury_status} />
+                          </span>
+                        )}
                       </span>
                       {p && p.position !== 'DEF' && <TeamLogo team={p.team} />}
                       <button

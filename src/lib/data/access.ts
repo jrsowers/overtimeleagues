@@ -8,6 +8,7 @@ import { LOCK_LEAD_MS, type Position } from '@/lib/season/config'
 import type { Stats } from '@/lib/scoring/rules'
 import { seasonLine } from '@/lib/scoring/season'
 import { isEligible, paymentsClosed } from '@/lib/payments/eligibility'
+import { dealMascots } from '@/lib/mascots'
 import { currentRound, seasonOver } from '@/lib/season/status'
 import { CLOSED } from '@/lib/league-closed'
 import { loadBoard, loadSeason, type Entry } from './load'
@@ -89,6 +90,7 @@ export const getBoard = cache(async (slug: string) => {
   const v = await getLeague(slug)
   if (!v.locked) return []
   const db = serviceClient(),
+    mascots = dealMascots(v.entries),
     entries =
       ok(
         await db.from('entries').select('*').eq('league_id', v.league.id).not('submitted_at', 'is', null),
@@ -97,7 +99,7 @@ export const getBoard = cache(async (slug: string) => {
   return loadBoard(
     db,
     v.league,
-    entries.filter((e) => isEligible(v.league, v.season, e)),
+    entries.filter((e) => isEligible(v.league, v.season, e)).map((e) => ({ ...e, mascot: mascots.get(e.id) ?? 0 })),
     v,
     v.round,
   )
@@ -109,7 +111,7 @@ export async function getPool(year: number) {
     (a, b) =>
       db
         .from('players')
-        .select('player_id, full_name, position, team, injury_status, season_points, season_stats')
+        .select('player_id, full_name, position, team, injury_status, season_points, season_stats, updated_at')
         .eq('year', year)
         .eq('available', true)
         .order('season_points', { ascending: false })

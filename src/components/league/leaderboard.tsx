@@ -1,119 +1,195 @@
+'use client'
+import { useState } from 'react'
 import Link from 'next/link'
-import { ArrowDown, ArrowUp } from 'lucide-react'
-import type { BoardRow } from '@/lib/scoring/board'
-import { ROUNDS } from '@/lib/season/config'
-import { pts } from '@/lib/format'
+import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
+import { Mascot } from '@/components/ui/mascot'
 import { Trophy } from '@/components/ui/primitives'
+import { pts } from '@/lib/format'
+import { sortRows, topThreeCut, type LeaderRow, type Sort, type SortKey } from '@/lib/scoring/leaderboard'
+import { ROUNDS } from '@/lib/season/config'
 
-const Move = ({ r }: { r: BoardRow }) => {
+const COLUMNS: { key: SortKey; label: string }[] = [
+  ...ROUNDS.map((r) => ({ key: r.round as SortKey, label: r.name })),
+  { key: 'left', label: 'Players Left' },
+  { key: 'total', label: 'Total Points' },
+]
+/** Places gained or lost since the round began. */
+const Move = ({ r }: { r: LeaderRow }) => {
   const d = r.previousRank === null ? 0 : r.previousRank - r.rank
-  return d === 0 ? null : (
+  if (!d) return null
+  const Arrow = d > 0 ? ArrowUp : ArrowDown
+  return (
     <span
-      className={`inline-flex items-center font-mono text-[11px] font-semibold ${d > 0 ? 'text-win' : 'text-loss'}`}
+      className={`inline-flex h-6 items-center gap-0.5 rounded-full pl-1 pr-2 text-[14px] font-bold leading-none tnum ${d > 0 ? 'bg-live-soft text-win' : 'bg-loss-soft text-loss'}`}
     >
-      {d > 0 ? <ArrowUp size={11} aria-label="Up" /> : <ArrowDown size={11} aria-label="Down" />}
+      <Arrow size={16} strokeWidth={3} aria-hidden />
+      <span className="sr-only">{d > 0 ? 'Up ' : 'Down '}</span>
       {Math.abs(d)}
     </span>
   )
 }
-/** Phones show total and this round; wider screens add every round. */
+
+/** One table. Where there is no room for eight columns, each row folds into a card with every number still on it. */
 export function Leaderboard({
   slug,
   rows,
   mineId,
-  round,
-  over,
   started,
 }: {
   slug: string
-  rows: BoardRow[]
+  rows: LeaderRow[]
   mineId: string | null
-  round: number
-  over: boolean
-  started: boolean[]
+  /** Whether each round has kicked off. */ started: boolean[]
 }) {
-  const cell = 'px-2 py-2.5 text-right tnum'
+  const [sort, setSort] = useState<Sort>({ key: 'total', high: true }),
+    cuts = [0, 1, 2, 3].map((i) => topThreeCut(rows.map((r) => r.rounds[i]))),
+    ready = (k: SortKey) => typeof k !== 'number' || started[k - 1],
+    choose = (key: SortKey) => setSort((s) => (s.key === key ? { key, high: !s.high } : { key, high: true }))
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-surface">
-      <table className="w-full text-[14.5px]">
-        <thead>
-          <tr className="eyebrow border-b border-border text-right">
-            <th className="w-11 py-2 pl-3 text-left sm:w-14">
-              <span className="sr-only">Rank</span>
-            </th>
-            <th className="py-2 text-left">Team</th>
-            {ROUNDS.map((r) => (
-              <th key={r.round} title={r.name} className={`px-2 py-2 ${r.round === round ? '' : 'max-sm:hidden'}`}>
-                <abbr title={r.name} className="no-underline">
-                  {r.short}
-                </abbr>
-              </th>
+    <div className="@container">
+      <div className="mb-2 flex items-end gap-2 @[720px]:hidden">
+        <label className="min-w-0 flex-1 text-[13px] text-muted">
+          Sort by
+          <select
+            className="field mt-1 text-text"
+            value={String(sort.key)}
+            onChange={(e) => {
+              const c = COLUMNS.find((x) => String(x.key) === e.target.value)
+              if (c) setSort({ key: c.key, high: true })
+            }}
+          >
+            {COLUMNS.map((c) => (
+              <option key={c.key} value={String(c.key)} disabled={!ready(c.key)}>
+                {c.label}
+              </option>
             ))}
-            <th className="px-2 py-2">
-              {over ? (
-                <abbr title="Players who took the field in the Super Bowl" className="no-underline max-sm:hidden">
-                  In SB
-                </abbr>
-              ) : (
-                'Left'
-              )}
-            </th>
-            <th className="py-2 pl-2 pr-3">Total</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr
-              key={r.id}
-              className={`border-b border-border last:border-0 ${r.id === mineId ? 'state-bar bg-brand-soft [--state:var(--brand)]' : 'hover:bg-surface-2'}`}
-            >
-              <td className="py-2.5 pl-3">
-                <span className="flex items-center gap-1">
-                  <span className="display text-xl tnum">
-                    {r.tied ? 'T' : ''}
-                    {r.rank}
-                  </span>
-                  {over && r.rank === 1 && <Trophy place={1} />}
-                </span>
-              </td>
-              <td className="min-w-0 py-1">
-                <Link
-                  href={`/l/${slug}/team/${r.id}`}
-                  className="tap-target flex flex-col justify-center hover:underline"
-                >
-                  <span className="break-words font-semibold leading-tight">{r.team_name}</span>
-                  <span className="text-[12.5px] text-muted">
-                    {r.manager_name} <Move r={r} />
-                  </span>
-                </Link>
-              </td>
-              {ROUNDS.map((x) => (
-                <td
-                  key={x.round}
-                  className={`${cell} ${x.round === round ? 'font-medium' : 'text-muted max-sm:hidden'}`}
-                >
-                  {started[x.round - 1] ? pts(r.rounds[x.round - 1]) : '–'}
-                </td>
-              ))}
-              <td className={`${cell} text-muted ${over ? 'max-sm:[font-size:0]' : ''}`}>
-                {over ? (
-                  r.superBowlActive
-                ) : (
-                  <>
-                    {r.remaining}
-                    {r.playing > 0 && (
-                      <span className="ml-1 text-live" title={`${r.playing} playing now`}>
-                        ● {r.playing}
-                      </span>
-                    )}
-                  </>
-                )}
-              </td>
-              <td className="display py-2.5 pl-2 pr-3 text-right text-xl tnum">{pts(r.total)}</td>
+          </select>
+        </label>
+        <button type="button" className="btn btn-quiet !px-3" onClick={() => setSort((s) => ({ ...s, high: !s.high }))}>
+          {sort.high ? <ArrowDown size={16} aria-hidden /> : <ArrowUp size={16} aria-hidden />}
+          {sort.high ? 'High to low' : 'Low to high'}
+        </button>
+      </div>
+      <div className="overflow-hidden rounded-lg border border-border bg-surface">
+        {/* Roles are spelled out because a table laid out as cards loses them in some browsers. */}
+        <table role="table" className="block w-full text-[15px] @[720px]:table">
+          <thead role="rowgroup" className="hidden border-b border-border @[720px]:table-header-group">
+            <tr role="row">
+              <th role="columnheader" scope="col" className="w-[136px]">
+                <span className="sr-only">Place</span>
+              </th>
+              <th role="columnheader" scope="col" className="text-left text-[13px] font-semibold text-muted">
+                Team
+              </th>
+              {COLUMNS.map((c) => {
+                const on = sort.key === c.key,
+                  Icon = !on ? ChevronsUpDown : sort.high ? ArrowDown : ArrowUp
+                return (
+                  <th
+                    key={c.key}
+                    role="columnheader"
+                    scope="col"
+                    aria-sort={on ? (sort.high ? 'descending' : 'ascending') : 'none'}
+                    className="last:pr-2"
+                  >
+                    <button
+                      type="button"
+                      disabled={!ready(c.key)}
+                      onClick={() => choose(c.key)}
+                      className={`tap-target ml-auto flex items-center justify-end gap-1 px-1.5 py-2 text-right text-[13px] font-semibold leading-tight enabled:hover:text-text ${on ? 'text-text' : 'text-muted'}`}
+                    >
+                      <span className={c.label.includes(' ') ? 'max-w-[52px]' : ''}>{c.label}</span>
+                      {ready(c.key) && (
+                        <Icon size={13} strokeWidth={on ? 3 : 2} className={on ? '' : 'opacity-60'} aria-hidden />
+                      )}
+                    </button>
+                  </th>
+                )
+              })}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody role="rowgroup" className="block @[720px]:table-row-group">
+            {sortRows(rows, sort).map((r) => (
+              <tr
+                key={r.id}
+                role="row"
+                className={`grid grid-cols-[minmax(0,43fr)_minmax(0,50fr)_minmax(0,58fr)_minmax(0,42fr)_minmax(0,63fr)] @[340px]:grid-cols-[minmax(0,53fr)_minmax(0,51fr)_minmax(0,60fr)_minmax(0,59fr)_minmax(0,64fr)] gap-x-1 border-b border-border px-2 py-2.5 @[340px]:px-3 last:border-0 @[720px]:table-row ${r.id === mineId ? 'state-bar bg-brand-soft [--state:var(--brand)]' : '@[720px]:hover:bg-surface-2'}`}
+              >
+                <td role="cell" className="@[720px]:py-2 @[720px]:pl-3">
+                  <span className="flex flex-wrap items-center gap-x-1 gap-y-1 @[720px]:flex-nowrap">
+                    <span className="display text-[22px] tnum @[720px]:min-w-7">
+                      {r.tied ? 'T' : ''}
+                      {r.rank}
+                    </span>
+                    {/* On a wide screen the space is kept for everyone, so the movement badges line up. */}
+                    <span className="empty:hidden @[720px]:flex @[720px]:w-7 @[720px]:empty:flex">
+                      {r.rank <= 3 && r.total > 0 && <Trophy place={r.rank} size={24} />}
+                    </span>
+                    <Move r={r} />
+                  </span>
+                </td>
+                <td role="cell" className="col-span-3 min-w-0 @[720px]:py-1.5">
+                  <Link
+                    href={`/l/${slug}/team/${r.id}`}
+                    className="tap-target group flex items-center gap-2.5 @[720px]:pr-2"
+                  >
+                    <Mascot n={r.mascot} className="w-8 @[720px]:w-9" />
+                    <span className="min-w-0">
+                      <span className="block break-words font-semibold leading-tight group-hover:underline">
+                        {r.team_name}
+                      </span>
+                      <span className="mt-0.5 block break-words text-[13px] leading-tight text-muted">
+                        {r.manager_name}
+                      </span>
+                    </span>
+                  </Link>
+                </td>
+                {ROUNDS.map(({ round, name }, i) => {
+                  const top = started[i] && r.rounds[i] >= cuts[i]
+                  return (
+                    <td
+                      key={round}
+                      role="cell"
+                      data-top={top || undefined}
+                      className={`order-1 mt-2 tnum @[720px]:mt-0 @[720px]:px-1.5 @[720px]:text-right ${top ? 'font-extrabold text-text' : 'text-muted'}`}
+                    >
+                      {started[i] ? pts(r.rounds[i]) : '–'}
+                      <Label>{name}</Label>
+                    </td>
+                  )
+                })}
+                <td
+                  role="cell"
+                  className="order-1 mt-2 tnum text-muted @[720px]:mt-0 @[720px]:px-1.5 @[720px]:text-right"
+                >
+                  {r.remaining}
+                  {r.playing > 0 && (
+                    <span className="ml-1 whitespace-nowrap text-[13px] font-semibold text-live">
+                      <span aria-hidden>●</span> {r.playing}
+                      <span className="sr-only"> playing now</span>
+                    </span>
+                  )}
+                  <Label>Players Left</Label>
+                </td>
+                <td role="cell" className="text-right @[720px]:pr-3.5">
+                  <span className="display text-[23px] tnum">{pts(r.total)}</span>
+                  <Label>Total Points</Label>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-[13px] text-muted">
+        Bold marks the top three scores of each round. Players Left counts players whose NFL team is still in the
+        playoffs.
+      </p>
     </div>
   )
 }
+/** Names a number on a phone, where the column headings are gone. */
+const Label = ({ children }: { children: React.ReactNode }) => (
+  <span className="mt-0.5 block text-[11px] @[340px]:text-[11.5px] font-normal leading-tight text-muted @[720px]:hidden">
+    {children}
+  </span>
+)

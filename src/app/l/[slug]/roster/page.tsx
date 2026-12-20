@@ -75,6 +75,10 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
           draft={v.mine.draft as unknown as Pick[]}
           submitted={submitted}
           lockAt={v.lockAt}
+          injuriesAt={pool
+            .map((p) => p.updated_at)
+            .sort()
+            .at(-1)}
         />
       </>
     )

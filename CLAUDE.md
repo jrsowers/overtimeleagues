@@ -17,6 +17,8 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 - In a shutout Sleeper leaves `pts_allow` out and sends only `pts_allow_0`. `parseStats` fills in the zero; without it a defense loses its 10 points.
 - Season stats in the roster builder use the league's own scoring (`src/lib/scoring/season.ts`). A defense's season is paid per game from how many games landed in each points-allowed band, never from the season total.
 - The standings scramble must end on the true standings. Everything before that is theater (`src/lib/shuffle/choreograph.ts`).
+- A team keeps its helmet color everywhere. Colors come from joining order across every entry (`dealMascots`), never from rank or list position.
+- The logo in the sign-in email is `public/brand/email-header.png`, made by `npm run brand`. After changing the email, run `scripts/configure-auth.sh` with the Resend key.
 - Every schema change is a migration. Every sync write is an upsert, and a provider failure keeps the last good data.
 - Read `node_modules/next/dist/docs/` before writing Next.js code.
 

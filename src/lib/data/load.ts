@@ -25,7 +25,7 @@ export async function loadSeason(db: Db, year: number) {
 export async function loadBoardInput(
   db: Db,
   league: League,
-  entries: Entry[],
+  entries: (Entry & { mascot?: number })[],
   s: { games: GameRow[]; teams: Team[] },
   round: number,
 ): Promise<BoardInput> {

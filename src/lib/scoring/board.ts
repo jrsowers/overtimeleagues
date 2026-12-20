@@ -15,6 +15,7 @@ export interface BoardEntry {
   id: string
   team_name: string
   manager_name: string
+  /** Place in the joining order, which decides the helmet color. */ mascot?: number
 }
 export interface BoardInput {
   entries: BoardEntry[]
@@ -41,6 +42,7 @@ export interface RosterLine {
 export interface BoardRow extends Standing {
   team_name: string
   manager_name: string
+  mascot: number
   roster: RosterLine[]
   remaining: number
   playing: number
@@ -112,6 +114,7 @@ export function buildBoard(i: BoardInput): BoardRow[] {
         ...st,
         team_name: s.e.team_name,
         manager_name: s.e.manager_name,
+        mascot: s.e.mascot ?? 0,
         roster: s.roster,
         adjustments: s.adjustments,
         previousRank: before?.get(st.id) ?? null,

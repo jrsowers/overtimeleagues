@@ -8,9 +8,10 @@ import { ReplayIntro } from '@/components/league/week-intro'
 import { LiveRefresh } from '@/components/ui/live-refresh'
 import { Notice, PageHeader } from '@/components/ui/page'
 import { SectionHeader, StatTile } from '@/components/ui/primitives'
-import { getBoard, getLastSync, getLeague, getRecaps } from '@/lib/data/access'
+import { getBoard, getLastSync, getLeague } from '@/lib/data/access'
 import { fmtDateTime, money, pts } from '@/lib/format'
-import { payouts, prizeSplit } from '@/lib/scoring/standings'
+import { prizeSplit } from '@/lib/scoring/standings'
+import { leaderRow } from '@/lib/scoring/leaderboard'
 import { anyLive } from '@/lib/season/status'
 import { roundName } from '@/lib/season/config'
 
@@ -30,11 +31,9 @@ const Announcement = ({ text }: { text: string | null }) =>
 
 async function Board({ slug }: { slug: string }) {
   const v = await getLeague(slug),
-    [rows, recaps, sync] = await Promise.all([getBoard(slug), getRecaps(v.league.id), getLastSync()])
+    [rows, sync] = await Promise.all([getBoard(slug), getLastSync()])
   const live = anyLive(v.games),
-    pot = v.entries.filter((e) => e.paid).length * v.league.entry_fee_cents,
     barred = v.entries.filter((e) => e.submitted && !e.eligible),
-    paid = payouts(rows, pot, v.league.prize_split),
     champs = rows.filter((r) => r.rank === 1),
     demo = slug === 'demo'
   return (
@@ -76,12 +75,11 @@ async function Board({ slug }: { slug: string }) {
       <div className="mb-5 empty:hidden">
         <PaymentNotice slug={slug} v={v} />
       </div>
+      <GamesStrip round={v.round} games={v.games.filter((g) => g.round === v.round)} />
       <Leaderboard
         slug={slug}
-        rows={rows}
+        rows={rows.map(leaderRow)}
         mineId={v.mine?.id ?? null}
-        round={v.round}
-        over={v.over}
         started={[1, 2, 3, 4].map((r) => v.games.some((g) => g.round === r && g.state !== 'pre'))}
       />
       {barred.length > 0 && (
@@ -90,43 +88,6 @@ async function Board({ slug }: { slug: string }) {
           wasn’t recorded before kickoff.
         </p>
       )}
-      <div className="mt-9 grid gap-9 lg:grid-cols-[1.6fr_1fr]">
-        <section>
-          <SectionHeader title={`${roundName(v.round)} ${v.round === 4 ? '' : 'games'}`} />
-          <GamesStrip games={v.games.filter((g) => g.round === v.round)} />
-        </section>
-        <div className="space-y-9">
-          {pot > 0 && (
-            <section>
-              <SectionHeader title={`${money(pot)} pot`} />
-              <ul className="text-[14.5px]">
-                {rows
-                  .filter((r) => paid.has(r.id))
-                  .map((r) => (
-                    <li key={r.id} className="flex justify-between gap-4 border-b border-border py-2">
-                      <span>{r.team_name}</span>
-                      <span className="tnum font-semibold">{money(paid.get(r.id)!)}</span>
-                    </li>
-                  ))}
-              </ul>
-              {!v.over && <p className="mt-2 text-[13px] text-muted">If it ended right now.</p>}
-            </section>
-          )}
-          {recaps[0] && (
-            <section>
-              <SectionHeader title="Latest recap" />
-              <Link
-                href={`/l/${slug}/recaps/${recaps[0].round}`}
-                className="block rounded-lg border border-border bg-surface p-4 hover:border-border-strong"
-              >
-                <div className="eyebrow">{roundName(recaps[0].round)}</div>
-                <div className="display mt-1.5 text-2xl">{recaps[0].title}</div>
-                <p className="mt-2 text-[14px] leading-relaxed text-muted">{recaps[0].summary}</p>
-              </Link>
-            </section>
-          )}
-        </div>
-      </div>
     </>
   )
 }

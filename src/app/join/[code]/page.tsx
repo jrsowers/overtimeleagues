@@ -86,13 +86,13 @@ export default async function Page({ params }: { params: Promise<{ code: string 
             <ActionForm action={joinLeague} submit="Join league">
               <input type="hidden" name="code" value={code} />
               <Field
-                label="Your name"
+                label="Your full name"
                 name="name"
                 required
                 maxLength={40}
                 autoComplete="name"
                 defaultValue={viewer.name ?? ''}
-                hint="Other teams in the league will see this."
+                hint="First and last. It shows under your team name on the leaderboard."
               />
               <Field label="Team name" name="team" required maxLength={40} />
               {league.entry_fee_cents > 0 && (

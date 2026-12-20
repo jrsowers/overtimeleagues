@@ -41,6 +41,13 @@ async function main() {
     `<div style="position:relative;width:1200px;height:630px;background:${BRAND.navy};display:grid;place-content:center;justify-items:center;gap:34px">${yards}<div style="width:860px;position:relative">${svg(LOGO_WIDTH, 99, logo(BRAND.white))}</div><div style="position:relative;font:600 34px system-ui;color:#b9c8e4">Pick 16 players. Ride them through the playoffs.</div></div>`,
     'public/brand/og-image.png',
   )
+  // Email apps drop SVGs and recolor backgrounds in dark mode, so the navy is part of the picture.
+  await shot(
+    960,
+    240,
+    `<div style="width:960px;height:240px;background:${BRAND.navy};display:grid;place-items:center"><div style="width:560px">${svg(LOGO_WIDTH, 99, logo(BRAND.white))}</div></div>`,
+    'public/brand/email-header.png',
+  )
   await shot(
     1500,
     820,

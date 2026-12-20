@@ -93,13 +93,13 @@ test('an invite leads through sign-in and back, with the scoring shown', async (
   await expect(player.getByText('Extra point missed')).toBeVisible()
   await expect(player.getByText('Pay $10 or your team doesn’t play.')).toBeVisible()
   await expect(player.getByText('Ask them how they’d like to be paid')).toBeVisible()
-  await player.getByLabel('Your name').fill('Pat')
+  await player.getByLabel('Your full name').fill('Pat Example')
   await player.getByLabel('Team name').fill('Pat Attack')
   await player.getByLabel(/my team isn’t eligible until I pay \$10/).check()
   await player.getByRole('button', { name: 'Join league' }).click()
   await player.waitForURL(/pay$/)
   freeloader = await person(browser, 'freeloader@example.test', invite)
-  await freeloader.getByLabel('Your name').fill('Lee')
+  await freeloader.getByLabel('Your full name').fill('Lee Example')
   await freeloader.getByLabel('Team name').fill('Free Lunch')
   await freeloader.getByLabel(/my team isn’t eligible until I pay \$10/).check()
   await freeloader.getByRole('button', { name: 'Join league' }).click()
@@ -234,6 +234,28 @@ test('pages before lock fit every screen', async ({ browser }) => {
   await audit(browser, owner, ['/leagues/new', `${league}/settings`])
 })
 
+test('the roster builder calls out injuries and byes', async () => {
+  const hurt = ['IR', 'Out', 'Questionable'] as const
+  for (const [i, status] of hurt.entries())
+    await sql(
+      `update players set injury_status = '${status}' where player_id = '${roster[i].player_id}' and year = 2026`,
+    )
+  await player.goto(`${league}/roster`)
+  await player.getByRole('group', { name: 'Position' }).getByRole('button', { name: 'All' }).click()
+  for (const [i, status] of hurt.entries()) {
+    await player.getByPlaceholder('Search by player or team').fill(name(roster[i].player_id))
+    await expect(
+      player
+        .getByRole('region', { name: 'Available players' })
+        .getByRole('listitem')
+        .filter({ hasText: name(roster[i].player_id) })
+        .getByText(status, { exact: true }),
+    ).toBeVisible()
+  }
+  await expect(player.getByText(/Injury statuses were last updated/)).toBeVisible()
+  await player.getByPlaceholder('Search by player or team').fill('')
+  await expect(player.getByText('Round 1 Bye').first()).toBeVisible()
+})
 test('at lock the board opens, the builder closes and the intro plays once', async () => {
   await player.goto(`${league}/roster`)
   await player
@@ -301,6 +323,35 @@ test('an unpaid team does not count after kickoff, until a late payment is confi
   await expect(owner.getByText('Payment recorded after kickoff')).toBeVisible()
   await player.reload()
   await expect(player.getByRole('row', { name: /Free Lunch/ })).toBeVisible()
+})
+test('the leaderboard names everyone, shows the games and sorts both ways', async () => {
+  // Both teams hold the same 16 players. Drop one scorer so there is an order to check.
+  await sql(
+    `delete from entry_players where entry_id = (select id from entries where team_name = 'Free Lunch') and player_id = (select s.player_id from player_stats s join entry_players ep on ep.player_id = s.player_id and ep.year = s.year where s.round = 1 order by s.points desc limit 1)`,
+  )
+  await player.goto(league)
+  const teams = () => player.getByRole('table').getByRole('link').allInnerTexts(),
+    heading = player.getByRole('columnheader', { name: 'Wild Card' })
+  await expect(player.getByRole('table')).toContainText('Pat Example')
+  await expect(player.getByRole('table')).toContainText('Lee Example')
+  await expect(player.getByRole('columnheader')).toContainText([
+    'Place',
+    'Team',
+    'Wild Card',
+    'Divisional',
+    'Conference',
+    'Super Bowl',
+    'Players Left',
+    'Total Points',
+  ])
+  await heading.getByRole('button').click()
+  await expect(heading).toHaveAttribute('aria-sort', 'descending')
+  const down = await teams()
+  await heading.getByRole('button').click()
+  await expect(heading).toHaveAttribute('aria-sort', 'ascending')
+  expect(down[0]).toContain('Pat Attack')
+  expect(await teams()).toEqual([...down].reverse())
+  await expect(player.getByText('Latest recap')).toHaveCount(0)
 })
 test('the owner can adjust a score, in the open', async () => {
   await owner.locator('select[name=entry]').selectOption({ label: 'Pat Attack' })

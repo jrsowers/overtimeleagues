@@ -21,6 +21,15 @@
 4. **Each round:** live scores, a one-time intro on the first visit (from the second round it continues into the standings scramble), and a recap about eight hours after the last game.
 5. **After the Super Bowl:** the commissioner waits for stat corrections, then marks the standings final.
 
+## The leaderboard
+
+- This week's NFL games sit on top: kickoff times, then live scores, then finals. They move to the next round with the league.
+- Every column sorts both ways. By total, the order is the real standings, tiebreakers included.
+- **Bold** marks a round's top three scores. Everyone level with third place is bold too, and a zero never is (`topThreeCut`).
+- **Players Left** is how many of a team's 16 still have an NFL team in the playoffs, right now. It drops as soon as a game goes final.
+- Each team wears one of 25 helmet colors, dealt in the order teams joined, on the leaderboard and in the scramble (`src/lib/mascots.ts`). The 26th team starts the colors over.
+- Injury statuses show in the roster builder and on rosters as Sleeper reports them (`src/lib/season/injury.ts`).
+
 ## Data
 
 | What                            | Source  | How often                                                                                                              |

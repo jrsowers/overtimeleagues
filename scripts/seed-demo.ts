@@ -19,18 +19,18 @@ import { DEMO_RECAPS } from '@/content/demo-recaps'
 
 const YEAR = 2025
 const CAST = [
-  ['Goal Line Stand', 'Morgan'],
-  ['Sudden Death', 'Riley'],
-  ['The Two-Minute Warnings', 'Casey'],
-  ['Frozen Tundra', 'Avery'],
-  ['Hail Mary Poppins', 'Quinn'],
-  ['Fourth and Forever', 'Jordan'],
-  ['Wild Card Bandits', 'Taylor'],
-  ['Pick Six Pack', 'Drew'],
-  ['Victory Formation', 'Sam'],
-  ['Blitz Happens', 'Jamie'],
-  ['The Long Snappers', 'Reese'],
-  ['Wide Right', 'Parker'],
+  ['Goal Line Stand', 'Morgan Ellery'],
+  ['Sudden Death', 'Riley Castellan'],
+  ['The Two-Minute Warnings', 'Casey Thornbury'],
+  ['Frozen Tundra', 'Avery Lindqvist'],
+  ['Hail Mary Poppins', 'Quinn Abernathy'],
+  ['Fourth and Forever', 'Jordan Vasquez-Reed'],
+  ['Wild Card Bandits', 'Taylor Okonedo'],
+  ['Pick Six Pack', 'Drew Halvorsen'],
+  ['Victory Formation', 'Sam Pemberton'],
+  ['Blitz Happens', 'Jamie Kowalczyk'],
+  ['The Long Snappers', 'Reese Donnelly'],
+  ['Wide Right', 'Parker Nakamura'],
 ]
 const PAID_VIA = ['Venmo', 'Zelle', 'Cash', 'PayPal']
 let seed = 2025

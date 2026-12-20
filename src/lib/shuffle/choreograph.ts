@@ -9,6 +9,7 @@ import type { BoardRow } from '@/lib/scoring/board'
 export interface ScrambleRow {
   id: string
   name: string
+  /** Keeps a team in the same helmet it wears on the leaderboard. */ mascot: number
   from: number
   to: number
   mine: boolean
@@ -52,6 +53,7 @@ export function scrambleRows(board: BoardRow[], round: number, mine: string | nu
   return board.map((r) => ({
     id: r.id,
     name: r.team_name,
+    mascot: r.mascot,
     from: from.get(r.id)!,
     to: to.get(r.id)!,
     mine: r.id === mine,

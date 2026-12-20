@@ -88,7 +88,11 @@ export async function signOut() {
 }
 
 // ---- Leagues ----------------------------------------------------------------
-const Name = z.string().trim().min(1, 'Enter your name.').max(40, 'Keep names under 40 characters.')
+const Name = z
+  .string()
+  .trim()
+  .regex(/\S\s+\S/, 'Enter your first and last name.')
+  .max(40, 'Keep names under 40 characters.')
 const TeamName = z.string().trim().min(1, 'Give your team a name.').max(40, 'Keep team names under 40 characters.')
 
 export async function createLeague(_: FormState, form: FormData): Promise<FormState> {

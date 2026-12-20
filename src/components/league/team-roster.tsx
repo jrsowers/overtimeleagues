@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation'
 import { PlayerHeadshot } from '@/components/ui/player-headshot'
 import { PageHeader } from '@/components/ui/page'
-import { SectionHeader, StatTile, Tag } from '@/components/ui/primitives'
+import { InjuryTag } from '@/components/ui/injury-tag'
+import { SectionHeader, StatTile } from '@/components/ui/primitives'
 import { StatusTag } from './status-tag'
 import { getAdjustments, getBoard, getLeague, getStatLines } from '@/lib/data/access'
 import { pts } from '@/lib/format'
@@ -65,7 +66,7 @@ export async function TeamRoster({ slug, entryId }: { slug: string; entryId: str
                     <span className="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted">
                       {p.team}
                       {!v.over && <StatusTag status={p.status} />}
-                      {p.injury && !v.over && <Tag tone="warn">{p.injury}</Tag>}
+                      {!v.over && <InjuryTag status={p.injury} />}
                     </span>
                   </span>
                   <span className="hidden gap-1 sm:flex">

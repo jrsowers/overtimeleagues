@@ -2,8 +2,7 @@
 
 ## Needs you
 
-1. **Sign in once** at https://overtimeleagues.com so your account exists and can be approved to create leagues (`npm run grant:owner -- email`).
-2. **Try the payment links on real phones.** One tap each for PayPal, Venmo and Cash App, with your own account names.
+1. **Try the payment links on real phones.** One tap each for PayPal, Venmo and Cash App, with your own account names.
 
 ## Decisions I made that you can change
 
@@ -14,6 +13,7 @@
 | Missed kicks                   | −1 for an extra point, −1 for a field goal under 40                                         | same                                    |
 | Defense                        | +1 forced fumble and +2 blocked kick, on top of last year's values                          | same                                    |
 | Who can create leagues         | Only accounts you approve (`npm run grant:owner -- email`)                                  | `scripts/grant-owner.ts`                |
+| Full names                     | Joining asks for a first and last name, up to 40 characters                                 | `joinLeague` in `src/app/actions.ts`    |
 | Entries                        | One per person per league                                                                   | `entries` table                         |
 | Recaps                         | Blitz Kensington. Automatic from templates, or hand-written with the `overtime-recap` skill | `src/lib/recap/`                        |
 | Paid in time, recorded late    | The owner can still record it after kickoff, and it is logged                               | `recordPayment` in `src/app/actions.ts` |

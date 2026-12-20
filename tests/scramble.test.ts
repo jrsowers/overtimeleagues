@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { choreograph, type ScrambleRow } from '@/lib/shuffle/choreograph'
 
 const rows = (to: number[], mine = -1): ScrambleRow[] =>
-  to.map((t, i) => ({ id: `t${i}`, name: `Team ${i}`, from: i + 1, to: t, mine: i === mine }))
+  to.map((t, i) => ({ id: `t${i}`, name: `Team ${i}`, mascot: i, from: i + 1, to: t, mine: i === mine }))
 let seed = 7
 const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
 const shuffled = (n: number) => {
