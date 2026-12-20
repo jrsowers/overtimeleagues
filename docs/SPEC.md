@@ -33,6 +33,21 @@ ESPN postseason week 4 is the Pro Bowl, so the Super Bowl is ESPN week 5 and Sle
 
 The scoring engine reproduces all 174 distinct player scores from the league's real 2025 scoreboard when run with that season's rules (`tests/rules.test.ts`).
 
+### Why Sleeper for player stats
+
+`scripts/source-latency.py` recorded four free sources through two live games on December 19, 2026 (SEA at PHI and CHI at BUF). Delay is measured from whichever source showed a stat first. `scripts/latency-report.py` makes the table.
+
+| Source           | Checked every | Typical delay  | 90% within | Slowest |
+| ---------------- | ------------- | -------------- | ---------- | ------- |
+| ESPN box score   | 15 s          | 0 s            | 16 s       | 83 s    |
+| ESPN Fantasy     | 30 s          | 0 s            | 18 s       | 70 s    |
+| Sleeper          | 20 s          | 20 s           | 44 s       | 328 s   |
+| FantasyData page | 120 s         | After the game | -          | -       |
+
+All four agreed on every final stat compared (105 values across ten basic passing, rushing, receiving and kicking stats). FantasyData's free page showed nothing until 35 to 60 minutes after each game. Defense, fumbles, two-point conversions and field goal distance were not compared.
+
+Sleeper stays the source. The sync runs once a minute, so most of ESPN's 20-second lead would be lost, and ESPN's box score has no blocked kicks, forced fumbles, safeties, two-point conversions or distance for each field goal, all of which score here. Sleeper has them all, under the player IDs the app already uses.
+
 ## Security
 
 - Sign-in is an emailed link or code, with no passwords. The link opens a page with a button, because mail scanners open links and would use them up.
