@@ -75,10 +75,10 @@ export default async function Home() {
 
 const STEPS = [
   ['Draft Your Team', 'At least one player from all 14 playoff teams, but no more than two from any of them.'],
-  ['Watch The Action', 'No lineups, no waivers, no trades. Collect as many points as you can through the Super Bowl.'],
+  ['Watch The Action', 'No lineups, no waivers, no trades. Collect every point you can through the Super Bowl.'],
   [
     'Cash In Or Crash Out',
-    'The team with the most points after the Super Bowl wins the league. Everyone else goes home disappointed, with a long offseason to blame their kicker.',
+    'Most points after the Super Bowl wins it all. Everyone else goes home mad at their kicker.',
   ],
 ]
 
