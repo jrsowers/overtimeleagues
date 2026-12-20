@@ -366,6 +366,103 @@ body {
   background: #ff8a3d;
 }
 
+/* ---- GRIDIRON --------------------------------------------- */
+.gridiron {
+  --yd: clamp(13px, 1.75vw, 27px);
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  transform: skewX(-10deg) scaleX(1.02);
+  /* The slant would otherwise bare the corners. */
+  left: -120px;
+  right: -120px;
+}
+.gridiron-track {
+  position: absolute;
+  inset: 0 auto 0 calc(-8 * var(--yd));
+  width: calc(200 * var(--yd));
+}
+.gridiron-track[data-motion='run'] {
+  animation: gridiron-run 3.9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
+}
+.gridiron-track[data-motion='drift'] {
+  animation: gridiron-drift 110s linear infinite;
+}
+@keyframes gridiron-run {
+  to {
+    transform: translateX(calc(-70 * var(--yd)));
+  }
+}
+@keyframes gridiron-drift {
+  to {
+    transform: translateX(calc(-100 * var(--yd)));
+  }
+}
+.gridiron-lines {
+  --tick: linear-gradient(to right, rgb(255 255 255 / 0.13) 0 2px, transparent 2px);
+  position: absolute;
+  inset: 0;
+  background-image:
+    var(--tick), var(--tick), var(--tick), var(--tick),
+    linear-gradient(to right, rgb(255 255 255 / 0.075) 0 3px, transparent 3px);
+  background-size:
+    var(--yd) 14px,
+    var(--yd) 14px,
+    var(--yd) 12px,
+    var(--yd) 12px,
+    calc(5 * var(--yd)) 100%;
+  background-position:
+    0 0,
+    0 100%,
+    0 37%,
+    0 63%,
+    0 0;
+  background-repeat: repeat-x;
+}
+.gridiron-number {
+  position: absolute;
+  left: calc(var(--at) * var(--yd) + 1.5px);
+  display: flex;
+  gap: calc(0.7 * var(--yd));
+  transform: translateX(-50%);
+  font-family: var(--font-display);
+  font-size: calc(4 * var(--yd));
+  line-height: 1;
+  color: rgb(255 255 255 / 0.09);
+}
+.gridiron-number[data-row='top'] {
+  top: 34px;
+}
+.gridiron-number[data-row='bottom'] {
+  bottom: 34px;
+}
+.gridiron-number b {
+  width: 0.5em;
+  text-align: center;
+  font-weight: 700;
+}
+.gridiron-number i {
+  position: absolute;
+  top: 50%;
+  border: solid transparent;
+  border-width: calc(0.35 * var(--yd)) 0;
+  translate: 0 -50%;
+}
+.gridiron-number i[data-side='left'] {
+  right: calc(100% + 0.45 * var(--yd));
+  border-right: calc(0.95 * var(--yd)) solid currentColor;
+}
+.gridiron-number i[data-side='right'] {
+  left: calc(100% + 0.45 * var(--yd));
+  border-left: calc(0.95 * var(--yd)) solid currentColor;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gridiron-track {
+    animation: none !important;
+  }
+}
+
 /* ---- WEEK INTRO ------------------------------------------- */
 .intro {
   position: absolute;
@@ -374,12 +471,6 @@ body {
   color: #f5f8fd;
   background: #0c1a35;
   animation: intro-out 420ms cubic-bezier(0.7, 0, 0.3, 1) 3500ms forwards;
-}
-.intro-field {
-  position: absolute;
-  inset: -10% -60%;
-  background: repeating-linear-gradient(100deg, rgba(255, 255, 255, 0.07) 0 3px, transparent 3px 9vw);
-  animation: intro-run 3.9s cubic-bezier(0.1, 0.7, 0.3, 1) both;
 }
 .intro-slash {
   position: absolute;
@@ -414,14 +505,6 @@ body {
   to {
     transform: translateX(104%) skewX(-8deg);
     visibility: hidden;
-  }
-}
-@keyframes intro-run {
-  from {
-    transform: translateX(45%);
-  }
-  to {
-    transform: translateX(0);
   }
 }
 @keyframes intro-slash {
@@ -486,7 +569,6 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   .intro,
-  .intro-field,
   .intro-mark,
   .intro-hand,
   .intro-title,
@@ -500,13 +582,128 @@ body {
 }
 
 /* ---- STANDINGS SCRAMBLE ------------------------------------ */
+/* Rex on the left and the board on the right. On a phone he moves under the board. */
 .scramble {
-  --lane: clamp(42px, calc((100dvh - 236px) / var(--lanes)), 62px);
+  --lane: clamp(34px, calc((100dvh - 222px) / var(--lanes)), 62px);
+  /* A beat to read the line before anybody moves. */
+  --wait: 450ms;
 }
-/* Small phones: shorter lanes, so the title and the commentary both stay on screen. */
-@media (max-height: 620px) {
+.scramble-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+}
+.scramble-head {
+  padding-right: 124px;
+}
+.scramble-board {
+  position: relative;
+  margin: auto 0;
+  padding: 8px 0;
+}
+.scramble-host {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.scramble-avatar {
+  width: 64px;
+  height: 64px;
+  border: 3px solid #f47321;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.scramble-bubble {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  min-height: 88px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #f47321;
+  color: #14100c;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+.scramble-bubble::before {
+  content: '';
+  position: absolute;
+  left: -7px;
+  top: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  background: inherit;
+  rotate: 45deg;
+}
+@media (max-width: 767px) and (max-height: 620px) {
   .scramble {
-    --lane: clamp(34px, calc((100dvh - 188px) / var(--lanes)), 62px);
+    --lane: clamp(30px, calc((100dvh - 206px) / var(--lanes)), 62px);
+  }
+  .scramble-avatar {
+    width: 52px;
+    height: 52px;
+  }
+  .scramble-bubble {
+    min-height: 74px;
+    padding-block: 6px;
+    font-size: 16px;
+  }
+}
+@media (min-width: 768px), (min-width: 560px) and (max-height: 500px) {
+  .scramble {
+    --lane: clamp(26px, calc((100dvh - 136px) / var(--lanes)), 68px);
+  }
+  .scramble-stage {
+    display: grid;
+    grid-template: 2fr 5fr / 1fr 1fr;
+    column-gap: clamp(28px, 5vw, 72px);
+  }
+  .scramble-head {
+    align-self: end;
+    padding: 0;
+  }
+  .scramble-board {
+    grid-area: 1 / 2 / 3 / 3;
+    align-self: center;
+    margin: 0;
+    /* Clear of the Pause and Skip buttons. */
+    padding-top: 48px;
+  }
+  .scramble-host {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    justify-content: flex-end;
+    gap: clamp(18px, 3vh, 30px);
+    padding-top: clamp(12px, 3vh, 32px);
+  }
+  .scramble-avatar {
+    width: clamp(60px, 19vh, 168px);
+    height: clamp(60px, 19vh, 168px);
+    border-width: 4px;
+  }
+  .scramble-bubble {
+    flex: none;
+    /* Room for four lines, so Rex stays put however much he has to say. */
+    min-height: calc(4.4em + 40px);
+    padding: 20px clamp(20px, 2.2vw, 32px);
+    border-radius: 18px;
+    font-family: var(--font-display);
+    font-size: clamp(21px, min(3.5vw, 6vh), 50px);
+    font-weight: 700;
+    line-height: 1.08;
+  }
+  .scramble-bubble::before {
+    left: clamp(22px, 7vh, 62px);
+    top: auto;
+    bottom: -13px;
+    width: 30px;
+    height: 30px;
   }
 }
 .scramble-row {
@@ -514,16 +711,17 @@ body {
   inset: 0 0 auto;
   height: var(--lane);
   transform: translateY(calc(var(--at) * var(--lane)));
-  transition: transform 720ms cubic-bezier(0.5, 0, 0.2, 1);
+  transition: transform 1000ms var(--wait) cubic-bezier(0.5, 0, 0.2, 1);
 }
 .scramble-row[data-move='kicked'] {
   z-index: 30;
   /* Hangs for a moment after the boot lands, then drops and bounces. */
-  transition: transform 1150ms 260ms linear(0, 0.04 12%, 0.25 30%, 0.63 46%, 1 60%, 0.88 69%, 1 79%, 0.96 87%, 1);
+  transition: transform 1500ms calc(var(--wait) + 320ms)
+    linear(0, 0.04 12%, 0.25 30%, 0.63 46%, 1 60%, 0.88 69%, 1 79%, 0.96 87%, 1);
 }
 .scramble-row[data-move='climb'] {
   z-index: 20;
-  transition-duration: 900ms;
+  transition-duration: 1250ms;
 }
 .scramble-row[data-move='kick'] {
   z-index: 25;
@@ -539,16 +737,16 @@ body {
   height: calc(100% - 12px);
 }
 [data-move='climb'] > .scramble-enter > .scramble-body {
-  animation: scramble-weave 900ms ease-in-out;
+  animation: scramble-weave 1250ms var(--wait) ease-in-out;
 }
 [data-move='kicked'] > .scramble-enter > .scramble-body {
-  animation: scramble-tumble 1500ms 180ms cubic-bezier(0.3, 0.2, 0.4, 1) both;
+  animation: scramble-tumble 1950ms calc(var(--wait) + 200ms) cubic-bezier(0.3, 0.2, 0.4, 1) both;
 }
 [data-move='kick'] > .scramble-enter > .scramble-body {
-  animation: scramble-lunge 520ms ease-out;
+  animation: scramble-lunge 700ms var(--wait) ease-out;
 }
 [data-move='shoved'] > .scramble-enter > .scramble-body {
-  animation: scramble-shoved 560ms ease-out;
+  animation: scramble-shoved 760ms calc(var(--wait) + 120ms) ease-out;
 }
 [data-move='cower'] > .scramble-enter > .scramble-body {
   scale: 0.93;
@@ -563,16 +761,16 @@ body {
   transform-origin: 50% 0;
 }
 :is([data-move='climb'], [data-move='shoved'], [data-move='kick']) .scramble-leg {
-  animation: scramble-run 150ms linear infinite alternate;
+  animation: scramble-run 190ms linear infinite alternate;
 }
 [data-move='kicked'] .scramble-leg {
-  animation: scramble-run 90ms linear infinite alternate;
+  animation: scramble-run 120ms linear infinite alternate;
 }
 .scramble-leg:nth-child(2) {
   animation-direction: alternate-reverse !important;
 }
 .scramble-pow {
-  animation: scramble-pow 620ms ease-out both;
+  animation: scramble-pow 950ms var(--wait) ease-out both;
 }
 .scramble-pop {
   animation: scramble-enter 320ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
@@ -582,7 +780,30 @@ body {
   top: -20px;
   width: 8px;
   height: 14px;
-  animation: scramble-fall var(--t) var(--d) linear both;
+  animation: scramble-fall calc(var(--t) * 1.35) var(--d) linear both;
+}
+/* A phone on its side: ten thin plates, so the names shrink and the legs tuck away. */
+@media (min-width: 560px) and (max-height: 500px) {
+  .scramble {
+    --lane: clamp(20px, calc((100dvh - 76px) / var(--lanes)), 62px);
+  }
+  .scramble-board {
+    padding: 44px 0 0;
+  }
+  .scramble-body {
+    height: calc(100% - 4px);
+  }
+  .scramble-body * {
+    font-size: 13px;
+    line-height: 1;
+  }
+  .scramble-body :has(> .scramble-leg) {
+    display: none;
+  }
+  .scramble-body .rounded-full {
+    padding-block: 2px;
+    font-size: 11px;
+  }
 }
 @keyframes scramble-enter {
   from {

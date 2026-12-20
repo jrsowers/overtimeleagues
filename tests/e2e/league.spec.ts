@@ -256,6 +256,11 @@ test('at lock the board opens, the builder closes and the intro plays once', asy
   await player.goto(`${league}/roster`)
   await expect(player.getByRole('dialog', { name: 'Divisional round' })).toBeVisible()
   await expect(player.getByText('still alive').first()).toBeVisible()
+  // Left alone it would be gone in four seconds.
+  await player.getByRole('button', { name: 'Pause' }).click()
+  await player.waitForTimeout(4500)
+  await expect(player.getByRole('dialog')).toBeVisible()
+  await player.getByRole('button', { name: 'Play' }).click()
   await expect(player.getByRole('dialog')).toBeHidden({ timeout: 6000 })
   await player.reload({ waitUntil: 'networkidle' })
   await expect(player.getByRole('dialog')).toHaveCount(0)

@@ -130,27 +130,27 @@ export function choreograph(all: ScrambleRow[], max = 10): Scramble | null {
       .sort((a, b) => a.k - b.k || a.home - b.home)
       .map((x) => x.id)
 
-  add(1700, start, 'Places, everybody! And somebody tell them this is a contact sport.')
-  add(1150, scuffle(start, 0), 'Ohhh, we’ve got shoving! We’ve got shoving early!')
+  add(2900, start, 'Places, everybody! And somebody tell them this is a contact sport.')
+  add(2500, scuffle(start, 0), 'Ohhh, we’ve got shoving! We’ve got shoving early!')
   const mid = along((a) => (a.role === 'climber' ? 0.55 : a.role === 'faller' ? 0.1 : 0))
-  if (star) add(1350, mid, `${star.name} is coming through! COULD! GO! ALL! THE! WAY!`)
-  else add(1150, scuffle(start, 1), 'Everybody is swinging and nobody is moving. I love this league.')
+  if (star) add(2900, mid, `${star.name} is coming through! COULD! GO! ALL! THE! WAY!`)
+  else add(2900, scuffle(start, 1), 'Everybody is swinging and nobody is moving. I love this league.')
   if (faller) {
     const boot = along((a) => (a.role === 'faller' ? 1 : a.role === 'climber' ? 0.8 : 0.4)),
       was = at(beats.at(-1)!.order, faller.id),
       kicker = boot.find(
         (id) => id !== faller.id && of.get(id)!.role !== 'coward' && at(boot, id) >= Math.min(was, boot.length - 2),
       )
-    add(1750, boot, `And there’s the boot! DOWN GOES ${faller.name.toUpperCase()}!`, {
+    add(3200, boot, `And there’s the boot! DOWN GOES ${faller.name.toUpperCase()}!`, {
       [faller.id]: 'kicked',
       ...(kicker ? { [kicker]: 'kick' as const } : {}),
     })
   }
   if (cowards.length)
-    add(1250, scuffle(beats.at(-1)!.order, 0), `Meanwhile, ${cowards[0].name} is hoping nobody looks over here.`)
-  add(1100, end, 'And there’s the whistle!')
+    add(2900, scuffle(beats.at(-1)!.order, 0), `Meanwhile, ${cowards[0].name} is hoping nobody looks over here.`)
+  add(2000, end, 'And there’s the whistle!')
   add(
-    3200,
+    4600,
     end,
     leader.from === 1
       ? `${leader.name} took everybody’s best shot and is still standing in first!`

@@ -1,17 +1,21 @@
 'use client'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { Pause, Play } from 'lucide-react'
 import { BRAND, MarkShapes } from '@/components/brand/logo'
+import { Gridiron } from '@/components/ui/gridiron'
 import { choreograph, type Scramble, type ScrambleRow } from '@/lib/shuffle/choreograph'
 import { StandingsScramble } from './standings-scramble'
 import { ROUNDS } from '@/lib/season/config'
+import { useClock } from '@/lib/use-clock'
 
 export interface IntroFact {
   value: string
   label: string
 }
-const EVENT = 'overtime:intro',
-  RUN_MS = 3950,
-  /** The title card starts to fade here, with the scramble already standing behind it. */ HANDOFF_MS = 3450
+const EVENT = 'overtime:intro'
+/** The title card fades during the handoff, with the scramble already standing behind it. */
+type Phase = 'title' | 'handoff' | 'scramble'
+const PHASE_MS = { title: 3450, handoff: 500 }
 type Request = { round: number; only?: 'scramble' }
 
 /**
@@ -33,29 +37,35 @@ export function WeekIntro({
   scrambles: Record<number, ScrambleRow[]>
 }) {
   const [playing, setPlaying] = useState<number | null>(null),
-    [title, setTitle] = useState(false),
+    [phase, setPhase] = useState<Phase>('title'),
     [scramble, setScramble] = useState<Scramble | null>(null),
+    [paused, setPaused] = useState(false),
+    root = useRef<HTMLDivElement>(null),
     skip = useRef<HTMLButtonElement>(null),
-    timers = useRef<number[]>([])
-  const close = useCallback(() => {
-    timers.current.forEach(clearTimeout)
-    setPlaying(null)
-  }, [])
+    frozen = useRef<Animation[]>([])
+  const close = useCallback(() => setPlaying(null), [])
+  // The scramble keeps its own time from here and closes the intro when it is over.
+  useClock(
+    playing === null ? 'closed' : phase,
+    phase === 'scramble' ? 0 : PHASE_MS[phase],
+    paused || playing === null || phase === 'scramble',
+    () => (phase === 'title' ? setPhase('handoff') : scramble ? setPhase('scramble') : close()),
+  )
+  const togglePause = () => {
+    if (paused) frozen.current.forEach((a) => a.play())
+    else {
+      // Only what is moving now: playing a finished animation would run it again.
+      frozen.current = (root.current?.getAnimations({ subtree: true }) ?? []).filter((a) => a.playState === 'running')
+      frozen.current.forEach((a) => a.pause())
+    }
+    setPaused(!paused)
+  }
   useEffect(() => {
     const play = ({ round: r, only }: Request) => {
-      timers.current.forEach(clearTimeout)
-      const next = choreograph(scrambles[r] ?? [])
+      setPaused(false)
+      setScramble(choreograph(scrambles[r] ?? []))
+      setPhase(only === 'scramble' ? 'scramble' : 'title')
       setPlaying(r)
-      setTitle(only !== 'scramble')
-      setScramble(only === 'scramble' ? next : null)
-      // The scramble closes itself when its last beat is over.
-      timers.current =
-        only === 'scramble'
-          ? []
-          : [
-              window.setTimeout(() => setScramble(next), HANDOFF_MS),
-              window.setTimeout(() => (next ? setTitle(false) : setPlaying(null)), RUN_MS),
-            ]
     }
     const onReplay = (e: Event) => play((e as CustomEvent<Request>).detail)
     window.addEventListener(EVENT, onReplay)
@@ -77,7 +87,6 @@ export function WeekIntro({
     return () => {
       window.removeEventListener(EVENT, onReplay)
       window.clearTimeout(start)
-      timers.current.forEach(clearTimeout)
     }
   }, [slug, round, auto, scrambles])
   useEffect(() => {
@@ -97,23 +106,36 @@ export function WeekIntro({
   const r = ROUNDS[playing - 1]
   return (
     <div
+      ref={root}
       key={playing}
       className="fixed inset-0 z-[100] text-[#f5f8fd]"
       role="dialog"
       aria-modal="true"
       aria-label={`${r.name} round`}
-      onClick={close}
     >
-      {scramble && <StandingsScramble scramble={scramble} round={r.name} onDone={close} />}
-      {title && <TitleCard round={playing} facts={facts} />}
-      <button
-        ref={skip}
-        type="button"
-        onClick={close}
-        className="absolute right-4 top-[max(12px,env(safe-area-inset-top))] z-10 min-h-11 rounded-md border border-white/30 bg-[#0c1a35]/80 px-4 text-[14px] font-medium text-white hover:bg-white/10"
-      >
-        Skip
-      </button>
+      {scramble && phase !== 'title' && (
+        <StandingsScramble scramble={scramble} round={r.name} paused={paused} onDone={close} />
+      )}
+      {phase !== 'scramble' && <TitleCard round={playing} facts={facts} />}
+      <div className="absolute right-4 top-[max(12px,env(safe-area-inset-top))] z-10 flex gap-2">
+        <button
+          type="button"
+          onClick={togglePause}
+          aria-label={paused ? 'Play' : 'Pause'}
+          className="flex min-h-11 min-w-11 items-center justify-center gap-2 rounded-md border border-white/30 bg-[#0c1a35]/80 px-3 text-[14px] font-medium text-white hover:bg-[#1c2f57]"
+        >
+          {paused ? <Play size={17} fill="currentColor" /> : <Pause size={17} fill="currentColor" />}
+          <span className="hidden sm:inline">{paused ? 'Play' : 'Pause'}</span>
+        </button>
+        <button
+          ref={skip}
+          type="button"
+          onClick={close}
+          className="min-h-11 rounded-md border border-white/30 bg-[#0c1a35]/80 px-4 text-[14px] font-medium text-white hover:bg-[#1c2f57]"
+        >
+          Skip
+        </button>
+      </div>
     </div>
   )
 }
@@ -121,7 +143,7 @@ function TitleCard({ round, facts }: { round: number; facts: IntroFact[] }) {
   const r = ROUNDS[round - 1]
   return (
     <div className="intro">
-      <div className="intro-field" />
+      <Gridiron motion="run" />
       <svg className="intro-ball" viewBox="-30 -20 60 40" aria-hidden>
         <path fill={BRAND.orange} d="M-25.5 0C-14-17.5 14-17.5 25.5 0 14 17.5-14 17.5-25.5 0Z" />
         <path stroke="#fff" strokeWidth="3" strokeLinecap="round" d="M-10.5 0h21M-6-4.2v8.4M0-4.2v8.4M6-4.2v8.4" />

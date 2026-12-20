@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { Logo } from '@/components/brand/logo'
+import { Gridiron } from '@/components/ui/gridiron'
 import { Card, EmptyState, Tag } from '@/components/ui/primitives'
 import { PlainShell } from '@/components/ui/page'
 import { Submit } from '@/components/ui/form'
@@ -81,11 +82,7 @@ function Landing() {
   return (
     <div className="flex min-h-dvh flex-col">
       <section className="relative overflow-hidden bg-[#0c1a35] text-[#f5f8fd]">
-        <div
-          aria-hidden
-          className="absolute inset-0"
-          style={{ background: 'repeating-linear-gradient(100deg, rgba(255,255,255,.05) 0 2px, transparent 2px 8%)' }}
-        />
+        <Gridiron />
         <div className="relative mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pb-24">
           <div className="flex items-center justify-between gap-4">
             <Logo height={44} />
