@@ -14,7 +14,7 @@ jq -n --arg site "$SITE" --arg fallback "$FALLBACK" '{site_url: $site, uri_allow
 [ -n "${RESEND_API_KEY:-}" ] || { echo "no RESEND_API_KEY: sender left as it is"; exit 0; }
 export RESEND_API_KEY
 # The key is read from the environment so it never shows in a process list.
-jq -n '{external_email_enabled: true, smtp_host: "smtp.resend.com", smtp_port: "465", smtp_user: "resend", smtp_pass: env.RESEND_API_KEY, smtp_admin_email: "signin@overtimeleagues.com", smtp_sender_name: "Overtime Leagues", rate_limit_email_sent: 60}' |
+jq -n '{external_email_enabled: true, smtp_host: "smtp.resend.com", smtp_port: "465", smtp_user: "resend", smtp_pass: env.RESEND_API_KEY, smtp_admin_email: "login@overtimeleagues.com", smtp_sender_name: "Overtime Leagues", rate_limit_email_sent: 60}' |
   patch | jq -c '{message, smtp_host, smtp_admin_email, smtp_sender_name, rate_limit_email_sent}'
 jq -n --rawfile html supabase/templates/sign-in.html '"Your Overtime Leagues sign-in link" as $s | {mailer_subjects_magic_link: $s, mailer_subjects_confirmation: $s, mailer_templates_magic_link_content: $html, mailer_templates_confirmation_content: $html}' |
   patch | jq -c '{message, subject: .mailer_subjects_magic_link}'

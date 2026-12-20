@@ -4,7 +4,9 @@ import { cache } from 'react'
 import { notFound, redirect } from 'next/navigation'
 import { serviceClient, sessionClient } from '@/lib/supabase/server'
 import { ok, readAll } from '@/lib/sync/run'
-import { LOCK_LEAD_MS } from '@/lib/season/config'
+import { LOCK_LEAD_MS, type Position } from '@/lib/season/config'
+import type { Stats } from '@/lib/scoring/rules'
+import { seasonLine } from '@/lib/scoring/season'
 import { isEligible, paymentsClosed } from '@/lib/payments/eligibility'
 import { currentRound, seasonOver } from '@/lib/season/status'
 import { CLOSED } from '@/lib/league-closed'
@@ -103,11 +105,11 @@ export const getBoard = cache(async (slug: string) => {
 
 export async function getPool(year: number) {
   const db = serviceClient()
-  return readAll(
+  const rows = await readAll(
     (a, b) =>
       db
         .from('players')
-        .select('player_id, full_name, position, team, injury_status, season_points')
+        .select('player_id, full_name, position, team, injury_status, season_points, season_stats')
         .eq('year', year)
         .eq('available', true)
         .order('season_points', { ascending: false })
@@ -115,6 +117,7 @@ export async function getPool(year: number) {
         .range(a, b),
     'pool',
   )
+  return rows.map(({ season_stats, ...p }) => ({ ...p, ...seasonLine(p.position as Position, season_stats as Stats) }))
 }
 export async function getMyPicks(entryId: string) {
   return (

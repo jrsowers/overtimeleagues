@@ -7,6 +7,7 @@ import { PlayerHeadshot, TeamLogo } from '@/components/ui/player-headshot'
 import { Notice } from '@/components/ui/page'
 import { Tag } from '@/components/ui/primitives'
 import { fmtDateTime, pts } from '@/lib/format'
+import { SEASON_COLUMNS } from '@/lib/scoring/season'
 import { checkRoster, openSlot, type Pick, type PoolPlayer } from '@/lib/roster/validate'
 import {
   MAX_PER_TEAM,
@@ -24,6 +25,8 @@ import { TeamTracker } from './team-tracker'
 export interface BuilderPlayer extends PoolPlayer {
   injury_status: string | null
   season_points: number
+  /** Regular season games, and a value for each of SEASON_COLUMNS[position]. */ games: number
+  line: string[]
   /** Practice mode only: what they went on to score. */ actual?: number
 }
 export interface BuilderTeam {
@@ -36,6 +39,7 @@ export interface BuilderTeam {
 }
 interface Props {
   slug: string
+  year: number
   mode: 'live' | 'practice' | 'override'
   entryId?: string
   teams: BuilderTeam[]
@@ -61,6 +65,7 @@ const sameRoster = (a: Pick[], b: Pick[]) =>
 
 export function RosterBuilder({
   slug,
+  year,
   mode,
   entryId,
   teams,
@@ -186,11 +191,7 @@ export function RosterBuilder({
           p.team.toLowerCase() === q ||
           teamInfo.get(p.team)?.name.toLowerCase().includes(q)),
     )
-    .sort((a, b) =>
-      a.position === 'DEF' && b.position === 'DEF'
-        ? a.full_name.localeCompare(b.full_name)
-        : b.season_points - a.season_points,
-    )
+    .sort((a, b) => b.season_points - a.season_points)
   const pick = (set: () => void) => {
     set()
     setLimit(PAGE)
@@ -336,7 +337,10 @@ export function RosterBuilder({
               </label>
             </div>
           </div>
-          <ul className="overflow-hidden rounded-lg border border-border bg-surface">
+          <p className="mb-2 text-[13px] text-muted">
+            Stats are from the {year} regular season. Points use Overtime Leagues scoring, and the average is per game.
+          </p>
+          <ul className="@container overflow-hidden rounded-lg border border-border bg-surface">
             {list.slice(0, limit).map((p) => {
               const on = chosen.has(p.player_id),
                 full = !on && !openSlot(p.position, picks),
@@ -345,7 +349,7 @@ export function RosterBuilder({
               return (
                 <li
                   key={p.player_id}
-                  className={`flex items-center gap-3 border-b border-border px-3 py-2 last:border-0 ${on ? 'state-bar bg-brand-soft [--state:var(--brand)]' : ''}`}
+                  className={`flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-3 py-2.5 last:border-0 @[680px]:flex-nowrap ${on ? 'state-bar bg-brand-soft [--state:var(--brand)]' : ''}`}
                 >
                   <PlayerHeadshot playerId={p.player_id} name={p.full_name} team={p.team} position={p.position} />
                   <div className="min-w-0 flex-1">
@@ -362,12 +366,18 @@ export function RosterBuilder({
                       {!on && n >= MAX_PER_TEAM && <span className="text-loss">{t.nickname} full</span>}
                     </div>
                   </div>
-                  {p.position !== 'DEF' && (
-                    <div className="text-right">
-                      <div className="tnum text-[14px] font-medium">{pts(p.season_points)}</div>
-                      <div className="text-[11.5px] text-muted">season</div>
+                  <SeasonStats player={p} />
+                  <div className="w-[72px] shrink-0 text-right text-[12px] leading-snug text-muted">
+                    <div>
+                      <span className="tnum text-[14px] font-semibold text-text">{pts(p.season_points)}</span> pts
                     </div>
-                  )}
+                    <div>
+                      <span className="tnum text-[13px] font-medium text-text">
+                        {p.games ? pts(p.season_points / p.games) : '–'}
+                      </span>{' '}
+                      avg<span className="sr-only"> per game</span>
+                    </div>
+                  </div>
                   {on ? (
                     <button
                       type="button"
@@ -552,6 +562,26 @@ export function RosterBuilder({
   )
 }
 
+/** A line of its own on a phone, beside the name where the list is wide enough. */
+const SeasonStats = ({ player: p }: { player: BuilderPlayer }) =>
+  p.line.length ? (
+    <dl className="order-last grid w-full grid-cols-5 gap-x-1 @[680px]:order-none @[680px]:w-auto @[680px]:grid-cols-[repeat(5,52px)] @[680px]:gap-x-2">
+      {SEASON_COLUMNS[p.position].map((c, i) => (
+        <div key={c.label} className="flex flex-col-reverse justify-end @[680px]:text-right">
+          <dt className="text-[11.5px] leading-tight text-muted">
+            <abbr title={c.full} className="no-underline">
+              {c.label}
+            </abbr>
+          </dt>
+          <dd className="tnum text-[13.5px] font-medium leading-tight">{p.line[i]}</dd>
+        </div>
+      ))}
+    </dl>
+  ) : (
+    <p className="order-last w-full text-[12.5px] text-muted @[680px]:order-none @[680px]:w-auto">
+      No regular season games
+    </p>
+  )
 const EmptyFace = () => (
   <span aria-hidden className="size-8 shrink-0 rounded-full border border-dashed border-border-strong" />
 )

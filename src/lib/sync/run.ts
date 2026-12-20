@@ -9,6 +9,7 @@ import { confirmedField, fetchRound, fetchSeeds, type Game } from '@/lib/provide
 import { fetchPlayers, fetchRoundStats, fetchSeasonStats } from '@/lib/providers/sleeper'
 import { ROUNDS } from '@/lib/season/config'
 import { scorePlayer } from '@/lib/scoring/rules'
+import { scoreSeason } from '@/lib/scoring/season'
 import type { Position } from '@/lib/season/config'
 
 export type Db = SupabaseClient<Database>
@@ -108,15 +109,11 @@ export async function syncPlayers(db: Db, year: number) {
       'players read',
     ),
   ])
-  const points = new Map(
-    season
-      .filter((s) => s.position && s.position !== 'DEF')
-      .map((s) => [s.player_id, scorePlayer(s.position!, s.stats)]),
-  )
+  const played = new Map(season.filter((s) => s.position).map((s) => [s.player_id, s.stats]))
   const now = new Date().toISOString()
   // Depth chart or production: enough to drop practice-squad noise without hiding anyone draftable.
   const rows = players
-    .filter((p) => teams.has(p.team) && (p.position === 'DEF' || points.has(p.player_id) || (p.depth ?? 99) <= 3))
+    .filter((p) => teams.has(p.team) && (p.position === 'DEF' || played.has(p.player_id) || (p.depth ?? 99) <= 3))
     .map((p) => ({
       year,
       player_id: p.player_id,
@@ -124,7 +121,8 @@ export async function syncPlayers(db: Db, year: number) {
       position: p.position,
       team: p.team,
       injury_status: p.injury_status,
-      season_points: points.get(p.player_id) ?? 0,
+      season_points: scoreSeason(p.position, played.get(p.player_id) ?? {}),
+      season_stats: (played.get(p.player_id) ?? {}) as JsonValue,
       available: true,
       updated_at: now,
     }))

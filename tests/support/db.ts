@@ -22,7 +22,7 @@ export async function testDb(year = 2026) {
   await load('playoff_teams', 'team, name, nickname, conference, seed, has_bye', season.playoff_teams)
   await load(
     'players',
-    'player_id, full_name, position, team, season_points, available',
+    'player_id, full_name, position, team, season_points, season_stats, available',
     season.players.map((p) => ({ ...p, available: true })),
   )
   return { db, year, season }

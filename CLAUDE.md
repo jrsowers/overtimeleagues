@@ -14,6 +14,8 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 - Scoring lives in `src/lib/scoring/rules.ts`, which also renders the rules page. Never restate a point value elsewhere.
 - The host is **Blitz Kensington**, chosen by the owner. Never rename him or change his portraits. His name is set in `src/content/host.ts`; code reads it from there.
 - Blitz writes the recaps. `generate.ts` writes one from templates after each round; the `overtime-recap` skill writes a better one over it, and the automatic writer never replaces a hand-written one. Jokes are about picks, never people, and managers never get a pronoun.
+- In a shutout Sleeper leaves `pts_allow` out and sends only `pts_allow_0`. `parseStats` fills in the zero; without it a defense loses its 10 points.
+- Season stats in the roster builder use the league's own scoring (`src/lib/scoring/season.ts`). A defense's season is paid per game from how many games landed in each points-allowed band, never from the season total.
 - The standings scramble must end on the true standings. Everything before that is theater (`src/lib/shuffle/choreograph.ts`).
 - Every schema change is a migration. Every sync write is an upsert, and a provider failure keeps the last good data.
 - Read `node_modules/next/dist/docs/` before writing Next.js code.
@@ -24,4 +26,4 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 
 ## Hosting
 
-Live at https://overtimeleagues.vercel.app (Vercel project `overtimeleagues`). Every push to `main` deploys itself. Git pushes as `jrsowers` over SSH; the `gh` command is signed in to a client account, so never use it here. When the domain changes: update `NEXT_PUBLIC_APP_URL` in Vercel, run `scripts/configure-auth.sh`, and update `sync_endpoint_url` in the database vault.
+Live at https://overtimeleagues.com (Vercel project `overtimeleagues`; `www` forwards to it, and overtimeleagues.vercel.app still works). Every push to `main` deploys itself. Git pushes as `jrsowers` over SSH; the `gh` command is signed in to a client account, so never use it here. When the domain changes: update `NEXT_PUBLIC_APP_URL` in Vercel, run `scripts/configure-auth.sh`, and update `sync_endpoint_url` in the database vault.

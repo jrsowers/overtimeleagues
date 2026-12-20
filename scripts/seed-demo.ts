@@ -9,7 +9,8 @@ import type { JsonValue } from '@/types/json'
 import { confirmedField, fetchSeeds } from '@/lib/providers/espn'
 import { fetchRoundStats, fetchSeasonStats } from '@/lib/providers/sleeper'
 import { ok, syncGames, syncStats, upsertAll } from '@/lib/sync/run'
-import { scorePlayer } from '@/lib/scoring/rules'
+import type { Stats } from '@/lib/scoring/rules'
+import { scoreSeason } from '@/lib/scoring/season'
 import { SLOTS, slotPosition, type Position } from '@/lib/season/config'
 import { checkRoster } from '@/lib/roster/validate'
 import { publishRecaps } from '@/lib/recap/publish'
@@ -74,15 +75,18 @@ async function main() {
     ...[1, 2, 3, 4].map((r) => fetchRoundStats(YEAR, r)),
   ])
   const inField = new Set(field.map((t) => t.team)),
-    season = new Map(
-      reg
-        .filter((s) => s.position)
-        .map((s) => [s.player_id, s.position === 'DEF' ? 0 : scorePlayer(s.position!, s.stats)]),
-    )
+    season = new Map(reg.map((s) => [s.player_id, s.stats]))
   // Teams come from postseason box scores: today's player list has since moved on.
   const pool = new Map<
     string,
-    { player_id: string; full_name: string; position: Position; team: string; season_points: number }
+    {
+      player_id: string
+      full_name: string
+      position: Position
+      team: string
+      season_points: number
+      season_stats: Stats
+    }
   >()
   for (const l of post.flat())
     if (l.position && l.team && inField.has(l.team) && !pool.has(l.player_id))
@@ -91,10 +95,11 @@ async function main() {
         full_name: l.full_name,
         position: l.position,
         team: l.team,
-        season_points: season.get(l.player_id) ?? 0,
+        season_points: scoreSeason(l.position, season.get(l.player_id) ?? {}),
+        season_stats: season.get(l.player_id) ?? {},
       })
   await upsertAll(
-    [...pool.values()].map((p) => ({ ...p, year: YEAR })),
+    [...pool.values()].map((p) => ({ ...p, season_stats: p.season_stats as JsonValue, year: YEAR })),
     (c) => db.from('players').upsert(c),
     'players',
   )
@@ -135,7 +140,11 @@ async function main() {
         const opts = best(teams[k].team, slotPosition(slot)).filter((p) => !used.has(p.player_id)),
           p = opts[rnd() < 0.85 ? 0 : 1] ?? opts[0]
         used.add(p?.player_id ?? '')
-        value += (p?.season_points ?? 0) * taste.get(teams[k].team)! * (p?.position === 'QB' ? 0.7 : 1)
+        // Defenses sit this out: the hand-written sample recaps are about the rosters picked without them.
+        value +=
+          (p?.position === 'DEF' ? 0 : (p?.season_points ?? 0)) *
+          taste.get(teams[k].team)! *
+          (p?.position === 'QB' ? 0.7 : 1)
         return { slot, player_id: p?.player_id ?? '' }
       })
       if ((!top || value > top.value) && checkRoster(picks, pool, field).valid) top = { picks, value }

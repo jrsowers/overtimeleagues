@@ -2,9 +2,8 @@
 
 ## Needs you
 
-1. **DNS for overtimeleagues.com** (registered at Namecheap). The domain is attached to the Vercel project; `docs/DOMAIN.md` lists the records.
-2. **Resend sign-in.** Friends cannot sign in until Supabase sends through Resend. Supabase's built-in sender only reaches its own team members.
-3. **Try the payment links on real phones.** One tap each for PayPal, Venmo and Cash App, with your own account names.
+1. **Sign in once** at https://overtimeleagues.com so your account exists and can be approved to create leagues (`npm run grant:owner -- email`).
+2. **Try the payment links on real phones.** One tap each for PayPal, Venmo and Cash App, with your own account names.
 
 ## Decisions I made that you can change
 

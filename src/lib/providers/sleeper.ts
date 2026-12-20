@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { getJson } from './http'
 import { POSITIONS, type Position } from '@/lib/season/config'
 import { STAT_KEYS, type Stats } from '@/lib/scoring/rules'
+import { SEASON_KEYS } from '@/lib/scoring/season'
 
 const isPosition = (p: unknown): p is Position => POSITIONS.includes(p as Position)
 const RawPlayer = z.object({
@@ -72,14 +73,16 @@ export interface StatLine {
   appeared: boolean
 }
 
-export function parseStats(json: unknown): StatLine[] {
+export function parseStats(json: unknown, keys: readonly string[] = STAT_KEYS): StatLine[] {
   const out: StatLine[] = []
   for (const raw of z.array(z.unknown()).parse(json)) {
     const r = RawStat.safeParse(raw)
     if (!r.success || !r.data.stats) continue
     const s = r.data.stats,
       stats: Stats = {}
-    for (const k of STAT_KEYS) if (typeof s[k] === 'number' && Number.isFinite(s[k])) stats[k] = s[k]
+    for (const k of keys) if (typeof s[k] === 'number' && Number.isFinite(s[k])) stats[k] = s[k]
+    // In a shutout Sleeper leaves points allowed out and sets only this flag. A season total always has the points.
+    if (stats.pts_allow === undefined && Number(s.pts_allow_0 ?? 0) > 0) stats.pts_allow = 0
     out.push({
       player_id: r.data.player_id,
       full_name: `${r.data.player?.first_name ?? ''} ${r.data.player?.last_name ?? ''}`.trim(),
@@ -94,4 +97,4 @@ export function parseStats(json: unknown): StatLine[] {
 export const fetchRoundStats = async (year: number, round: number) =>
   parseStats(await getJson(`https://api.sleeper.com/stats/nfl/${year}/${round}?season_type=post`))
 export const fetchSeasonStats = async (year: number) =>
-  parseStats(await getJson(`https://api.sleeper.com/stats/nfl/${year}?season_type=regular`, 45_000))
+  parseStats(await getJson(`https://api.sleeper.com/stats/nfl/${year}?season_type=regular`, 45_000), SEASON_KEYS)

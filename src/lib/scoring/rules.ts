@@ -17,17 +17,22 @@ export interface RuleSet {
   offense: Rule[]
   kicking: Rule[]
   defense: Rule[]
-  pointsAllowed: { max: number; label: string; points: number }[]
+  pointsAllowed: {
+    max: number
+    label: string
+    points: number
+    /** Sleeper's count of games in this band. */ games: string
+  }[]
 }
 
 const POINTS_ALLOWED = [
-  { max: 0, label: 'Shutout', points: 10 },
-  { max: 6, label: '1–6 points allowed', points: 7 },
-  { max: 13, label: '7–13 points allowed', points: 4 },
-  { max: 20, label: '14–20 points allowed', points: 1 },
-  { max: 27, label: '21–27 points allowed', points: 0 },
-  { max: 34, label: '28–34 points allowed', points: -1 },
-  { max: Infinity, label: '35+ points allowed', points: -4 },
+  { max: 0, label: 'Shutout', points: 10, games: 'pts_allow_0' },
+  { max: 6, label: '1–6 points allowed', points: 7, games: 'pts_allow_1_6' },
+  { max: 13, label: '7–13 points allowed', points: 4, games: 'pts_allow_7_13' },
+  { max: 20, label: '14–20 points allowed', points: 1, games: 'pts_allow_14_20' },
+  { max: 27, label: '21–27 points allowed', points: 0, games: 'pts_allow_21_27' },
+  { max: 34, label: '28–34 points allowed', points: -1, games: 'pts_allow_28_34' },
+  { max: Infinity, label: '35+ points allowed', points: -4, games: 'pts_allow_35p' },
 ]
 const OFFENSE: Rule[] = [
   { label: 'Passing yards', points: 0.04, keys: ['pass_yd'], per: '1 per 25 yards' },

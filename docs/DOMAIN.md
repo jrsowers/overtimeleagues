@@ -11,7 +11,9 @@
 
 Delete Namecheap's parking records first: the URL redirect on `@` and the CNAME on `www`.
 
-## When the records are live
+## Changing the address
+
+Done for overtimeleagues.com on December 20, 2026. To move again:
 
 1. `SUPABASE_ACCESS_TOKEN=... scripts/configure-auth.sh https://overtimeleagues.com`
 2. Set `NEXT_PUBLIC_APP_URL` in Vercel to the new address and redeploy.
@@ -33,4 +35,4 @@ The MX record goes under Mail Settings, set to Custom MX. That turns off Nameche
 
 ## Sign-in email (Resend, through Supabase SMTP)
 
-Once Resend shows the domain as verified, run `SUPABASE_ACCESS_TOKEN=... RESEND_API_KEY=... scripts/configure-auth.sh https://overtimeleagues.com`. Mail comes from `signin@overtimeleagues.com`. The key can only send, only from this domain, and lives in `.env.local` and Supabase.
+Once Resend shows the domain as verified, run `SUPABASE_ACCESS_TOKEN=... RESEND_API_KEY=... scripts/configure-auth.sh https://overtimeleagues.com`. Mail comes from `login@overtimeleagues.com`. The key can only send, only from this domain, and lives in `.env.local` and Supabase.

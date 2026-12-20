@@ -23,6 +23,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
         </PageHeader>
         <RosterBuilder
           slug={slug}
+          year={year}
           mode="practice"
           teams={v.teams}
           pool={pool.map((p) => ({ ...p, actual: totals.get(p.player_id) ?? 0 })) as BuilderPlayer[]}
@@ -66,6 +67,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
         </div>
         <RosterBuilder
           slug={slug}
+          year={year}
           mode="live"
           unpaid={v.league.entry_fee_cents > 0 && !v.mine.paid}
           teams={v.teams}

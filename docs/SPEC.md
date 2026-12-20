@@ -23,11 +23,11 @@
 
 ## Data
 
-| What                        | Source  | How often                                                                                                              |
-| --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Seeds, schedule, game state | ESPN    | Every minute around games, every 30 minutes otherwise in January and February, every 12 hours before that              |
-| Player stats                | Sleeper | Every minute from kickoff until 45 minutes after the final whistle, then in the routine refresh to pick up corrections |
-| Players and injuries        | Sleeper | Routine refresh                                                                                                        |
+| What                            | Source  | How often                                                                                                              |
+| ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Seeds, schedule, game state     | ESPN    | Every minute around games, every 30 minutes otherwise in January and February, every 12 hours before that              |
+| Player stats                    | Sleeper | Every minute from kickoff until 45 minutes after the final whistle, then in the routine refresh to pick up corrections |
+| Players, injuries, season stats | Sleeper | Routine refresh                                                                                                        |
 
 ESPN postseason week 4 is the Pro Bowl, so the Super Bowl is ESPN week 5 and Sleeper week 4. ESPN writes Washington as WSH; the app uses WAS. The database scheduler calls `/api/cron/sync` every minute and the app decides whether anything is due. A failed fetch leaves the last good scores in place.
 

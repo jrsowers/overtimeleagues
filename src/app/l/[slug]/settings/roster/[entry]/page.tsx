@@ -14,6 +14,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings/ros
         Use this only to fix a genuine mistake. The change takes effect at once and is recorded in the league log.
       </PageHeader>
       <RosterBuilder
+        year={v.league.year}
         slug={slug}
         mode="override"
         entryId={e.id}

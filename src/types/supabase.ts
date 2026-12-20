@@ -366,6 +366,7 @@ export type Database = {
           player_id: string
           position: string
           season_points: number
+          season_stats: NonNullable<Json>
           team: string
           updated_at: string
           year: number
@@ -378,6 +379,7 @@ export type Database = {
           player_id: string
           position: string
           season_points?: number
+          season_stats?: NonNullable<Json>
           team: string
           updated_at?: string
           year: number
@@ -389,6 +391,7 @@ export type Database = {
           player_id?: string
           position?: string
           season_points?: number
+          season_stats?: NonNullable<Json>
           team?: string
           updated_at?: string
           year?: number
