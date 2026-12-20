@@ -23,18 +23,27 @@
 
 ## The leaderboard
 
-- This week's NFL games sit on top: kickoff times, then live scores, then finals. They move to the next round with the league.
+- This week's NFL games sit on top with the date, time, stadium and city, then live scores and finals. They move to the next round with the league.
+- Each game also shows the favorite, over/under and money line, from DraftKings by way of ESPN's schedule. They refresh with the schedule and freeze at kickoff.
+- Each row reads rank, mascot, team and manager, then how far the team moved. Trophies for the top three appear only once the Super Bowl is final.
 - Every column sorts both ways. By total, the order is the real standings, tiebreakers included.
 - **Bold** marks a round's top three scores. Everyone level with third place is bold too, and a zero never is (`topThreeCut`).
 - **Players Left** is how many of a team's 16 still have an NFL team in the playoffs, right now. It drops as soon as a game goes final.
 - Each team wears one of 25 helmet colors, dealt in the order teams joined, on the leaderboard and in the scramble (`src/lib/mascots.ts`). The 26th team starts the colors over.
 - Injury statuses show in the roster builder and on rosters as Sleeper reports them (`src/lib/season/injury.ts`).
 
+## Recap emails
+
+- Every recap is emailed to each person with a team in the league, from Blitz at `recaps@overtimeleagues.com`. The subject is the round and the headline, and the preview is the summary.
+- It is the full recap in words and lists, with a link to the recap page near the top. Standings show the top three and link to the leaderboard.
+- An automatic recap waits three hours, so a hand-written one can take its place. Sending runs from 8 AM to 9 PM Eastern.
+- Anyone can stop them from the link in the email, their mail app's unsubscribe button, or the switch on the Weekly Recaps page.
+
 ## Data
 
 | What                            | Source  | How often                                                                                                              |
 | ------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Seeds, schedule, game state     | ESPN    | Every minute around games, every 30 minutes otherwise in January and February, every 12 hours before that              |
+| Seeds, schedule, stadiums, odds | ESPN    | Every minute around games, every 30 minutes otherwise in January and February, every 12 hours before that              |
 | Player stats                    | Sleeper | Every minute from kickoff until 45 minutes after the final whistle, then in the routine refresh to pick up corrections |
 | Players, injuries, season stats | Sleeper | Routine refresh                                                                                                        |
 

@@ -14,6 +14,11 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 - Scoring lives in `src/lib/scoring/rules.ts`, which also renders the rules page. Never restate a point value elsewhere.
 - The host is **Blitz Kensington**, chosen by the owner. Never rename him or change his portraits. His name is set in `src/content/host.ts`; code reads it from there.
 - Blitz writes the recaps. `generate.ts` writes one from templates after each round; the `overtime-recap` skill writes a better one over it, and the automatic writer never replaces a hand-written one. Jokes are about picks, never people, and managers never get a pronoun.
+- Recap text allows only `**bold**` and `*italic*` (`src/lib/recap/rich.ts`). Team and manager names go through `literal()` first, so an asterisk in a name cannot start bold text.
+- Recaps are emailed from the ROUTINE sync (`src/lib/email/send-recaps.ts`): automatic ones after three hours, hand-written ones at once, 8 AM to 9 PM Eastern, never more than 72 hours late. `claim_recap_emails` in SQL is what stops double sends; keep every send behind it. Emails stay words and lists: no tables, no pictures. The owner asked for that.
+- The opt-out link carries `entries.email_token`. Opening it must change nothing, because mail scanners open links. Never show a token to anyone but its owner.
+- Stadiums and odds come free with ESPN's schedule, which drops a game's odds at kickoff, so `syncGames` keeps the last ones. Odds are display only and may never fail a sync.
+- Trophies appear on the leaderboard only once the Super Bowl is final.
 - In a shutout Sleeper leaves `pts_allow` out and sends only `pts_allow_0`. `parseStats` fills in the zero; without it a defense loses its 10 points.
 - Season stats in the roster builder use the league's own scoring (`src/lib/scoring/season.ts`). A defense's season is paid per game from how many games landed in each points-allowed band, never from the season total.
 - The standings scramble must end on the true standings. Everything before that is theater (`src/lib/shuffle/choreograph.ts`).

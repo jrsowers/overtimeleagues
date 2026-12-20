@@ -6,6 +6,8 @@ const env = {
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'e2e-publishable',
   SUPABASE_SECRET_KEY: 'e2e-secret',
   CRON_SECRET: 'e2e-cron',
+  // Blank on purpose, so a key in .env.local can never send real email from a test.
+  RESEND_API_KEY: '',
   NEXT_PUBLIC_APP_URL: 'http://localhost:3101',
 }
 export default defineConfig({

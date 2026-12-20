@@ -1,4 +1,4 @@
-/** What a recap is made of. One schema for the automatic writer, the hand-written ones and the page. */
+/** What a recap is made of. Text may use **bold** and *italic* (./rich.ts). One schema for the automatic writer, the hand-written ones and the page. */
 import { z } from 'zod'
 
 const text = z.string().trim().min(1)
@@ -6,6 +6,7 @@ export const BlockSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('paragraph'), text }),
   z.object({ type: z.literal('heading'), text }),
   z.object({ type: z.literal('quote'), text }),
+  z.object({ type: z.literal('list'), ordered: z.boolean().default(false), items: z.array(text).min(1) }),
   z.object({ type: z.literal('stat'), label: text, value: text, note: text.optional() }),
   z.object({
     type: z.literal('games'),

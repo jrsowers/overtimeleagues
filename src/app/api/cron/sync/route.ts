@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server'
 import { serviceClient } from '@/lib/supabase/server'
 import { decideSync } from '@/lib/sync/cadence'
 import { ok, runSync } from '@/lib/sync/run'
+import { sendRecapEmails } from '@/lib/email/send-recaps'
 import { publishRecaps } from '@/lib/recap/publish'
 import type { GameRow } from '@/lib/season/status'
 
@@ -60,6 +61,13 @@ export async function GET(request: Request) {
           return null
         })
       : null
+  const emails =
+    d.action === 'ROUTINE'
+      ? await sendRecapEmails(db).catch((e) => {
+          console.error('recap emails:', e)
+          return null
+        })
+      : null
   if (!result.ok) console.error('sync errors:', JSON.stringify(result.detail))
-  return NextResponse.json({ ...d, ...result, recaps }, { status: result.ok ? 200 : 500 })
+  return NextResponse.json({ ...d, ...result, recaps, emails }, { status: result.ok ? 200 : 500 })
 }

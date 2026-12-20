@@ -35,4 +35,4 @@ The MX record goes under Mail Settings, set to Custom MX. That turns off Nameche
 
 ## Sign-in email (Resend, through Supabase SMTP)
 
-Once Resend shows the domain as verified, run `SUPABASE_ACCESS_TOKEN=... RESEND_API_KEY=... scripts/configure-auth.sh https://overtimeleagues.com`. Mail comes from `login@overtimeleagues.com`. The key can only send, only from this domain, and lives in `.env.local` and Supabase.
+Once Resend shows the domain as verified, run `SUPABASE_ACCESS_TOKEN=... RESEND_API_KEY=... scripts/configure-auth.sh https://overtimeleagues.com`. Mail comes from `login@overtimeleagues.com`, and recaps from `recaps@overtimeleagues.com`. The key can only send, only from this domain, and lives in `.env.local`, Supabase and Vercel.

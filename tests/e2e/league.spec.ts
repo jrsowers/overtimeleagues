@@ -1,4 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { createClient } from '@supabase/supabase-js'
+import { sendRecapEmails } from '@/lib/email/send-recaps'
+import type { Db } from '@/lib/sync/run'
 import season from '../fixtures/season-2025.json'
 import { auditFn } from '../support/audit'
 import { legalRoster } from '../support/db'
@@ -269,6 +272,8 @@ test('at lock the board opens, the builder closes and the intro plays once', asy
   await sql(
     `insert into games (id, year, round, kickoff, home, away, home_score, away_score, state, winner) select id, 2026, round, now() - interval '1 hour', home, away, home_score, away_score, state, winner from jsonb_populate_recordset(null::games, '${rows}')`,
   )
+  await sql(`update games set venue = 'Mercedes-Benz Stadium', venue_city = 'East Rutherford, NJ',
+    odds = jsonb_build_object('favorite', home, 'spread', 13.5, 'over_under', 44.5, 'home_ml', -1000, 'away_ml', 1200, 'source', 'DraftKings')`)
   await sql(
     `insert into player_stats (year, round, player_id, stats, points, appeared) select 2026, round, player_id, stats, points, appeared from jsonb_populate_recordset(null::player_stats, '${stats}')`,
   )
@@ -352,6 +357,16 @@ test('the leaderboard names everyone, shows the games and sorts both ways', asyn
   expect(down[0]).toContain('Pat Attack')
   expect(await teams()).toEqual([...down].reverse())
   await expect(player.getByText('Latest recap')).toHaveCount(0)
+  // Rank, mascot, team and manager. Trophies wait for the Super Bowl.
+  await expect(player.getByRole('table').getByRole('img', { name: /place$/ })).toHaveCount(0)
+  const games = player
+    .getByRole('region', { name: 'Divisional games' })
+    .or(player.getByRole('region', { name: 'Wild Card games' }))
+  if (await games.count()) {
+    await expect(games.getByText('Mercedes-Benz Stadium').first()).toBeVisible()
+    await expect(games.getByText(/by 13\.5/).first()).toBeVisible()
+    await expect(games.getByText('44.5').first()).toBeVisible()
+  }
 })
 test('the owner can adjust a score, in the open', async () => {
   await owner.locator('select[name=entry]').selectOption({ label: 'Pat Attack' })
@@ -395,6 +410,49 @@ test('the stock email link signs in the browser that asked, and no other', async
   await asked.goto(link)
   await asked.getByRole('button', { name: 'Finish signing in' }).click()
   await expect(asked).toHaveURL(/\/rules$/)
+})
+test('each recap is emailed once, survives a spent quota, and can be stopped', async ({ browser, request }) => {
+  await sql(`insert into recaps (league_id, round, title, summary, body, source)
+    select id, 1, 'A headline', 'A preview', '[{"type":"paragraph","text":"What’s up, **Sportsfans**?!"},{"type":"list","items":["One *thing*"]},{"type":"paragraph","text":"Bye"}]', 'written' from leagues limit 1`)
+  const db = createClient('http://127.0.0.1:54399', 'e2e-secret', { auth: { persistSession: false } }) as unknown as Db,
+    noon = new Date(),
+    out: string[] = [],
+    good = async (to: string) => {
+      out.push(to)
+      return { ok: true as const, id: 'x' }
+    }
+  // Midday Eastern, whatever time the tests run.
+  noon.setUTCHours(17, 0, 0, 0)
+  await sql(`update recaps set published_at = '${noon.toISOString()}'`)
+  process.env.RESEND_API_KEY = 'test'
+  process.env.NEXT_PUBLIC_APP_URL = 'http://localhost:3101'
+  expect(await sendRecapEmails(db, noon, async () => ({ ok: false, stop: true, error: '429' }), 0)).toBe(0)
+  expect(await sendRecapEmails(db, noon, good, 0)).toBe(2)
+  expect(await sendRecapEmails(db, noon, good, 0)).toBe(0)
+  expect(new Set(out).size).toBe(2)
+
+  // Opening the link changes nothing. The button does, with nobody signed in.
+  const [{ email_token }] = await sql(`select email_token from entries where team_name = 'Pat Attack'`),
+    anyone = await (await browser.newContext()).newPage(),
+    saved = async () => (await sql(`select recap_emails from entries where team_name = 'Pat Attack'`))[0].recap_emails
+  await anyone.goto(`/api/email/stop/${email_token}`)
+  await expect(anyone.getByRole('heading', { name: 'Recap emails are on' })).toBeVisible()
+  expect(await saved()).toBe(true)
+  await anyone.getByRole('button', { name: 'Stop recap emails' }).click()
+  await expect(anyone.getByRole('heading', { name: 'Recap emails are off' })).toBeVisible()
+  expect(await saved()).toBe(false)
+  await player.goto(`${league}/recaps`)
+  await player.getByRole('button', { name: 'Send me recap emails' }).click()
+  await expect(player.getByRole('heading', { name: 'Recap emails are on' })).toBeVisible()
+  expect((await (await request.post(`/api/email/stop/${email_token}`)).json()).ok).toBe(true)
+  expect(await saved()).toBe(false)
+  expect((await (await request.post('/api/email/stop/not-a-token')).json()).ok).toBe(false)
+  await anyone.goto('/email/not-a-token')
+  await expect(anyone.getByText('no longer works')).toBeVisible()
+
+  await player.goto(`${league}/recaps/1`)
+  await expect(player.locator('strong', { hasText: 'Sportsfans' })).toBeVisible()
+  await audit(browser, player, [`${league}/recaps`, `${league}/recaps/1`, `/email/${email_token}`])
 })
 test('the sync endpoint needs its secret', async ({ request }) => {
   expect((await request.get('/api/cron/sync')).status()).toBe(401)

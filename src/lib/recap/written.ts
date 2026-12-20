@@ -13,7 +13,7 @@ import { gamesBlock, loadAsOf, standingsBlock } from './as-of'
 const DraftSchema = RecapSchema.extend({
   body: z.array(z.union([BlockSchema, z.object({ type: z.enum(['scores', 'standings']) })])).min(3),
 })
-export type Draft = z.infer<typeof DraftSchema>
+export type Draft = z.input<typeof DraftSchema>
 
 export async function publishWritten(
   db: Db,

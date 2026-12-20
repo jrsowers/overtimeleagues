@@ -1,6 +1,15 @@
 /** Where the postseason stands, derived only from games. Pure. */
 import { ROUNDS, type Round } from './config'
 
+/** A bookmaker's view of a game, shown for interest only. Money lines are American odds. */
+export interface Odds {
+  /** Null when neither side is favored. */ favorite: string | null
+  spread: number | null
+  over_under: number | null
+  home_ml: number | null
+  away_ml: number | null
+  source: string | null
+}
 export interface GameRow {
   id: string
   round: number
@@ -13,6 +22,9 @@ export interface GameRow {
   detail: string | null
   winner: string | null
   final_at?: string | null
+  venue?: string | null
+  venue_city?: string | null
+  odds?: Odds | null
 }
 export type TeamStatus = 'alive' | 'bye' | 'playing' | 'played' | 'eliminated'
 

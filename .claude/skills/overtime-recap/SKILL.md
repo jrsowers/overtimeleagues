@@ -18,18 +18,23 @@ written for that league. Once saved, the automatic writer never overwrites it.
 3. **Check every number** against the gathered file. If a fact is not in that
    file, it does not go in. No injuries, trades or game details from memory.
 4. **Publish** only when asked to: `npm run recap:save -- <slug> <round> <file>`.
-   It goes live for the league at once. Open the page and read it through.
+   It goes live for the league at once, and is **emailed to everyone in it** on
+   the next half-hourly sync between 8 AM and 9 PM Eastern. Save it within three
+   hours of the automatic recap and only yours is emailed. Nobody gets the same
+   round twice, so fixing a typo later is safe, and so is a late rewrite, but
+   people who already got the automatic one will not be emailed yours.
 
 ## Draft format
 
 ```json
 {
-  "title": "Under 90 characters, names a team",
-  "summary": "One or two sentences, under 300 characters",
+  "title": "A headline under 60 characters. It is the email subject too",
+  "summary": "The subtitle, and the email preview. Under 160 characters",
   "body": [
     { "type": "paragraph", "text": "What’s up, Sportsfans?! …" },
     { "type": "heading", "text": "Around the league" },
     { "type": "scores" },
+    { "type": "list", "items": ["**Name:** 3.6", "**Name:** 1.1"] },
     { "type": "heading", "text": "The big board" },
     { "type": "standings" },
     { "type": "stat", "label": "Star of the show", "value": "Name, 30.0 points", "note": "…" },
@@ -38,6 +43,11 @@ written for that league. Once saved, the automatic writer never overwrites it.
   ]
 }
 ```
+
+Text takes `**bold**` and `*italic*`, and nothing else. Keep paragraphs to two
+to four sentences and give every section a heading: most people read this as an
+email on a phone. The email leaves quotes out, and shows the top three plus a
+link to the leaderboard in place of the standings table.
 
 `scores` and `standings` are filled in from the database. `call` is Blitz's
 prediction, and the next recap opens by settling it. Leave it out of the Super

@@ -88,6 +88,7 @@ export type Database = {
           claimed_via: string | null
           created_at: string
           draft: NonNullable<Json>
+          email_token: string
           id: string
           league_id: string
           manager_name: string
@@ -95,6 +96,7 @@ export type Database = {
           paid_at: string | null
           paid_note: string | null
           paid_via: string | null
+          recap_emails: boolean
           submitted_at: string | null
           team_name: string
           user_id: string | null
@@ -105,6 +107,7 @@ export type Database = {
           claimed_via?: string | null
           created_at?: string
           draft?: NonNullable<Json>
+          email_token?: string
           id?: string
           league_id: string
           manager_name: string
@@ -112,6 +115,7 @@ export type Database = {
           paid_at?: string | null
           paid_note?: string | null
           paid_via?: string | null
+          recap_emails?: boolean
           submitted_at?: string | null
           team_name: string
           user_id?: string | null
@@ -121,6 +125,7 @@ export type Database = {
           claimed_via?: string | null
           created_at?: string
           draft?: NonNullable<Json>
+          email_token?: string
           id?: string
           league_id?: string
           manager_name?: string
@@ -128,6 +133,7 @@ export type Database = {
           paid_at?: string | null
           paid_note?: string | null
           paid_via?: string | null
+          recap_emails?: boolean
           submitted_at?: string | null
           team_name?: string
           user_id?: string | null
@@ -196,9 +202,12 @@ export type Database = {
           home_score: number
           id: string
           kickoff: string
+          odds: Json | null
           round: number
           state: string
           updated_at: string
+          venue: string | null
+          venue_city: string | null
           winner: string | null
           year: number
         }
@@ -212,9 +221,12 @@ export type Database = {
           home_score?: number
           id: string
           kickoff: string
+          odds?: Json | null
           round: number
           state?: string
           updated_at?: string
+          venue?: string | null
+          venue_city?: string | null
           winner?: string | null
           year: number
         }
@@ -227,9 +239,12 @@ export type Database = {
           home_score?: number
           id?: string
           kickoff?: string
+          odds?: Json | null
           round?: number
           state?: string
           updated_at?: string
+          venue?: string | null
+          venue_city?: string | null
           winner?: string | null
           year?: number
         }
@@ -467,6 +482,52 @@ export type Database = {
         }
         Relationships: []
       }
+      recap_emails: {
+        Row: {
+          attempts: number
+          claimed_at: string
+          entry_id: string
+          error: string | null
+          provider_id: string | null
+          recap_id: string
+          sent_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string
+          entry_id: string
+          error?: string | null
+          provider_id?: string | null
+          recap_id: string
+          sent_at?: string | null
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string
+          entry_id?: string
+          error?: string | null
+          provider_id?: string | null
+          recap_id?: string
+          sent_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recap_emails_entry_id_fkey"
+            columns: ["entry_id"]
+            isOneToOne: false
+            referencedRelation: "entries"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "recap_emails_recap_id_fkey"
+            columns: ["recap_id"]
+            isOneToOne: false
+            referencedRelation: "recaps"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       recaps: {
         Row: {
           body: NonNullable<Json>
@@ -610,6 +671,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_recap_emails: {
+        Args: { p_limit?: number; p_recap: string }
+        Returns: Json
+      }
       league_lock_at: { Args: { p_league: string }; Returns: string }
       submit_roster: {
         Args: {

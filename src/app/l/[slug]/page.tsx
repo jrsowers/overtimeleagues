@@ -80,6 +80,7 @@ async function Board({ slug }: { slug: string }) {
         slug={slug}
         rows={rows.map(leaderRow)}
         mineId={v.mine?.id ?? null}
+        over={v.over}
         started={[1, 2, 3, 4].map((r) => v.games.some((g) => g.round === r && g.state !== 'pre'))}
       />
       {barred.length > 0 && (

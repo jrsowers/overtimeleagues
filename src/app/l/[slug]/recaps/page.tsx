@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { RecapEmailSwitch } from '@/components/league/recap-email-switch'
 import { Byline } from '@/components/ui/byline'
 import { RecapCover } from '@/components/ui/recap-cover'
 import { HOST } from '@/content/host'
@@ -73,6 +74,11 @@ export default async function Page({ params }: PageProps<'/l/[slug]/recaps'>) {
             ))}
           </div>
         </>
+      )}
+      {v.mine && (
+        <div className="mt-8">
+          <RecapEmailSwitch token={v.mine.email_token} on={v.mine.recap_emails} />
+        </div>
       )}
     </>
   )

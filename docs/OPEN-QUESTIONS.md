@@ -4,6 +4,8 @@
 
 1. **Try the payment links on real phones.** One tap each for PayPal, Venmo and Cash App, with your own account names.
 
+2. **Who writes the weekly recaps.** The automatic ones are built from templates, so by the third week people will recognize some lines. Either ask Claude to write each one with the `overtime-recap` skill within three hours of the automatic one, or approve an AI writer, which costs a little per recap and sends team names, manager names and scores to an AI company.
+
 ## Decisions I made that you can change
 
 | Decision                       | What I chose                                                                                | Where                                   |
@@ -16,11 +18,13 @@
 | Full names                     | Joining asks for a first and last name, up to 40 characters                                 | `joinLeague` in `src/app/actions.ts`    |
 | Entries                        | One per person per league                                                                   | `entries` table                         |
 | Recaps                         | Blitz Kensington. Automatic from templates, or hand-written with the `overtime-recap` skill | `src/lib/recap/`                        |
+| Recap emails                   | On for everyone who joins, with a one-click way to stop                                     | `src/lib/email/send-recaps.ts`          |
 | Paid in time, recorded late    | The owner can still record it after kickoff, and it is logged                               | `recordPayment` in `src/app/actions.ts` |
 | Prize split                    | Last year's: all to the winner up to $200, then 60/30/10                                    | `src/lib/scoring/standings.ts`          |
 
 ## Worth knowing
 
 - Supabase pauses free projects after a week without activity. The scheduler keeps this one busy while the site is live. Both free project slots are now in use.
+- The free email plan sends 100 a day and 3,000 a month, sign-in emails included. Past the limit, recap emails wait and finish the next day, but sign-in emails would fail. Around 60 people across all leagues is comfortable.
 - Sleeper and ESPN publish these feeds without a formal agreement, so either could change. A failed fetch keeps the last good scores.
 - The `VERCEL_TOKEN` in the Lab Rats `.env.local` no longer works. Your Vercel command-line sign-in does.

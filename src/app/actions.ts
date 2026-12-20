@@ -6,6 +6,7 @@ import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { getInvite, getLeague, getPool, getViewer, requireViewer } from '@/lib/data/access'
+import { saveRecapEmails } from '@/lib/data/recap-emails'
 import { CLOSED } from '@/lib/league-closed'
 import { serviceClient, sessionClient } from '@/lib/supabase/server'
 import { checkRoster, type PoolPlayer } from '@/lib/roster/validate'
@@ -174,6 +175,18 @@ export async function claimPayment(_: FormState, form: FormData): Promise<FormSt
     .eq('id', v.mine.id)
   if (error) return { error: 'That was not saved. Try again.' }
   revalidatePath(`/l/${slug}`, 'layout')
+  return {}
+}
+
+// ---- Recap emails -----------------------------------------------------------
+/** Works from the link in an email, without signing in: the token is the proof. */
+export async function setRecapEmails(_: FormState, form: FormData): Promise<FormState> {
+  const token = z.uuid().safeParse(form.get('token')),
+    on = form.get('on') === 'yes'
+  if (!token.success || !(await saveRecapEmails(token.data, on)))
+    return { error: 'That was not saved. Open the link in your email again.' }
+  revalidatePath('/email/[token]', 'page')
+  revalidatePath('/l/[slug]/recaps', 'page')
   return {}
 }
 

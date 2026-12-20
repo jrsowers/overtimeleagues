@@ -62,7 +62,9 @@ async function main() {
   )
   for (const r of before ?? []) {
     console.log(`\n## Already published: ${roundName(r.round)}, "${r.title}" (${r.source})`)
-    for (const b of readBody(r.body)) if ('text' in b) console.log(`[${b.type}] ${b.text}`)
+    for (const b of readBody(r.body))
+      if ('text' in b) console.log(`[${b.type}] ${b.text}`)
+      else if (b.type === 'list') console.log(b.items.map((x) => `- ${x}`).join('\n'))
   }
 }
 main().catch((e) => {

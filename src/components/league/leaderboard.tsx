@@ -35,11 +35,13 @@ export function Leaderboard({
   rows,
   mineId,
   started,
+  over,
 }: {
   slug: string
   rows: LeaderRow[]
   mineId: string | null
   /** Whether each round has kicked off. */ started: boolean[]
+  /** The Super Bowl is final. Nobody gets a trophy before then. */ over: boolean
 }) {
   const [sort, setSort] = useState<Sort>({ key: 'total', high: true }),
     cuts = [0, 1, 2, 3].map((i) => topThreeCut(rows.map((r) => r.rounds[i]))),
@@ -75,7 +77,7 @@ export function Leaderboard({
         <table role="table" className="block w-full text-[15px] @[720px]:table">
           <thead role="rowgroup" className="hidden border-b border-border @[720px]:table-header-group">
             <tr role="row">
-              <th role="columnheader" scope="col" className="w-[136px]">
+              <th role="columnheader" scope="col" className={over ? 'w-[92px]' : 'w-[56px]'}>
                 <span className="sr-only">Place</span>
               </th>
               <th role="columnheader" scope="col" className="text-left text-[13px] font-semibold text-muted">
@@ -121,28 +123,30 @@ export function Leaderboard({
                       {r.tied ? 'T' : ''}
                       {r.rank}
                     </span>
-                    {/* On a wide screen the space is kept for everyone, so the movement badges line up. */}
-                    <span className="empty:hidden @[720px]:flex @[720px]:w-7 @[720px]:empty:flex">
-                      {r.rank <= 3 && r.total > 0 && <Trophy place={r.rank} size={24} />}
-                    </span>
-                    <Move r={r} />
+                    {over && r.rank <= 3 && r.total > 0 && <Trophy place={r.rank} size={24} />}
                   </span>
                 </td>
                 <td role="cell" className="col-span-3 min-w-0 @[720px]:py-1.5">
-                  <Link
-                    href={`/l/${slug}/team/${r.id}`}
-                    className="tap-target group flex items-center gap-2.5 @[720px]:pr-2"
-                  >
-                    <Mascot n={r.mascot} className="w-8 @[720px]:w-9" />
-                    <span className="min-w-0">
-                      <span className="block break-words font-semibold leading-tight group-hover:underline">
-                        {r.team_name}
+                  <div className="flex items-center gap-2">
+                    <Link
+                      href={`/l/${slug}/team/${r.id}`}
+                      className="tap-target group flex min-w-0 flex-1 items-center gap-2.5"
+                    >
+                      <Mascot n={r.mascot} className="w-8 @[720px]:w-9" />
+                      <span className="min-w-0">
+                        <span className="block break-words font-semibold leading-tight group-hover:underline">
+                          {r.team_name}
+                        </span>
+                        <span className="mt-0.5 block break-words text-[13px] leading-tight text-muted">
+                          {r.manager_name}
+                        </span>
                       </span>
-                      <span className="mt-0.5 block break-words text-[13px] leading-tight text-muted">
-                        {r.manager_name}
-                      </span>
+                    </Link>
+                    {/* On a wide screen the space is kept for everyone, so the arrows line up. */}
+                    <span className="flex shrink-0 empty:hidden @[720px]:w-[58px] @[720px]:empty:flex">
+                      <Move r={r} />
                     </span>
-                  </Link>
+                  </div>
                 </td>
                 {ROUNDS.map(({ round, name }, i) => {
                   const top = started[i] && r.rounds[i] >= cuts[i]
@@ -180,10 +184,6 @@ export function Leaderboard({
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-[13px] text-muted">
-        Bold marks the top three scores of each round. Players Left counts players whose NFL team is still in the
-        playoffs.
-      </p>
     </div>
   )
 }

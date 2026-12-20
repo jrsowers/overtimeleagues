@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { Byline } from '@/components/ui/byline'
+import { Rich } from '@/components/ui/rich'
 import { TeamLogo } from '@/components/ui/player-headshot'
 import { RecapCover } from '@/components/ui/recap-cover'
 import { getLeague, getRecaps } from '@/lib/data/access'
@@ -73,22 +74,42 @@ function Block({ b }: { b: RecapBlock }) {
     case 'quote':
       return (
         <blockquote className="display border-y-2 border-accent py-5 text-[30px] italic leading-[1.05] sm:text-[38px]">
-          “{b.text}”
+          “<Rich text={b.text} />”
         </blockquote>
       )
+    case 'list': {
+      const List = b.ordered ? 'ol' : 'ul'
+      return (
+        <List
+          className={`space-y-2 pl-6 text-[17.5px] leading-[1.6] marker:text-accent-text ${b.ordered ? 'list-decimal' : 'list-disc'}`}
+        >
+          {b.items.map((t, i) => (
+            <li key={i} className="pl-1">
+              <Rich text={t} />
+            </li>
+          ))}
+        </List>
+      )
+    }
     case 'stat':
       return (
         <div className="rounded-lg border border-border bg-surface p-4 sm:p-5">
           <div className="text-[14px] font-semibold text-accent-text">{b.label}</div>
           <div className="display mt-1 text-[26px]">{b.value}</div>
-          {b.note && <p className="mt-1.5 text-[16px] leading-relaxed">{b.note}</p>}
+          {b.note && (
+            <p className="mt-1.5 text-[16px] leading-relaxed">
+              <Rich text={b.note} />
+            </p>
+          )}
         </div>
       )
     case 'call':
       return (
         <div className="rounded-lg bg-[#0c1a35] p-5 text-white sm:p-6">
           <h2 className="display text-[26px] text-[#ff9a52]">{HOST.first}’s Lock of the Century</h2>
-          <p className="mt-2 text-[17px] leading-relaxed">{b.text}</p>
+          <p className="mt-2 text-[17px] leading-relaxed">
+            <Rich text={b.text} />
+          </p>
         </div>
       )
     case 'games':
@@ -153,6 +174,10 @@ function Block({ b }: { b: RecapBlock }) {
         </table>
       )
     default:
-      return <p className="text-[17.5px] leading-[1.65]">{b.text}</p>
+      return (
+        <p className="text-[17.5px] leading-[1.65]">
+          <Rich text={b.text} />
+        </p>
+      )
   }
 }

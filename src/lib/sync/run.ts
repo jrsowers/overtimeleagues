@@ -5,7 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/supabase'
 import type { JsonValue } from '@/types/json'
-import { confirmedField, fetchRound, fetchSeeds, type Game } from '@/lib/providers/espn'
+import { confirmedField, fetchOdds, fetchRound, fetchSeeds, type Game } from '@/lib/providers/espn'
 import { fetchPlayers, fetchRoundStats, fetchSeasonStats } from '@/lib/providers/sleeper'
 import { ROUNDS } from '@/lib/season/config'
 import { scorePlayer } from '@/lib/scoring/rules'
@@ -44,10 +44,17 @@ export async function syncGames(db: Db, year: number): Promise<Game[]> {
   const games = (await Promise.all(ROUNDS.map((r) => fetchRound(year, r.round)))).flat()
   const now = new Date().toISOString()
   const prev = new Map(
-    (ok(await db.from('games').select('id, final_at').eq('year', year), 'games read') ?? []).map((g) => [
-      g.id,
-      g.final_at,
-    ]),
+    (
+      ok(await db.from('games').select('id, final_at, venue, venue_city, odds').eq('year', year), 'games read') ?? []
+    ).map((g) => [g.id, g]),
+  )
+  // Odds are a nicety, so a failure here is ignored, and whatever was saved before stays.
+  const late = new Map(
+    await Promise.all(
+      games
+        .filter((g) => !g.odds && !prev.get(g.id)?.odds && g.home && g.away && g.state !== 'pre')
+        .map(async (g) => [g.id, await fetchOdds(g).catch(() => null)] as const),
+    ),
   )
   await upsertAll(
     games.map((g) => ({
@@ -63,7 +70,10 @@ export async function syncGames(db: Db, year: number): Promise<Game[]> {
       winner: g.winner,
       year,
       updated_at: now,
-      final_at: g.state === 'post' ? (prev.get(g.id) ?? now) : null,
+      final_at: g.state === 'post' ? (prev.get(g.id)?.final_at ?? now) : null,
+      venue: g.venue ?? prev.get(g.id)?.venue ?? null,
+      venue_city: g.venue_city ?? prev.get(g.id)?.venue_city ?? null,
+      odds: (g.odds ?? late.get(g.id) ?? prev.get(g.id)?.odds ?? null) as JsonValue | null,
     })),
     (c) => db.from('games').upsert(c),
     'games',

@@ -1,5 +1,6 @@
 /** ESPN: schedule, live game state and playoff seeds. Unofficial endpoints, so every payload is parsed. */
 import { z } from 'zod'
+import type { Odds } from '@/lib/season/status'
 import { getJson } from './http'
 
 const BASE = 'https://site.api.espn.com/apis'
@@ -8,6 +9,18 @@ export const canonicalTeam = (t: string) => (t === 'WSH' ? 'WAS' : t)
 /** ESPN week 4 of the postseason is the Pro Bowl. */
 export const ESPN_WEEK: Record<number, number> = { 1: 1, 2: 2, 3: 3, 4: 5 }
 
+const Line = z.union([z.string(), z.number()]).nullish(),
+  Side = z.object({ moneyLine: Line }).nullish(),
+  Price = z.object({ close: z.object({ odds: Line }).nullish() }).nullish()
+/** The schedule and the odds endpoint carry the same bet, with the money line in two different places. */
+const Bet = z.object({
+  provider: z.object({ name: z.string().nullish() }).nullish(),
+  spread: z.number().nullish(),
+  overUnder: z.number().nullish(),
+  homeTeamOdds: Side,
+  awayTeamOdds: Side,
+  moneyline: z.object({ home: Price, away: Price }).nullish(),
+})
 const Event = z.object({
   id: z.string(),
   date: z.string(),
@@ -22,6 +35,17 @@ const Event = z.object({
     .array(
       z.object({
         timeValid: z.boolean().nullish(),
+        // Nice to have. A surprise in here must never stop the scores.
+        venue: z
+          .object({
+            fullName: z.string().nullish(),
+            address: z
+              .object({ city: z.string().nullish(), state: z.string().nullish(), country: z.string().nullish() })
+              .nullish(),
+          })
+          .nullish()
+          .catch(null),
+        odds: z.array(z.unknown()).nullish().catch(null),
         competitors: z.array(
           z.object({
             homeAway: z.enum(['home', 'away']),
@@ -46,6 +70,43 @@ export interface Game {
   state: 'pre' | 'in' | 'post'
   detail: string | null
   winner: string | null
+  venue: string | null
+  venue_city: string | null
+  odds: Odds | null
+}
+
+const american = (v: string | number | null | undefined) => {
+  if (v === null || v === undefined || v === '') return null
+  const n = /^even$/i.test(String(v)) ? 100 : Number(v)
+  return Number.isFinite(n) && n ? n : null
+}
+/** ESPN's spread is the home team's: below zero, the home team is favored. */
+export function parseOdds(bets: unknown[] | null | undefined, home: string | null, away: string | null): Odds | null {
+  for (const raw of bets ?? []) {
+    const b = Bet.safeParse(raw).data
+    if (!b || !home || !away) continue
+    const o: Odds = {
+      favorite: b.spread ? (b.spread < 0 ? home : away) : null,
+      spread: typeof b.spread === 'number' ? Math.abs(b.spread) : null,
+      over_under: b.overUnder || null,
+      home_ml: american(b.moneyline?.home?.close?.odds ?? b.homeTeamOdds?.moneyLine),
+      away_ml: american(b.moneyline?.away?.close?.odds ?? b.awayTeamOdds?.moneyLine),
+      source: b.provider?.name ?? null,
+    }
+    if (o.spread !== null || o.over_under || o.home_ml) return o
+  }
+  return null
+}
+/** The closing line for one game. The schedule drops a game's odds once it kicks off; this keeps them. */
+export async function fetchOdds(g: Game): Promise<Odds | null> {
+  const r = z
+    .object({ items: z.array(z.unknown()) })
+    .safeParse(
+      await getJson(
+        `https://sports.core.api.espn.com/v2/sports/football/leagues/nfl/events/${g.id}/competitions/${g.id}/odds`,
+      ),
+    )
+  return parseOdds(r.data?.items, g.home, g.away)
 }
 
 export function parseScoreboard(json: unknown, round: number): Game[] {
@@ -72,6 +133,11 @@ export function parseScoreboard(json: unknown, round: number): Game[] {
       state,
       detail: e.status.type.shortDetail ?? null,
       winner: state === 'post' && winner ? code(winner) : null,
+      venue: c.venue?.fullName ?? null,
+      venue_city:
+        [c.venue?.address?.city, c.venue?.address?.state ?? c.venue?.address?.country].filter(Boolean).join(', ') ||
+        null,
+      odds: parseOdds(c.odds, code('home'), code('away')),
     }
   })
 }

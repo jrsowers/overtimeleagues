@@ -365,7 +365,7 @@ export function RosterBuilder({
                       <span>
                         {p.position} · {p.team}
                       </span>
-                      {t.has_bye && <Tag tone="brand">Round 1 Bye</Tag>}
+                      {t.has_bye && <Tag tone="warn">Round 1 Bye</Tag>}
                       <InjuryTag status={p.injury_status} />
                       {!on && n >= MAX_PER_TEAM && <span className="text-loss">{t.nickname} full</span>}
                     </div>

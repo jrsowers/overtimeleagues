@@ -13,9 +13,11 @@ const SETTLE_MS = 8 * 60 * 60_000
 
 /** Writes any recap that is due. A written recap and the commissioner's note are never touched. */
 export async function publishRecaps(db: Db, leagueId?: string, now = new Date()) {
-  let q = db.from('leagues').select('*')
-  q = leagueId ? q.eq('id', leagueId) : q.is('finalized_at', null)
-  const leagues = ok(await q, 'leagues') ?? []
+  const q = db.from('leagues').select('*'),
+    current = async () =>
+      (ok(await db.from('seasons').select('year').eq('is_replay', false), 'seasons') ?? []).map((s) => s.year)
+  // A league closed early still gets its last recap. Replayed seasons only get one when asked.
+  const leagues = ok(await (leagueId ? q.eq('id', leagueId) : q.in('year', await current())), 'leagues') ?? []
   let written = 0
   for (const league of leagues) {
     const s = await loadSeason(db, league.year)

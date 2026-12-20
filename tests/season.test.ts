@@ -3,7 +3,7 @@ import unset from './fixtures/espn-wildcard-unset.json'
 import set from './fixtures/espn-wildcard-2025.json'
 import s25 from './fixtures/espn-standings-2025.json'
 import s26 from './fixtures/espn-standings-2026.json'
-import { confirmedField, parseScoreboard, parseSeeds } from '@/lib/providers/espn'
+import { confirmedField, parseOdds, parseScoreboard, parseSeeds } from '@/lib/providers/espn'
 import { currentRound, roundComplete, teamStatus, type GameRow } from '@/lib/season/status'
 import { decideSync } from '@/lib/sync/cadence'
 
@@ -89,5 +89,35 @@ describe('cadence', () => {
         lastRoutine: ago(60),
       }).action,
     ).toBe('IDLE')
+  })
+})
+
+describe('odds', () => {
+  const bet = (spread: number, ml: object) => ({ provider: { name: 'DraftKings' }, spread, overUnder: 44.5, ...ml })
+  it('reads the favorite from the home team’s spread, in either of ESPN’s two shapes', () => {
+    const price = (odds: string) => ({ close: { odds } })
+    expect(parseOdds([bet(-13.5, { moneyline: { home: price('-990'), away: price('+660') } })], 'GB', 'MIA')).toEqual({
+      favorite: 'GB',
+      spread: 13.5,
+      over_under: 44.5,
+      home_ml: -990,
+      away_ml: 660,
+      source: 'DraftKings',
+    })
+    expect(
+      parseOdds([bet(10, { homeTeamOdds: { moneyLine: 410 }, awayTeamOdds: { moneyLine: -550 } })], 'CAR', 'LAR'),
+    ).toMatchObject({ favorite: 'LAR', spread: 10, home_ml: 410, away_ml: -550 })
+  })
+  it('handles an even game, missing prices and junk without failing', () => {
+    expect(parseOdds([bet(0, { moneyline: { home: { close: { odds: 'EVEN' } }, away: {} } })], 'A', 'B')).toMatchObject(
+      {
+        favorite: null,
+        spread: 0,
+        home_ml: 100,
+        away_ml: null,
+      },
+    )
+    expect(parseOdds([{ spread: 'lots' }, null], 'A', 'B')).toBeNull()
+    expect(parseOdds(null, 'A', 'B')).toBeNull()
   })
 })
