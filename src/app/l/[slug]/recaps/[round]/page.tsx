@@ -1,3 +1,4 @@
+import { HOST } from '@/content/host'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -86,7 +87,7 @@ function Block({ b }: { b: RecapBlock }) {
     case 'call':
       return (
         <div className="rounded-lg bg-[#0c1a35] p-5 text-white sm:p-6">
-          <h2 className="display text-[26px] text-[#ff9a52]">Rex’s Lock of the Century</h2>
+          <h2 className="display text-[26px] text-[#ff9a52]">{HOST.first}’s Lock of the Century</h2>
           <p className="mt-2 text-[17px] leading-relaxed">{b.text}</p>
         </div>
       )

@@ -378,6 +378,10 @@ body {
   left: -120px;
   right: -120px;
 }
+/* Behind text that has to be read, not just glanced at. */
+.gridiron[data-faint] {
+  opacity: 0.5;
+}
 .gridiron-track {
   position: absolute;
   inset: 0 auto 0 calc(-8 * var(--yd));
@@ -582,7 +586,7 @@ body {
 }
 
 /* ---- STANDINGS SCRAMBLE ------------------------------------ */
-/* Rex on the left and the board on the right. On a phone he moves under the board. */
+/* The host on the left and the board on the right. On a phone he moves under the board. */
 .scramble {
   --lane: clamp(34px, calc((100dvh - 222px) / var(--lanes)), 62px);
   /* A beat to read the line before anybody moves. */
@@ -625,8 +629,9 @@ body {
   min-height: 88px;
   padding: 10px 16px;
   border-radius: 12px;
-  background: #f47321;
-  color: #14100c;
+  /* Deeper than the brand orange: white text on that one is too faint to read. */
+  background: #c94a08;
+  color: #fff;
   font-size: 18px;
   font-weight: 650;
   line-height: 1.25;
@@ -689,7 +694,7 @@ body {
   }
   .scramble-bubble {
     flex: none;
-    /* Room for four lines, so Rex stays put however much he has to say. */
+    /* Room for four lines, so the host stays put however much he has to say. */
     min-height: calc(4.4em + 40px);
     padding: 20px clamp(20px, 2.2vw, 32px);
     border-radius: 18px;

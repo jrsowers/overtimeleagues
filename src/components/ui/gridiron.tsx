@@ -7,9 +7,9 @@
  */
 const NUMBERS = [10, 20, 30, 40, 50, 40, 30, 20, 10, 0]
 
-export function Gridiron({ motion = 'still' }: { motion?: 'still' | 'run' | 'drift' }) {
+export function Gridiron({ motion = 'still', faint }: { motion?: 'still' | 'run' | 'drift'; faint?: boolean }) {
   return (
-    <div aria-hidden className="gridiron">
+    <div aria-hidden className="gridiron" data-faint={faint || undefined}>
       <div className="gridiron-track" data-motion={motion}>
         <div className="gridiron-lines" />
         {['top', 'bottom'].map((row) =>

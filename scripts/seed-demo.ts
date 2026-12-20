@@ -164,7 +164,7 @@ async function main() {
     ok(await db.from('entry_players').delete().eq('entry_id', e.id), 'clear')
     ok(await db.from('entry_players').insert(top.picks.map((p) => ({ ...p, entry_id: e.id, year: YEAR }))), 'picks')
   }
-  // The automatic version first, then Rex's own words over the top, as a real league would get them.
+  // The automatic version first, then Blitz's own words over the top, as a real league would get them.
   console.log('recaps', await publishRecaps(db, league.id))
   for (const [i, draft] of DEMO_RECAPS.entries()) await publishWritten(db, league, i + 1, draft)
 }

@@ -6,7 +6,7 @@ const SIZES = {
   card: { avatar: 88, name: 26 },
 } as const
 
-/** Rex, at three sizes. `card` closes a recap, carries the bio and stands in for a signature. */
+/** Blitz, at three sizes. `card` closes a recap, carries the bio and stands in for a signature. */
 export function Byline({ variant = 'inline' }: { variant?: keyof typeof SIZES }) {
   const s = SIZES[variant],
     card = variant === 'card'
@@ -21,7 +21,7 @@ export function Byline({ variant = 'inline' }: { variant?: keyof typeof SIZES })
       {/* eslint-disable-next-line @next/next/no-img-element -- a small local file at a fixed size */}
       <img
         src={HOST.avatar}
-        alt={card ? 'Rex Mahogany, grinning and pointing at you in an orange plaid suit' : ''}
+        alt={card ? `${HOST.name}, grinning and pointing at you in an orange plaid suit` : ''}
         width={s.avatar}
         height={s.avatar}
         className="shrink-0 rounded-full border-2 border-accent object-cover"

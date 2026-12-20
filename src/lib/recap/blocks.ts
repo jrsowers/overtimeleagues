@@ -26,7 +26,7 @@ export const BlockSchema = z.discriminatedUnion('type', [
       }),
     ),
   }),
-  /** Rex's prediction: `pick` will be in first place after the next round. Settled in the next recap. */
+  /** Blitz's prediction: `pick` will be in first place after the next round. Settled in the next recap. */
   z.object({ type: z.literal('call'), pick: text, text }),
 ])
 export type RecapBlock = z.infer<typeof BlockSchema>

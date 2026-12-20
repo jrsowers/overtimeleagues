@@ -3,6 +3,8 @@ import season from './fixtures/season-2025.json'
 import { legalRoster } from './support/db'
 import { buildBoard } from '@/lib/scoring/board'
 import type { GameRow } from '@/lib/season/status'
+import { DEMO_RECAPS } from '@/content/demo-recaps'
+import { HOST } from '@/content/host'
 import { generateRecap } from '@/lib/recap/generate'
 import { RecapSchema } from '@/lib/recap/blocks'
 
@@ -40,6 +42,13 @@ describe('the automatic recap', () => {
       expect(text).not.toMatch(/undefined|NaN|null points|No Show/)
       expect(r).toEqual(write(round))
     }
+  })
+  it('is always hosted by Blitz Kensington', () => {
+    expect(HOST.name).toBe('Blitz Kensington')
+    expect(HOST.name.startsWith(HOST.first)).toBe(true)
+    const text = JSON.stringify([HOST, DEMO_RECAPS, [1, 2, 3, 4].map((r) => write(r))])
+    expect(text).toContain('Blitz')
+    expect(text).not.toMatch(/\brex\b|mahogany/i)
   })
   it('names a leader who is really leading', () => {
     expect(asOf(1)[0].team_name).toBe('Team Bo')

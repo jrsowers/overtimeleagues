@@ -1,5 +1,5 @@
 /**
- * Rex Mahogany's automatic recap. No AI: every sentence is a template around a
+ * Blitz Kensington's automatic recap. No AI: every sentence is a template around a
  * computed fact, with a few versions of each line so two leagues, or two weeks,
  * do not read the same. A hand-written recap replaces this one when there is
  * time for it (.claude/skills/overtime-recap).
@@ -19,7 +19,7 @@ export interface RecapContext {
   /** Games through this round. */ games: GameRow[]
   /** Team code to nickname, e.g. GB to Packers. */ nicknames: Map<string, string>
   /** Keeps one league's wording stable from run to run. */ seed: string
-  /** Who Rex said would lead by now, from the last recap. */ lastCall?: string | null
+  /** Who Blitz said would lead by now, from the last recap. */ lastCall?: string | null
 }
 
 const f = (n: number) => n.toFixed(1)
@@ -43,7 +43,7 @@ const picker =
     lines[(hash(`${seed}:${slot}`) + round) % lines.length]
 
 /** The team most likely to lead after the next round: points so far, plus an average week for everyone still alive. */
-export function rexPick(rows: BoardRow[], round: number): BoardRow {
+export function hostPick(rows: BoardRow[], round: number): BoardRow {
   const played = rows.flatMap((r) => r.roster.map((x) => x.rounds[round - 1])).filter((x) => x !== null),
     avg = played.length ? played.reduce((t, x) => t + x, 0) / played.length : 0
   const guess = (r: BoardRow) => r.total + r.remaining * avg
@@ -79,7 +79,7 @@ export function generateRecap(board: BoardRow[], round: number, ctx: RecapContex
         ])
     : say('open', [
         `I have been in this chair for a lot of playoff weekends, and I can say with total confidence that ${week} was one of them. ${hot.team_name} dropped ${f(hot.rounds[i])} on this league like a piano out of a fourth-floor window. ${cold.id === hot.id ? '' : `${cold.team_name} scored ${f(cold.rounds[i])}, and was standing under it.`}`,
-        `It is Rex, it is ${week}, and it could go ALL. THE. WAY. ${hot.team_name} rumbled, bumbled and stumbled to ${f(hot.rounds[i])} points, the best score in the building.${cold.id === hot.id ? '' : ` ${cold.team_name} skipped the rumbling and went straight to the other two, with ${f(cold.rounds[i])}.`}`,
+        `It is ${HOST.first}, it is ${week}, and it could go ALL. THE. WAY. ${hot.team_name} rumbled, bumbled and stumbled to ${f(hot.rounds[i])} points, the best score in the building.${cold.id === hot.id ? '' : ` ${cold.team_name} skipped the rumbling and went straight to the other two, with ${f(cold.rounds[i])}.`}`,
         `My suit is pressed, my teeth are in and ${week} is in the books. ${hot.team_name} led everybody with ${f(hot.rounds[i])} points.${cold.id === hot.id ? '' : ` ${cold.team_name} finished with ${f(cold.rounds[i])}, a number I would have asked the producers to double-check if it weren’t so in character.`}`,
       ])
   body.push(p(`${HOST.greeting} ${opener}`.trim()))
@@ -89,7 +89,7 @@ export function generateRecap(board: BoardRow[], round: number, ctx: RecapContex
       p(
         hit
           ? say('hit', [
-              `And let the record show that your old pal Rex told you ${leader.team_name} would be on top. I will be signing autographs by the craft services table.`,
+              `And let the record show that your old pal ${HOST.first} told you ${leader.team_name} would be on top. I will be signing autographs by the craft services table.`,
               `You may recall that I picked ${leader.team_name} right here last time. You may also recall laughing. I’ll wait.`,
             ])
           : say('miss', [
@@ -252,7 +252,7 @@ export function generateRecap(board: BoardRow[], round: number, ctx: RecapContex
           : `${who(most, 'has', 'have')} ${plural(max, 'player')} still alive, the most in the league. ${who(least, 'is', 'are')} down to ${min}, and at some point that stops being a roster and starts being a group text.`,
       ),
     )
-    const pick = rexPick(rows, round),
+    const pick = hostPick(rows, round),
       next = roundName(round + 1)
     body.push({
       type: 'call',
@@ -281,8 +281,8 @@ export function generateRecap(board: BoardRow[], round: number, ctx: RecapContex
       ? say('t1', [`${leader.team_name} runs the table`, `${leader.team_name} and everybody else`])
       : say('t2', [`${hot.team_name} kicks the door in`, `${hot.team_name} makes some noise`])
   const summary = final
-    ? `${tied ? list(leaders.map((l) => l.team_name)) : leader.team_name} ${tied ? 'share' : 'takes'} the title with ${f(leader.total)} points. Rex has thoughts about everyone else.`
-    : `${hot.team_name} scored ${f(hot.rounds[i])}, ${cold.team_name} scored ${f(cold.rounds[i])}, and Rex saw all of it.`
+    ? `${tied ? list(leaders.map((l) => l.team_name)) : leader.team_name} ${tied ? 'share' : 'takes'} the title with ${f(leader.total)} points. ${HOST.first} has thoughts about everyone else.`
+    : `${hot.team_name} scored ${f(hot.rounds[i])}, ${cold.team_name} scored ${f(cold.rounds[i])}, and ${HOST.first} saw all of it.`
   return { title: title.slice(0, 90), summary: summary.slice(0, 300), body }
 }
 

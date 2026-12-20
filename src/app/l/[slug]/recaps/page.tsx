@@ -17,7 +17,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/recaps'>) {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={HOST.desk}
-          alt="Rex Mahogany at his mahogany desk, grinning and pointing at you"
+          alt={`${HOST.name} at his mahogany desk, grinning and pointing at you`}
           width={1800}
           height={755}
           className="h-52 w-full object-cover object-[92%_40%] sm:absolute sm:inset-0 sm:h-full sm:object-[100%_45%]"
@@ -32,7 +32,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/recaps'>) {
       </header>
       {!lead ? (
         <div className="rounded-lg border border-border bg-surface p-6">
-          <h2 className="display text-2xl">Rex is still in hair and makeup</h2>
+          <h2 className="display text-2xl">{HOST.first} is still in hair and makeup</h2>
           <p className="mt-2 text-[15px] text-muted">
             His first recap arrives the morning after Wild Card weekend ends.
           </p>

@@ -1,9 +1,9 @@
 ---
 name: overtime-recap
-description: Write and publish a hand-written weekly recap for an Overtime Leagues playoff league in the voice of Rex Mahogany, replacing the automatic one. Use after a playoff round ends, or when asked for "the recap", "Rex's recap" or "write up the Divisional round".
+description: Write and publish a hand-written weekly recap for an Overtime Leagues playoff league in the voice of Blitz Kensington, replacing the automatic one. Use after a playoff round ends, or when asked for "the recap", "Blitz's recap" or "write up the Divisional round".
 ---
 
-# Rex Mahogany's recap
+# Blitz Kensington's recap
 
 Every league already gets an automatic recap the morning after a round ends
 (`src/lib/recap/generate.ts`). This skill replaces it with a longer, funnier one
@@ -39,7 +39,7 @@ written for that league. Once saved, the automatic writer never overwrites it.
 }
 ```
 
-`scores` and `standings` are filled in from the database. `call` is Rex's
+`scores` and `standings` are filled in from the database. `call` is Blitz's
 prediction, and the next recap opens by settling it. Leave it out of the Super
 Bowl recap. The byline card closes the page, so never type a signature.
 

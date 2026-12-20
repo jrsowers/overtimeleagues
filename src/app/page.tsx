@@ -73,27 +73,31 @@ export default async function Home() {
   )
 }
 
+const STEPS = [
+  ['Draft Your Team', 'At least one player from all 14 playoff teams, but no more than two from any of them.'],
+  ['Watch The Action', 'No lineups, no waivers, no trades. Collect as many points as you can through the Super Bowl.'],
+  [
+    'Cash In Or Crash Out',
+    'The team with the most points after the Super Bowl wins the league. Everyone else goes home disappointed, with a long offseason to blame their kicker.',
+  ],
+]
+
 function Landing() {
-  const steps = [
-    ['Pick 16 players', 'At least one from all 14 playoff teams, and no more than two from any of them.'],
-    ['Lock it before kickoff', 'Change your mind as often as you like until an hour before the first game.'],
-    ['Watch it play out', 'No lineups, no waivers, no trades. Just points until the Super Bowl ends.'],
-  ]
   return (
-    <div className="flex min-h-dvh flex-col">
-      <section className="relative overflow-hidden bg-[#0c1a35] text-[#f5f8fd]">
-        <Gridiron />
-        <div className="relative mx-auto max-w-5xl px-4 pb-16 pt-6 sm:px-6 sm:pb-24">
-          <div className="flex items-center justify-between gap-4">
-            <Logo height={44} />
-            <Link
-              href="/login"
-              className="tap-target inline-flex items-center px-2 text-[14.5px] font-medium hover:underline"
-            >
-              Sign in
-            </Link>
-          </div>
-          <h1 className="display mt-16 max-w-3xl text-[clamp(50px,11vw,108px)] italic !leading-[.88] sm:mt-24">
+    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-[#0c1a35] text-[#f5f8fd]">
+      <Gridiron faint />
+      <header className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 pt-6 sm:px-8">
+        <Logo height={44} />
+        <Link
+          href="/login"
+          className="tap-target inline-flex items-center px-2 text-[14.5px] font-medium hover:underline"
+        >
+          Sign in
+        </Link>
+      </header>
+      <div className="relative mx-auto grid w-full max-w-7xl flex-1 items-center gap-12 px-4 py-12 sm:px-8 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
+        <div>
+          <h1 className="display text-[clamp(42px,13vw,104px)] italic !leading-[.88] lg:text-[clamp(68px,6.9vw,100px)]">
             The season ends. The fun doesn’t.
           </h1>
           <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-[#c9d6ee]">
@@ -106,30 +110,23 @@ function Landing() {
             </Link>
             <Link
               href="/l/demo/roster"
-              className="btn border border-white/30 !bg-transparent !text-white hover:!bg-white/10"
+              className="btn border border-white/30 !bg-[#0c1a35] !text-white hover:!bg-[#1c2f57]"
             >
               Try the roster builder
             </Link>
           </div>
         </div>
-      </section>
-      <main className="mx-auto w-full max-w-5xl px-4 py-12 sm:px-6">
-        <ol className="grid gap-8 sm:grid-cols-3">
-          {steps.map(([t, d], i) => (
-            <li key={t}>
-              <div className="display text-4xl italic text-accent-text">{i + 1}</div>
-              <h2 className="mt-2 text-[17px] font-semibold">{t}</h2>
-              <p className="mt-1 text-[15px] leading-relaxed text-muted">{d}</p>
+        {/* White in dark mode too: it sits on the navy field, not on the page. */}
+        <ol className="divide-y divide-[#dde3ec] rounded-xl bg-white px-6 text-[#14100c] sm:px-8">
+          {STEPS.map(([title, text], i) => (
+            <li key={title} className="py-6 sm:py-7">
+              <div className="text-[14px] font-semibold text-[#b8430a]">Step {i + 1}</div>
+              <h2 className="display mt-1 text-[28px] leading-none sm:text-[32px]">{title}</h2>
+              <p className="mt-2.5 text-[15.5px] leading-relaxed text-[#4a566b]">{text}</p>
             </li>
           ))}
         </ol>
-        <p className="mt-12 border-t border-border pt-6 text-[14.5px] text-muted">
-          Leagues are invite-only. If you have a link from your commissioner, open it to join.{' '}
-          <Link href="/rules" className="tap-target inline-flex items-center text-brand underline">
-            Read the rules and scoring
-          </Link>
-        </p>
-      </main>
-    </div>
+      </div>
+    </main>
   )
 }

@@ -1,5 +1,5 @@
 /**
- * Rex's recaps for the demo league. The teams and managers are invented; every
+ * Blitz's recaps for the demo league. The teams and managers are invented; every
  * player score and result is real, from the 2025 postseason as stored in the
  * database (npm run recap:gather -- demo <round>).
  */
@@ -13,7 +13,7 @@ export const DEMO_RECAPS: Draft[] = [
     body: [
       {
         type: 'paragraph',
-        text: 'What’s up, Sportsfans?! Rex Mahogany here, fresh suit, fresh blowout, ready to walk you through Wild Card weekend. Twelve of you got to choose any sixteen players in the entire playoff field. No draft, no waivers, nobody sniping your guy one pick ahead of you. It was an open bar, and some of you ordered milk.',
+        text: 'What’s up, Sportsfans?! Blitz Kensington here, fresh suit, fresh blowout, ready to walk you through Wild Card weekend. Twelve of you got to choose any sixteen players in the entire playoff field. No draft, no waivers, nobody sniping your guy one pick ahead of you. It was an open bar, and some of you ordered milk.',
       },
       { type: 'heading', text: 'Around the league' },
       { type: 'scores' },
@@ -70,7 +70,7 @@ export const DEMO_RECAPS: Draft[] = [
     body: [
       {
         type: 'paragraph',
-        text: 'What’s up, Sportsfans?! Your old pal Rex is back at the big desk, and before we go any further, I need to address something. Last week I told you Victory Formation would still be in first place. Victory Formation is in fourth. I’ve spoken to my producers, and we agree that the fault lies with Sam.',
+        text: 'What’s up, Sportsfans?! Your old pal Blitz is back at the big desk, and before we go any further, I need to address something. Last week I told you Victory Formation would still be in first place. Victory Formation is in fourth. I’ve spoken to my producers, and we agree that the fault lies with Sam.',
       },
       {
         type: 'paragraph',
@@ -126,7 +126,7 @@ export const DEMO_RECAPS: Draft[] = [
       {
         type: 'call',
         pick: 'Sudden Death',
-        text: 'Sudden Death holds the lead through the Conference round. I know what I said last week. That was the old Rex. The old Rex didn’t have this tie on.',
+        text: 'Sudden Death holds the lead through the Conference round. I know what I said last week. That was the old Blitz. The old Blitz didn’t have this tie on.',
       },
     ],
   },
@@ -181,7 +181,7 @@ export const DEMO_RECAPS: Draft[] = [
       { type: 'heading', text: 'What the Super Bowl comes down to' },
       {
         type: 'paragraph',
-        text: 'Put the kids to bed, because Rex is about to do math. Quinn leads by 7.8. Both teams have Smith-Njigba, so he cancels out. That leaves Quinn with Drake Maye and the Patriots defense, and it leaves Riley with Hunter Henry, who has scored 3.2 points in the last two rounds combined.',
+        text: 'Put the kids to bed, because Blitz is about to do math. Quinn leads by 7.8. Both teams have Smith-Njigba, so he cancels out. That leaves Quinn with Drake Maye and the Patriots defense, and it leaves Riley with Hunter Henry, who has scored 3.2 points in the last two rounds combined.',
       },
       {
         type: 'paragraph',
@@ -196,11 +196,11 @@ export const DEMO_RECAPS: Draft[] = [
   },
   {
     title: 'Hail Mary Poppins, practically perfect',
-    summary: 'Quinn wins it all, Morgan’s beloved defense steals third, and Rex Mahogany finally gets one right.',
+    summary: 'Quinn wins it all, Morgan’s beloved defense steals third, and Blitz Kensington finally gets one right.',
     body: [
       {
         type: 'paragraph',
-        text: 'What’s up, Sportsfans?! Dim the lights. Cue the strings. Hail Mary Poppins is your champion with 413.5 points, and I would like it entered into the permanent record that Rex Mahogany called it. One for three! In this business, that’s a Hall of Fame plaque and a cologne deal.',
+        text: 'What’s up, Sportsfans?! Dim the lights. Cue the strings. Hail Mary Poppins is your champion with 413.5 points, and I would like it entered into the permanent record that Blitz Kensington called it. One for three! In this business, that’s a Hall of Fame plaque and a cologne deal.',
       },
       { type: 'heading', text: 'The big one' },
       { type: 'scores' },
