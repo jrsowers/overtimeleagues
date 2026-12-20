@@ -58,10 +58,14 @@ describe('the automatic recap', () => {
           words = r.body.flatMap((b) =>
             b.type === 'list' ? b.items : 'text' in b ? [b.text] : 'note' in b && b.note ? [b.note] : [],
           )
-        expect(r.title.length).toBeLessThanOrEqual(70)
+        expect(r.title.length).toBeLessThanOrEqual(80)
         for (const w of words) expect(plain(w)).not.toContain('*')
       }
-    for (const d of DEMO_RECAPS) expect(d.title.length).toBeLessThanOrEqual(60)
+    for (const d of DEMO_RECAPS) expect(d.title.length).toBeLessThanOrEqual(70)
+  })
+  it('writes a headline like a news story, naming a player, a winner and a loser', () => {
+    const [first, second] = asOf(4).map((r) => r.manager_name.split(' ')[0])
+    expect(write(4).title).toMatch(new RegExp(`^.+ carries ${first} to the title and crushes ${second}’s dreams$`))
   })
   it('names a leader who is really leading', () => {
     expect(asOf(1)[0].team_name).toBe('Team Bo')

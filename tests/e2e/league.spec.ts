@@ -366,6 +366,8 @@ test('the leaderboard names everyone, shows the games and sorts both ways', asyn
     await expect(games.getByText('Mercedes-Benz Stadium').first()).toBeVisible()
     await expect(games.getByText(/by 13\.5/).first()).toBeVisible()
     await expect(games.getByText('44.5').first()).toBeVisible()
+    await expect(games.getByText('FINAL').first()).toBeVisible()
+    await expect(player.getByText('DraftKings')).toHaveCount(0)
   }
 })
 test('the owner can adjust a score, in the open', async () => {

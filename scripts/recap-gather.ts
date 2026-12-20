@@ -8,6 +8,7 @@ import type { Database } from '@/types/supabase'
 import { loadAsOf } from '@/lib/recap/as-of'
 import { popularity } from '@/lib/scoring/board'
 import { ok } from '@/lib/sync/run'
+import { payouts } from '@/lib/scoring/standings'
 import { roundName } from '@/lib/season/config'
 import { roundComplete } from '@/lib/season/status'
 import { readBody } from '@/lib/recap/blocks'
@@ -38,6 +39,11 @@ async function main() {
           .map((p) => `${p.name} ${p.team} ${p.rounds[round - 1] ?? (p.status === 'bye' ? 'bye' : '-')}`)
           .join('; '),
     )
+  }
+  if (round === 4 && league.entry_fee_cents) {
+    console.log('\n## Prizes')
+    const paid = payouts(board, board.length * league.entry_fee_cents, league.prize_split)
+    for (const r of board) if (paid.has(r.id)) console.log(`${r.team_name}: $${paid.get(r.id)! / 100}`)
   }
   console.log('\n## Players this round, and who had them')
   const all = board.flatMap((r) => r.roster)

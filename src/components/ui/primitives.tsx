@@ -120,11 +120,11 @@ const TROPHY_METAL: Record<number, { from: string; to: string; label: string }> 
   3: { from: '#f0c9a4', to: '#8a5524', label: 'Third place' },
 }
 
-export function Trophy({ place, size = 14 }: { place: number; size?: number }) {
+export function Trophy({ place, className = 'w-4' }: { place: number; className?: string }) {
   const metal = TROPHY_METAL[place] ?? TROPHY_METAL[3]
   const id = `trophy-${place}`
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={metal.label}>
+    <svg viewBox="2.5 2.5 19 18" className={`shrink-0 ${className}`} role="img" aria-label={metal.label}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
           <stop offset="0%" stopColor={metal.from} />

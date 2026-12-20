@@ -11,7 +11,7 @@ const p = (text: string) => ({ type: 'paragraph' as const, text }),
 
 export const DEMO_RECAPS: Draft[] = [
   {
-    title: 'Your first-place team has no quarterbacks left',
+    title: 'Jordan Love carries Sam to first, then leaves Sam stranded',
     summary:
       'Sam is winning a league with nobody to throw the ball, Casey got 14 points out of two quarterbacks, and Parker has built a monument to missing.',
     body: [
@@ -78,7 +78,7 @@ export const DEMO_RECAPS: Draft[] = [
     ],
   },
   {
-    title: 'Two of you own a defense that scored negative points',
+    title: 'Kyren Williams puts Riley on top as the 49ers rob Taylor blind',
     summary:
       'Riley kicks the door in, Sam finds out what quarterbacks are for, and the Wild Card Bandits get robbed in broad daylight.',
     body: [
@@ -148,7 +148,7 @@ export const DEMO_RECAPS: Draft[] = [
     ],
   },
   {
-    title: 'Hail Mary Poppins lands on the roof and ruins Riley’s life',
+    title: 'Puka Nacua lifts Quinn into first and ruins Riley’s life',
     summary:
       'One team scored 100. One team scored 28. And one poor soul has to spend the Super Bowl praying to Hunter Henry.',
     body: [
@@ -216,45 +216,54 @@ export const DEMO_RECAPS: Draft[] = [
     ],
   },
   {
-    title: 'Quinn wins it all, and you have to be nice about it',
+    title: 'Drake Maye carries Quinn to the title and crushes Riley’s dreams',
     summary:
-      'A champion gets crowned, a defense beats a superstar, and one team falls down three flights of stairs in a single evening.',
+      'Hail Mary Poppins is your champion, Goal Line Stand steals third on the final night, and Riley loses by exactly one Hunter Henry.',
     body: [
       p(
-        'What’s up, Sportsfans?! Dim the lights. Cue the strings. **Hail Mary Poppins** is your champion with 413.5 points, and I would like it entered into the permanent record that *Blitz Kensington called it.* One for three! In this business, that’s a plaque and a cologne deal.',
+        'What’s up, Sportsfans?! Dim the lights. Cue the strings. Four rounds, thirteen games, and one of you is finally allowed to be insufferable about it. **Hail Mary Poppins is your champion**, with 413.5 points, and I would like it entered into the permanent record that *Blitz Kensington called it.* One for three! In this business, that’s a plaque and a cologne deal.',
       ),
-      h('The big one'),
-      { type: 'scores' },
-      p(
-        'Jaxon Smith-Njigba, the pride of **nine different rosters** in this league, strode out onto the biggest stage in sports and gave you 4.7 points. Nine of you groaned at the exact same moment. Somewhere, a seismologist spilled a coffee.',
-      ),
-      h('The final standings'),
+      h('Your winners'),
       { type: 'standings' },
       p(
-        'Quinn was fourth after one round, then second, then first, and then simply declined to leave. No panic. No trash talk. Not one usable quote. As a journalist, I found it a nightmare. As a title run, it was *practically perfect*, and I have been sitting on that line for a month.',
+        'That’s **$144 for Quinn**, **$72 for Riley** and **$24 for Morgan.** The other nine of you paid twenty dollars to be insulted by a man in a beautiful suit, and frankly that’s below market.',
+      ),
+      h('Drake Maye loses the Super Bowl, wins the league'),
+      { type: 'scores' },
+      p(
+        'Let’s talk about Drake Maye, who lost the biggest game of his life by sixteen points with the whole country watching. Horrible! He’ll be rinsing shampoo out of his hair in forty years and have to sit down. He also scored **17.5 points**, more than any other human being on a roster in this league, so Quinn had a *lovely* evening.',
       ),
       p(
-        'Riley finishes second, 21.7 points short. We said it would take the game of a lifetime from Hunter Henry. He had 4.6, which is the game of a *Tuesday*. And let’s be honest, Sudden Death is a terrific team name right up until somebody at dinner asks how it went.',
+        'Maye gave Quinn 64.9 points over four rounds and never had a bad week, like a man delivering the mail. He was available to every single one of you. Nine of you took a look at a Super Bowl quarterback and said no, thank you. Casey went with Aaron Rodgers *and* Jalen Hurts, who lasted one weekend between them.',
       ),
-      h('The soup wins again'),
+      h('Riley needed a second Hunter Henry'),
       p(
-        'This is my favorite thing that happened all month. **Goal Line Stand** never had Smith-Njigba. Morgan had the Seattle *defense*, the only team in the league that did. Over the last three rounds:',
+        'Riley lost this league by **21.7 points.** Remember that number, because I’m about to ruin it. Here is what Hunter Henry did for Sudden Death in these playoffs:',
       ),
-      list('**The superstar nine of you picked:** 40.4 points', '**The bowl of soup Morgan ordered:** 52.0 points'),
+      list('**Wild Card:** 13.9', '**Divisional:** 1.0', '**Conference:** 2.2', '**Super Bowl:** 4.6'),
       p(
-        'The soup had 23.0 in the Super Bowl alone, and Morgan jumped from sixth to **third** on the final night, stepping over Sam, Drew and Reese like they were luggage.',
+        'Add it up. Go on, I’ll wait. It’s *21.7.* Riley came up short by one entire postseason of Hunter Henry. Two of him, and Riley wins the league by **two hundredths of a point.** Nobody has ever needed a second Hunter Henry. The *Patriots* don’t need a second Hunter Henry. Lie there in the dark with that one, Riley. I’ll get the light.',
       ),
+      h('The soup steals third'),
+      p(
+        '**Goal Line Stand** scored 40.5 points, and nobody else got past 23.2. Regular viewers will remember Morgan as the one who walked into a steakhouse and ordered the Seattle *defense*. The soup had 23.0 in the Super Bowl.',
+      ),
+      p(
+        'But here’s the part I love. Morgan also had Drake Maye. Morgan had the quarterback **and the eleven men trying to flatten him.** Everything that happened to that poor kid, good or bad, was money. That’s not a fantasy team. That’s arson with a policy on the building.',
+      ),
+      p('Sixth to *third*, on the last night, stepping over Sam, Drew and Reese like they were luggage.'),
       h('Reese, I need you to be brave'),
       p(
-        '**The Long Snappers** were in third place going into the Super Bowl. They scored **5.7 points** and woke up in sixth. I’ve seen people go down an actual flight of stairs with more resistance. They at least grab for the railing.',
+        '**The Long Snappers** woke up on Super Bowl Sunday in third place, in the money, probably pricing something. They scored **5.7 points** and finished sixth. I’ve seen people fall down an actual flight of stairs with more resistance. They at least grab for the railing.',
       ),
       { type: 'quote', text: 'They at least grab for the railing.' },
       h('The end-of-season awards'),
       p('Nobody asked for these. I had them engraved anyway.'),
       list(
-        '**The Empty Pocket Award:** Sam. Led the league after one round, lost both quarterbacks that same weekend, and still finished fourth, which is honestly a little insulting to quarterbacks.',
-        '**The Golden Tray:** Jordan, who went to a buffet with Nacua and Smith-Njigba on it and came home hungry.',
-        '**The Standing Ovation in an Empty Theater:** Taylor and Casey, who got 13.4 points from AJ Barner in the Super Bowl, long after it could have helped either of them.',
+        '**The Empty Pocket:** Sam, who led after one round, lost both quarterbacks that same weekend, and *still* finished fourth. Quarterbacks everywhere are calling their agents.',
+        '**The Golden Tray:** Jordan, who walked past Nacua and Smith-Njigba at the buffet and is, I’m told, still hungry.',
+        '**The Standing Ovation in an Empty Theater:** Taylor and Casey, who got 13.4 points from AJ Barner long after the cleaning crew had started on the aisles.',
+        '**The Witness Protection Award:** Avery. Frozen Tundra finished seventh. I have hosted this program for a month, and this is the first time I’ve said that name out loud.',
         '**The Cease and Desist:** Jamie. Blitz Happens finished *eleventh*. My name has been through two networks, three divorces and a line of frozen entrées, and this is the worst thing that’s ever been done to it.',
       ),
       h('And finally, Parker'),
@@ -262,7 +271,7 @@ export const DEMO_RECAPS: Draft[] = [
         'Sweet Parker. **Wide Right** finishes dead last, 145 points behind the champion. Twelfth on the first weekend, twelfth on the last, with one gorgeous week in tenth that we’ll always have.',
       ),
       p(
-        'A lesser anchor would let it go. I am going to remind everybody that Parker sat down, with all the team names in the world available, and typed *Wide Right*. You can’t say there wasn’t a sign. **Parker made the sign.**',
+        'A lesser anchor would let it go. I am going to remind everybody that Parker sat down, with every team name in the world available, and typed *Wide Right*. You can’t say there wasn’t a sign. **Parker made the sign.**',
       ),
       p(
         'That’s our season, Sportsfans. Congratulations to Quinn, condolences to everybody else, and a reminder that next year you can once again pick absolutely anyone you want. You won’t have an excuse then, either. Good night, and good hair.',

@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import type { PGlite } from '@electric-sql/pglite'
 import { testDb } from './support/db'
 import { DEMO_RECAPS } from '@/content/demo-recaps'
-import { recapEmail, recapSubject } from '@/lib/email/recap-email'
+import { recapEmail } from '@/lib/email/recap-email'
 import { sendEmail } from '@/lib/email/resend'
 import { civilHour, emailDue } from '@/lib/email/send-recaps'
 import { BlockSchema, type RecapBlock } from '@/lib/recap/blocks'
@@ -50,11 +50,10 @@ describe('recap text', () => {
 })
 
 describe('the recap email', () => {
-  it('leads with the round, and links to the recap before the story starts', () => {
-    expect(recapSubject(2, 'T')).toBe('Divisional Round: T')
-    expect(recapSubject(4, 'T')).toBe('Super Bowl: T')
+  it('uses the headline as the subject, names the round, and links to the recap before the story starts', () => {
     const m = mail()
-    expect(m.subject).toBe(`Divisional Round: ${DEMO_RECAPS[1].title}`)
+    expect(m.subject).toBe(DEMO_RECAPS[1].title)
+    expect(m.text).toContain('Divisional recap by Blitz Kensington')
     expect(m.html.indexOf('/l/lg/recaps/2')).toBeLessThan(m.html.indexOf('What’s up'))
     // The preview line comes first, so inboxes show it beside the subject.
     expect(m.html.indexOf('Riley kicks the door in')).toBeLessThan(m.html.indexOf('<h1'))

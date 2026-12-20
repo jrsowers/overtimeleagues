@@ -23,8 +23,8 @@
 
 ## The leaderboard
 
-- This week's NFL games sit on top with the date, time, stadium and city, then live scores and finals. They move to the next round with the league.
-- Each game also shows the favorite, over/under and money line, from DraftKings by way of ESPN's schedule. They refresh with the schedule and freeze at kickoff.
+- This week's NFL games sit on top. Each tile has the date and time, with the stadium and city on one line below. Its top right corner is blank before kickoff, then shows the quarter and time left, then FINAL. On a phone the tiles swipe sideways. They move to the next round with the league.
+- Each game also shows the favorite, over/under and money line, from DraftKings by way of ESPN's schedule. The owner does not want the source named on screen. They refresh with the schedule and freeze at kickoff.
 - Each row reads rank, mascot, team and manager, then how far the team moved. Trophies for the top three appear only once the Super Bowl is final.
 - Every column sorts both ways. By total, the order is the real standings, tiebreakers included.
 - **Bold** marks a round's top three scores. Everyone level with third place is bold too, and a zero never is (`topThreeCut`).
@@ -34,7 +34,7 @@
 
 ## Recap emails
 
-- Every recap is emailed to each person with a team in the league, from Blitz at `recaps@overtimeleagues.com`. The subject is the round and the headline, and the preview is the summary.
+- Every recap is emailed to each person with a team in the league, from Blitz at `recaps@overtimeleagues.com`. The subject is the headline, written like a news story ("Josh Allen carries James to the top, and crushes John's dreams"), and the preview is the summary. The round is in the byline.
 - It is the full recap in words and lists, with a link to the recap page near the top. Standings show the top three and link to the leaderboard.
 - An automatic recap waits three hours, so a hand-written one can take its place. Sending runs from 8 AM to 9 PM Eastern.
 - Anyone can stop them from the link in the email, their mail app's unsubscribe button, or the switch on the Weekly Recaps page.

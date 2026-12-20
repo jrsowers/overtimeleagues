@@ -1,13 +1,12 @@
 import { fmtDateTime } from '@/lib/format'
-import type { GameRow, Odds } from '@/lib/season/status'
 import { roundName } from '@/lib/season/config'
+import { gameClock, type GameRow, type Odds } from '@/lib/season/status'
 import { TeamLogo } from '@/components/ui/player-headshot'
-import { LiveBadge } from '@/components/ui/primitives'
 
 const COLUMNS: Record<number, string> = {
-  1: 'sm:max-w-sm',
-  2: 'grid-cols-2 sm:max-w-3xl',
-  4: 'grid-cols-2 xl:grid-cols-4',
+  1: 'sm:max-w-lg',
+  2: 'sm:grid-cols-2',
+  4: 'sm:grid-cols-2',
 }
 /** ESPN lists a game before its time is set, with a midnight placeholder for a kickoff. */
 const kickoff = (g: GameRow) => (g.detail === 'TBD' ? 'Time to be set' : fmtDateTime(g.kickoff))
@@ -17,31 +16,46 @@ const signed = (n: number) => (n > 0 ? `+${n}` : `\u2011${-n}`)
 /** The NFL's games this week: when, where, who is ahead and who was supposed to be. */
 export function GamesStrip({ round, games }: { round: number; games: GameRow[] }) {
   if (!games.length) return null
-  const source = games.find((g) => g.odds?.source)?.odds?.source
   return (
     <section aria-label={`${roundName(round)} games`} className="mb-6">
-      <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
-        <h2 className="eyebrow">
-          {roundName(round)} {games.length === 1 ? 'game' : 'games'}
-        </h2>
-        {source && <span className="text-[12px] text-muted">Odds from {source}</span>}
-      </div>
-      <ul className={`grid gap-2 ${COLUMNS[games.length] ?? 'grid-cols-2 lg:grid-cols-3'}`}>
+      <h2 className="eyebrow mb-2">
+        {roundName(round)} {games.length === 1 ? 'game' : 'games'}
+      </h2>
+      {/* On a phone the tiles swipe sideways, so a stadium fits on one line and the standings stay close. */}
+      <ul
+        tabIndex={games.length > 1 ? 0 : undefined}
+        aria-label={games.length > 1 ? 'Games, scrolls sideways on a phone' : undefined}
+        className={`-mx-4 flex snap-x scroll-px-4 gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:overflow-visible sm:p-0 ${COLUMNS[games.length] ?? 'sm:grid-cols-2 lg:grid-cols-3'}`}
+      >
         {games.map((g) => (
           <li
             key={g.id}
-            className={`flex min-w-0 flex-col rounded-lg border bg-surface px-3 py-2.5 ${g.state === 'in' ? 'border-live/50' : 'border-border'}`}
+            className={`flex min-w-0 shrink-0 snap-start flex-col rounded-lg border bg-surface px-3 py-2.5 ${games.length > 1 ? 'w-[92%] sm:w-auto' : 'w-full'} ${g.state === 'in' ? 'border-live/50' : 'border-border'}`}
           >
-            <div className="mb-1.5 text-[12.5px] leading-snug text-muted">
-              {g.state === 'in' ? (
-                <span className="mb-1 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-                  <LiveBadge />
-                  <span>{g.detail}</span>
-                </span>
-              ) : (
-                g.state === 'post' && <span className="block font-semibold text-text">{g.detail ?? 'Final'}</span>
+            <div className="mb-2 border-b border-border pb-2 text-[12.5px] leading-snug text-muted">
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="font-semibold text-text">{kickoff(g)}</span>
+                {g.state !== 'pre' && (
+                  <span
+                    className={`shrink-0 whitespace-nowrap font-bold tnum ${g.state === 'in' ? 'text-live' : 'text-text'}`}
+                  >
+                    {gameClock(g)}
+                  </span>
+                )}
+              </div>
+              {g.venue && (
+                <p className="mt-0.5 flex whitespace-nowrap" title={[g.venue, g.venue_city].filter(Boolean).join(', ')}>
+                  <span className="truncate">{g.venue}</span>
+                  {g.venue_city && (
+                    <span className="shrink-0">
+                      <span className="mx-1.5 text-border-strong" aria-hidden>
+                        |
+                      </span>
+                      {g.venue_city}
+                    </span>
+                  )}
+                </p>
               )}
-              {kickoff(g)}
             </div>
             {(
               [
@@ -59,12 +73,6 @@ export function GamesStrip({ round, games }: { round: number; games: GameRow[] }
               </div>
             ))}
             {g.odds && <Line g={g} o={g.odds} />}
-            {g.venue && (
-              <p className="mt-auto pt-2 text-[12.5px] leading-snug text-muted">
-                {g.venue}
-                {g.venue_city && <span className="block">{g.venue_city}</span>}
-              </p>
-            )}
           </li>
         ))}
       </ul>

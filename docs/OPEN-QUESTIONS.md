@@ -4,7 +4,7 @@
 
 1. **Try the payment links on real phones.** One tap each for PayPal, Venmo and Cash App, with your own account names.
 
-2. **Who writes the weekly recaps.** The automatic ones are built from templates, so by the third week people will recognize some lines. Either ask Claude to write each one with the `overtime-recap` skill within three hours of the automatic one, or approve an AI writer, which costs a little per recap and sends team names, manager names and scores to an AI company.
+2. **Getting the recaps written on time.** Claude writes them, with no outside AI company (decided December 20, 2026). Claude has to be asked after each round, or put on a schedule, within three hours of the automatic recap. Miss that and the template version is what gets emailed.
 
 ## Decisions I made that you can change
 

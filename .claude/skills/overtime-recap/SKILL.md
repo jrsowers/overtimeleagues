@@ -24,11 +24,16 @@ written for that league. Once saved, the automatic writer never overwrites it.
    round twice, so fixing a typo later is safe, and so is a late rewrite, but
    people who already got the automatic one will not be emailed yours.
 
+   To show someone the email first, `npm run recap:sample -- <slug> <round>
+<email>` sends the saved recap to one address without counting as sent.
+   The Super Bowl recap announces the winners and the prize money, which
+   `recap:gather` prints.
+
 ## Draft format
 
 ```json
 {
-  "title": "A headline under 60 characters. It is the email subject too",
+  "title": "Josh Allen carries James to the top and crushes John’s dreams",
   "summary": "The subtitle, and the email preview. Under 160 characters",
   "body": [
     { "type": "paragraph", "text": "What’s up, Sportsfans?! …" },

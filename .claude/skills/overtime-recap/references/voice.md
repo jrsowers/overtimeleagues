@@ -43,10 +43,11 @@ No science, no lab, no Dr. Bunsen Burner. That is the other league.
 
 ## The headline
 
-The title is also the email's subject line, after "Divisional Round: ", and the
-summary is its preview. Write them like an article title and subtitle. The title
-makes somebody open it: one strange, true, specific fact, under 60 characters,
-with no round name in it. The summary raises the stakes and does not repeat it.
+The title is the whole subject line of the email, and the summary is its preview.
+Write the title like a news story about the league: a real player did something
+to two real managers. The owner's own example is "Josh Allen carries James to the
+top, and crushes John's dreams." Name the player, the winner and the loser, keep
+it true and under 70 characters, and leave the round out. The summary raises the stakes and does not repeat it.
 
 ## What to roast
 

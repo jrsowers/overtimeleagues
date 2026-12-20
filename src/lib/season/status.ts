@@ -58,3 +58,16 @@ export function currentRound(games: GameRow[]): Round {
 }
 export const seasonOver = (games: GameRow[]) => roundComplete(4, games)
 export const anyLive = (games: GameRow[]) => games.some((g) => g.state === 'in')
+
+/** What a tile says once a game has begun: "Q3 5:32", "Halftime", "FINAL". ESPN sends "5:32 - 3rd". */
+export function gameClock(g: Pick<GameRow, 'state' | 'detail'>): string {
+  if (g.state === 'pre') return ''
+  if (g.state === 'post') return 'FINAL'
+  const d = g.detail?.trim() ?? '',
+    quarter = (q: string) => (/ot$/i.test(q) ? q.toUpperCase() : `Q${q[0]}`),
+    clock = /^(\d{1,2}:\d{2}) - (\d(?:st|nd|rd|th)|\d?OT)$/i.exec(d),
+    end = /^End of (\d(?:st|nd|rd|th)|\d?OT)$/i.exec(d)
+  if (clock) return `${quarter(clock[2])} ${clock[1]}`
+  if (end) return `End of ${quarter(end[1])}`
+  return d || 'Live'
+}

@@ -20,10 +20,6 @@ const rich = (s: string) =>
     .map((x) => (x.bold ? `<strong>${esc(x.text)}</strong>` : x.italic ? `<em>${esc(x.text)}</em>` : esc(x.text)))
     .join('')
 
-/** "Divisional Round: …", so the week is clear before the joke starts. */
-export const recapSubject = (round: number, title: string) =>
-  `${round === 4 ? roundName(round) : `${roundName(round)} Round`}: ${title}`
-
 type Part =
   | { kind: 'h'; text: string }
   | { kind: 'p'; text: string }
@@ -90,6 +86,7 @@ export function recapEmail(i: RecapEmailInput) {
     stop = `${site}/email/${i.token}`,
     note = recap.commissioner_note?.trim(),
     body = parts(i),
+    when = `${roundName(recap.round)} recap`,
     why = `You’re getting this because you have a team in ${league.name} on Overtime Leagues.`,
     link = (href: string, text: string) => `<a href="${esc(href)}" style="color:#1c478f">${esc(text)}</a>`,
     P = (inner: string) => `<p style="margin:0 0 18px">${inner}</p>`
@@ -100,7 +97,7 @@ export function recapEmail(i: RecapEmailInput) {
 <div style="max-width:600px;margin:0 auto;padding:24px 20px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.6">
 <h1 style="font-size:28px;line-height:1.2;margin:0 0 12px">${esc(recap.title)}</h1>
 ${P(`<em>${esc(recap.summary)}</em>`)}
-${P(`By <strong>${esc(HOST.name)}</strong>, ${esc(HOST.title)}<br>${link(page, 'Read the full recap on your league page')}`)}
+${P(`${when} by <strong>${esc(HOST.name)}</strong>, ${esc(HOST.title)}<br>${link(page, 'Read the full recap on your league page')}`)}
 ${note ? P(`<strong>A note from your League Manager:</strong><br>${esc(note).replace(/\n/g, '<br>')}`) : ''}
 ${body
   .map((x) => {
@@ -117,7 +114,7 @@ ${P(link(board, 'Open the full leaderboard'))}
   const text = [
     recap.title.toUpperCase(),
     recap.summary,
-    `By ${HOST.name}, ${HOST.title}`,
+    `${when} by ${HOST.name}, ${HOST.title}`,
     `Read the full recap on your league page:\n${page}`,
     note && `A note from your League Manager:\n${note}`,
     ...body.map((x) =>
@@ -135,7 +132,8 @@ ${P(link(board, 'Open the full leaderboard'))}
     .filter(Boolean)
     .join('\n\n')
   return {
-    subject: recapSubject(recap.round, recap.title),
+    // The headline alone, so it reads like news. The round is in the byline.
+    subject: recap.title,
     html,
     text,
     headers: {

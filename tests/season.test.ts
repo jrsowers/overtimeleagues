@@ -4,7 +4,7 @@ import set from './fixtures/espn-wildcard-2025.json'
 import s25 from './fixtures/espn-standings-2025.json'
 import s26 from './fixtures/espn-standings-2026.json'
 import { confirmedField, parseOdds, parseScoreboard, parseSeeds } from '@/lib/providers/espn'
-import { currentRound, roundComplete, teamStatus, type GameRow } from '@/lib/season/status'
+import { currentRound, gameClock, roundComplete, teamStatus, type GameRow } from '@/lib/season/status'
 import { decideSync } from '@/lib/sync/cadence'
 
 describe('the playoff field', () => {
@@ -119,5 +119,22 @@ describe('odds', () => {
     )
     expect(parseOdds([{ spread: 'lots' }, null], 'A', 'B')).toBeNull()
     expect(parseOdds(null, 'A', 'B')).toBeNull()
+  })
+})
+
+describe('the corner of a game tile', () => {
+  const at = (state: GameRow['state'], detail: string | null) => gameClock({ state, detail })
+  it('is blank before kickoff and FINAL afterwards, overtime included', () => {
+    expect(at('pre', '1/10 - 4:30 PM EST')).toBe('')
+    expect(at('post', 'Final')).toBe('FINAL')
+    expect(at('post', 'Final/OT')).toBe('FINAL')
+  })
+  it('shows the quarter and the time left', () => {
+    expect(at('in', '5:32 - 3rd')).toBe('Q3 5:32')
+    expect(at('in', '10:00 - OT')).toBe('OT 10:00')
+    expect(at('in', '4:10 - 2OT')).toBe('2OT 4:10')
+    expect(at('in', 'End of 1st')).toBe('End of Q1')
+    expect(at('in', 'Halftime')).toBe('Halftime')
+    expect(at('in', null)).toBe('Live')
   })
 })

@@ -77,7 +77,7 @@ export function Leaderboard({
         <table role="table" className="block w-full text-[15px] @[720px]:table">
           <thead role="rowgroup" className="hidden border-b border-border @[720px]:table-header-group">
             <tr role="row">
-              <th role="columnheader" scope="col" className={over ? 'w-[92px]' : 'w-[56px]'}>
+              <th role="columnheader" scope="col" className={over ? 'w-[104px]' : 'w-[56px]'}>
                 <span className="sr-only">Place</span>
               </th>
               <th role="columnheader" scope="col" className="text-left text-[13px] font-semibold text-muted">
@@ -123,7 +123,7 @@ export function Leaderboard({
                       {r.tied ? 'T' : ''}
                       {r.rank}
                     </span>
-                    {over && r.rank <= 3 && r.total > 0 && <Trophy place={r.rank} size={24} />}
+                    {over && r.rank <= 3 && r.total > 0 && <Trophy place={r.rank} className="w-[30px] @[720px]:w-9" />}
                   </span>
                 </td>
                 <td role="cell" className="col-span-3 min-w-0 @[720px]:py-1.5">

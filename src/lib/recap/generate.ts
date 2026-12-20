@@ -380,21 +380,29 @@ export function generateRecap(board: BoardRow[], round: number, ctx: RecapContex
 
   // The title is also the email's subject line, and the summary its preview.
   const of = (r: BoardRow) => real.find((x) => x.id === r.id)!.team_name
+  /** Who did the most for a team, this week or all season. A person before a defense: they make better headlines. */
+  const star = (r: BoardRow, points: (x: BoardRow['roster'][number]) => number) => {
+    const by = [...r.roster].sort((a, b) => points(b) - points(a))
+    return (by.find(skill) ?? by[0]).name
+  }
   const title = final
     ? tied
       ? 'Two parades, one trophy, and a lot of arguing'
-      : `${who(leader)} wins it all, and you have to be nice about it`
+      : second
+        ? `${star(leader, (x) => x.total)} carries ${who(leader)} to the title and crushes ${who(second)}’s dreams`
+        : `${star(leader, (x) => x.total)} carries ${who(leader)} to the title, past absolutely nobody`
     : solo
       ? `${of(hot)} beats everybody, including ${of(hot)}`
       : !tied && noQb(leader)
-        ? 'Your first-place team has no quarterbacks left'
-        : minus
-          ? 'Somebody in this league scored negative points'
-          : say('title', [
-              `${of(cold)} scored ${f(cold.rounds[i])}. We need to talk`,
-              `${who(hot)} scored ${f(hot.rounds[i])} and will not shut up`,
-              `${who(cold)} could have picked anybody. Anybody!`,
-            ])
+        ? `${who(leader)} leads the league and has no quarterbacks left`
+        : say(
+            'title',
+            [
+              `carries ${who(hot)} to a big week and leaves ${who(cold)} in pieces`,
+              `goes off for ${who(hot)}, and ${who(cold)} may never recover`,
+              `makes ${who(hot)} look like a genius and ${who(cold)} look away`,
+            ].map((t) => `${star(hot, (x) => x.rounds[i] ?? 0)} ${t}`),
+          )
   const summary = final
     ? tied
       ? `${f(leader.total)} points apiece, a shared title, and ${HOST.first} has thoughts about everyone else.`
