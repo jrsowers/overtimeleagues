@@ -2,7 +2,7 @@ import { HOST } from '@/content/host'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
-import { ArrowDown, ArrowUp } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp } from 'lucide-react'
 import { Byline } from '@/components/ui/byline'
 import { Rich } from '@/components/ui/rich'
 import { TeamLogo } from '@/components/ui/player-headshot'
@@ -28,11 +28,9 @@ export default async function Page({ params }: PageProps<'/l/[slug]/recaps/[roun
   const { slug, r, next, prev } = await load(params)
   return (
     <article className="mx-auto max-w-2xl">
-      <Link
-        href={`/l/${slug}/recaps`}
-        className="tap-target mb-3 inline-flex items-center text-[14px] text-brand hover:underline"
-      >
-        All recaps
+      <Link href={`/l/${slug}/recaps`} className="btn mb-4">
+        <ArrowLeft size={18} strokeWidth={2.5} aria-hidden />
+        All Recaps
       </Link>
       <RecapCover round={r.round} size="hero" className="h-36 rounded-lg sm:h-52" />
       <h1 className="display mt-6 text-[40px] sm:text-[54px]">{r.title}</h1>
