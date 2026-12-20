@@ -60,7 +60,7 @@ export function RulesContent({ split }: { split?: number[] | null }) {
     ],
     [
       'Pay before kickoff',
-      'If your league has an entry fee, it has to be paid and recorded by your commissioner before the first Wild Card kickoff. If it isn’t, your roster is not eligible to play.',
+      'If your league has an entry fee, it has to be paid and recorded by your League Manager before the first Wild Card kickoff. If it isn’t, your roster is not eligible to play.',
     ],
     ['Highest total wins', 'Points add up across all four rounds. The highest total after the Super Bowl wins.'],
   ]
@@ -109,8 +109,8 @@ export function RulesContent({ split }: { split?: number[] | null }) {
         </div>
       </section>
       <p className="max-w-2xl text-[13.5px] leading-relaxed text-muted">
-        Scores update during games and can shift afterward when the NFL corrects a stat. The commissioner closes out the
-        league once the final numbers settle.
+        Scores update during games and can shift afterward when the NFL corrects a stat. The League Manager closes out
+        the league once the final numbers settle.
       </p>
     </div>
   )

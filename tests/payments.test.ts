@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fromEasternInput, toEasternInput } from '@/lib/format'
 import { isEligible, paymentsClosed } from '@/lib/payments/eligibility'
-import { methodOf, parseMethods, readMethods } from '@/lib/payments/methods'
+import { methodNames, methodOf, METHODS, paidWith, parseMethods, readMethods } from '@/lib/payments/methods'
 
 const kick = '2027-01-16T21:30:00Z',
   season = { first_kickoff: kick, teams_set_at: '2027-01-10T04:00:00Z' },
@@ -31,28 +31,33 @@ describe('payment methods', () => {
     expect(parse({ cashapp: '$samsmith' })).toEqual({ methods: [{ type: 'cashapp', value: 'samsmith' }] })
   })
   it('never lets a link point anywhere but the service it names', () => {
-    for (const leaguesafe of [
-      'https://evil.example/join/1',
-      'javascript:alert(1)',
-      '//evil.example',
-      '@evil.example/x',
-    ])
-      expect(parse({ leaguesafe })).toHaveProperty('error')
+    for (const cashapp of ['https://evil.example/join/1', 'javascript:alert(1)', '//evil.example', '@evil.example/x'])
+      expect(parse({ cashapp })).toHaveProperty('error')
     for (const m of readMethods([
-      { type: 'leaguesafe', value: 'join/123' },
+      { type: 'cashapp', value: 'samsmith' },
       { type: 'venmo', value: 'sam-smith' },
       { type: 'venmo', value: '../evil' },
       { type: 'stripe', value: 'abc123' },
     ]))
-      expect(new URL(methodOf(m.type)!.link!(m.value, 2000, 'A & B')).hostname).toMatch(
-        /^(www\.leaguesafe|venmo)\.com$/,
-      )
+      expect(new URL(methodOf(m.type)!.link!(m.value, 2000, 'A & B')).hostname).toMatch(/^(cash\.app|venmo\.com)$/)
     expect(
       readMethods([
         { type: 'venmo', value: '../evil' },
         { type: 'stripe', value: 'abc123' },
+        { type: 'leaguesafe', value: 'join/123' },
       ]),
     ).toEqual([])
+  })
+  it('offers cash sharing apps only, and lists them in plain words', () => {
+    expect(METHODS.map((m) => m.name)).toEqual(['PayPal', 'Venmo', 'Zelle', 'Cash App'])
+    const all = readMethods([
+      { type: 'paypal', value: 'sam' },
+      { type: 'venmo', value: 'sam-smith' },
+      { type: 'zelle', value: 'sam@example.com' },
+    ])
+    expect(methodNames(all)).toBe('PayPal, Venmo or Zelle')
+    expect(methodNames(all.slice(0, 1))).toBe('PayPal')
+    expect(paidWith(all)).toEqual(['PayPal', 'Venmo', 'Zelle', 'Cash', 'Check', 'Other'])
   })
   it('fills in the amount and a note', () => {
     const u = new URL(methodOf('venmo')!.link!('sam-smith', 2550, 'Wide Right & Co, The League'))

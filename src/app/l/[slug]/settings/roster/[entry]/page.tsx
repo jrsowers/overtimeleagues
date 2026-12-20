@@ -10,7 +10,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings/ros
   const [pool, picks] = await Promise.all([getPool(v.league.year), getMyPicks(e.id)])
   return (
     <>
-      <PageHeader eyebrow="Commissioner correction" title={e.team_name}>
+      <PageHeader eyebrow="League Manager correction" title={e.team_name}>
         Use this only to fix a genuine mistake. The change takes effect at once and is recorded in the league log.
       </PageHeader>
       <RosterBuilder

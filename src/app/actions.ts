@@ -138,7 +138,7 @@ export async function joinLeague(_: FormState, form: FormData): Promise<FormStat
   const invite = String(form.get('code') ?? ''),
     viewer = await requireViewer(`/join/${encodeURIComponent(invite)}`),
     league = await getInvite(invite)
-  if (!league) return { error: 'This invite link no longer works. Ask your commissioner for a new one.' }
+  if (!league) return { error: 'This invite link no longer works. Ask your League Manager for a new one.' }
   if (league.closed) return { error: CLOSED[league.closed] }
   const p = z.object({ name: Name, team: TeamName }).safeParse({ name: form.get('name'), team: form.get('team') })
   if (!p.success) return { error: first(p.error) }
@@ -156,7 +156,7 @@ export async function joinLeague(_: FormState, form: FormData): Promise<FormStat
   redirect(`/l/${league.slug}/${league.entry_fee_cents > 0 ? 'pay' : 'roster'}`)
 }
 
-/** A player saying "I've paid". It points the commissioner at the money and changes nothing else. */
+/** A player saying "I've paid". It points the League Manager at the money and changes nothing else. */
 export async function claimPayment(_: FormState, form: FormData): Promise<FormState> {
   const slug = String(form.get('slug') ?? '')
   await requireViewer(`/l/${slug}/pay`)
@@ -184,7 +184,7 @@ const SUBMIT_ERRORS: Record<string, string> = {
   NOT_ALLOWED: 'You cannot edit this roster.',
 }
 
-/** `entryId` is for the commissioner only. Everyone else always edits their own team. */
+/** `entryId` is for the League Manager only. Everyone else always edits their own team. */
 export async function saveRoster(
   slug: string,
   picks: unknown,
@@ -200,7 +200,7 @@ export async function saveRoster(
   if (override && !v.isCommissioner) return { ok: false, error: SUBMIT_ERRORS.NOT_ALLOWED }
   const target = override ? v.entries.find((e) => e.id === entryId)?.id : v.mine?.id
   if (!target) return { ok: false, error: SUBMIT_ERRORS.NOT_ALLOWED }
-  // Before lock the commissioner cannot see rosters, so cannot overwrite them either.
+  // Before lock the League Manager cannot see rosters, so cannot overwrite them either.
   if (override && !v.locked) return { ok: false, error: 'You can correct a roster after rosters lock.' }
   if (!override && !v.open) return { ok: false, error: v.locked ? SUBMIT_ERRORS.LOCKED : SUBMIT_ERRORS.NOT_OPEN }
   const db = serviceClient()

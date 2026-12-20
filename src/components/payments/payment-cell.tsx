@@ -66,7 +66,7 @@ export function PaymentCell(p: {
             {ids}
             <label className="block text-[14px] font-semibold">
               How it arrived
-              <select name="via" defaultValue={p.record?.claimed_via ?? 'Venmo'} className="field mt-1.5 font-normal">
+              <select name="via" defaultValue={p.record?.claimed_via ?? undefined} className="field mt-1.5 font-normal">
                 {RECORDED_AS.map((x) => (
                   <option key={x}>{x}</option>
                 ))}

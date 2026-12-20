@@ -31,7 +31,7 @@ const CAST = [
   ['The Long Snappers', 'Reese'],
   ['Wide Right', 'Parker'],
 ]
-const PAID_VIA = ['Venmo', 'LeagueSafe', 'Cash', 'PayPal']
+const PAID_VIA = ['Venmo', 'Zelle', 'Cash', 'PayPal']
 let seed = 2025
 const rnd = () => {
   seed = (seed * 1664525 + 1013904223) % 4294967296

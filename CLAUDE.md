@@ -7,7 +7,8 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 - **Never use the Supabase MCP tools (`mcp__supabase__*`).** They are signed in to a different account. Use the Supabase CLI, and check `supabase/.temp/project-ref` before any push.
 - **This repository is public.** No secrets, no real participants' names, emails or payment details, including in fixtures.
 - The browser never queries the database. Reads go through `src/lib/data`, writes through `src/app/actions.ts`, and both check who is asking.
-- **The site never holds money.** It shows the owner's payment links, and only the owner can record a payment. In a league with a fee, a team with no recorded payment at kickoff is left off the board (`src/lib/payments/eligibility.ts`). Read `docs/PAYMENTS.md` before adding a payment method; Stripe is out on purpose.
+- **The site never holds money.** It shows the owner's payment links, and only the owner can record a payment. In a league with a fee, a team with no recorded payment at kickoff is left off the board (`src/lib/payments/eligibility.ts`). Cash sharing apps only (PayPal, Venmo, Zelle, Cash App): LeagueSafe and Stripe are out by the owner's choice. See `docs/PAYMENTS.md`.
+- On screen, the person running a league is the **League Manager**, never the commissioner.
 - Rosters are private until lock, including from the commissioner. `getBoard` returns nothing before then; keep it that way.
 - Roster rules live in two places on purpose: `src/lib/roster/validate.ts` (instant feedback) and `submit_roster` in SQL (the authority). Change them together.
 - Scoring lives in `src/lib/scoring/rules.ts`, which also renders the rules page. Never restate a point value elsewhere.

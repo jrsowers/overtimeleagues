@@ -87,8 +87,8 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
       </div>
       {v.locked && v.mine.submitted_at ? null : v.locked ? (
         <Notice tone="warn">
-          Rosters locked before you submitted one, so this team isn’t scoring. If that’s a mistake, talk to your
-          commissioner.
+          Rosters locked before you submitted one, so this team isn’t scoring. If that’s a mistake, talk to your League
+          Manager.
         </Notice>
       ) : (
         <>

@@ -26,7 +26,7 @@ import { ROUNDS, roundName } from '@/lib/season/config'
 export const metadata: Metadata = { title: 'League Settings' }
 const ACTIONS: Record<string, string> = {
   'roster.submit': 'Roster submitted',
-  'roster.override': 'Roster corrected by commissioner',
+  'roster.override': 'Roster corrected by League Manager',
   'payment.marked': 'Payment recorded',
   'payment.late': 'Payment recorded after kickoff',
   'payment.unmarked': 'Payment removed',
@@ -65,12 +65,12 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
   return (
     <>
       <PageHeader eyebrow={v.league.name} title="League Settings">
-        {v.previewSettings ? undefined : 'Only you, the league owner, can see this page.'}
+        {v.previewSettings ? undefined : 'Only you, the League Manager, can see this page.'}
       </PageHeader>
       {v.previewSettings && (
         <div className="mb-8">
           <Notice>
-            <strong>This is a preview.</strong> It shows what a league owner sees. Nothing here can be changed in the
+            <strong>This is a preview.</strong> It shows what a League Manager sees. Nothing here can be changed in the
             demo league.
           </Notice>
         </div>
@@ -188,8 +188,8 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
             <fieldset className="space-y-4 border-t border-border pt-4">
               <legend className="sr-only">How players pay you</legend>
               <p className="text-[14.5px] leading-relaxed text-muted">
-                <strong className="text-text">How players pay you.</strong> Fill in any you use. Each one becomes a
-                button on your league’s payment page.
+                <strong className="text-text">How players pay you.</strong> Fill in any you use. New teams see them when
+                they join, and each one shows up on your league’s payment page.
               </p>
               <Link
                 href={`/l/${slug}/pay`}
@@ -197,9 +197,14 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
               >
                 See the payment page
               </Link>
+              {fee > 0 && !methods.size && !v.league.payment_note && !v.previewSettings && (
+                <Notice tone="error">
+                  <strong>Add at least one way to pay.</strong> Right now, new teams are told to ask you how.
+                </Notice>
+              )}
               <Notice tone="warn">
-                LeagueSafe is the safest choice. Venmo’s and PayPal’s rules don’t allow entry fees with prizes unless
-                they’ve approved it, so they could limit an account that collects them. Cash always works.
+                Venmo’s and PayPal’s rules don’t allow entry fees with prizes unless they’ve approved it, so they could
+                limit an account that collects them.
               </Notice>
               {METHODS.map((m) => (
                 <Field

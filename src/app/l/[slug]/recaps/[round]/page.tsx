@@ -40,7 +40,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/recaps/[roun
       </div>
       {r.commissioner_note && (
         <div className="mt-6 border-l-4 border-accent bg-surface px-5 py-4">
-          <div className="eyebrow mb-2">From the commissioner</div>
+          <div className="eyebrow mb-2">From the League Manager</div>
           <p className="whitespace-pre-wrap break-words text-[16px] leading-relaxed">{r.commissioner_note}</p>
         </div>
       )}

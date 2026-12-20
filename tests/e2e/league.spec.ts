@@ -91,34 +91,39 @@ test('an invite leads through sign-in and back, with the scoring shown', async (
   player = await person(browser, 'player@example.test', invite)
   await expect(player).toHaveURL(new RegExp(invite))
   await expect(player.getByText('Extra point missed')).toBeVisible()
-  await expect(player.getByText('No payment, no points.')).toBeVisible()
+  await expect(player.getByText('Pay $10 or your team doesn’t play.')).toBeVisible()
+  await expect(player.getByText('Ask them how they’d like to be paid')).toBeVisible()
   await player.getByLabel('Your name').fill('Pat')
   await player.getByLabel('Team name').fill('Pat Attack')
-  await player.getByLabel(/my roster only counts/).check()
+  await player.getByLabel(/my team isn’t eligible until I pay \$10/).check()
   await player.getByRole('button', { name: 'Join league' }).click()
   await player.waitForURL(/pay$/)
   freeloader = await person(browser, 'freeloader@example.test', invite)
   await freeloader.getByLabel('Your name').fill('Lee')
   await freeloader.getByLabel('Team name').fill('Free Lunch')
-  await freeloader.getByLabel(/my roster only counts/).check()
+  await freeloader.getByLabel(/my team isn’t eligible until I pay \$10/).check()
   await freeloader.getByRole('button', { name: 'Join league' }).click()
   await freeloader.waitForURL(/pay$/)
 })
 test('the owner lists ways to pay, a player follows one, and only the owner can record it', async () => {
   await owner.goto(`${league}/settings`)
   await owner.getByLabel('Venmo username').fill('https://venmo.com/test-owner')
-  await owner.getByLabel('LeagueSafe invite link').fill('https://evil.example/join/1')
+  await owner.getByLabel('Cash App $cashtag').fill('https://evil.example/join/1')
   await owner.getByRole('button', { name: 'Save fee and prizes' }).click()
-  await expect(owner.getByText('Paste the invite link LeagueSafe gave you')).toBeVisible()
-  await owner.getByLabel('LeagueSafe invite link').fill('https://www.leaguesafe.com/join/123')
+  await expect(owner.getByText('That doesn’t look like a $cashtag.')).toBeVisible()
+  await owner.getByLabel('Cash App $cashtag').fill('https://cash.app/$testowner')
   await owner.getByRole('button', { name: 'Save fee and prizes' }).click()
   await expect(owner.getByText('Entry fee and prizes saved.')).toBeVisible()
 
+  // Whoever opens the invite now is told what it costs and how to pay it.
+  await owner.goto(invite)
+  await expect(owner.getByText('payment methods: Venmo or Cash App.')).toBeVisible()
+  await owner.goto(`${league}/settings`)
   await player.goto(`${league}/pay`)
   await expect(player.getByText('No payment, no points.')).toBeVisible()
-  await expect(player.getByRole('link', { name: 'Pay $10 with LeagueSafe' })).toHaveAttribute(
+  await expect(player.getByRole('link', { name: 'Pay $10 with Cash App' })).toHaveAttribute(
     'href',
-    'https://www.leaguesafe.com/join/123',
+    'https://cash.app/$testowner/10.00',
   )
   await expect(player.getByRole('link', { name: 'Pay $10 with Venmo' })).toHaveAttribute(
     'href',
@@ -126,7 +131,7 @@ test('the owner lists ways to pay, a player follows one, and only the owner can 
   )
   await player.getByLabel('How did you pay?').selectOption('Venmo')
   await player.getByRole('button', { name: 'I’ve paid' }).click()
-  await expect(player.getByText('Waiting on your commissioner.')).toBeVisible()
+  await expect(player.getByText('Waiting on your League Manager.')).toBeVisible()
   expect(await sql('select paid from entries where paid')).toHaveLength(0)
 
   await owner.reload()

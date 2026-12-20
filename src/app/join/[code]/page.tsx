@@ -6,7 +6,7 @@ import { RulesContent } from '@/components/league/rules-content'
 import { ActionForm, Field } from '@/components/ui/form'
 import { Notice, PlainShell } from '@/components/ui/page'
 import { kickoffText } from '@/components/payments/payment-notice'
-import { methodOf, readMethods } from '@/lib/payments/methods'
+import { methodNames, readMethods } from '@/lib/payments/methods'
 import { getInvite, getMyLeagues, getViewer } from '@/lib/data/access'
 import { CLOSED } from '@/lib/league-closed'
 import { fmtDateTime, money } from '@/lib/format'
@@ -20,12 +20,13 @@ export default async function Page({ params }: { params: Promise<{ code: string 
     return (
       <PlainShell>
         <h1 className="display text-[44px]">This link has expired</h1>
-        <p className="mt-3 text-[15px] text-muted">Ask your commissioner for a new invite link.</p>
+        <p className="mt-3 text-[15px] text-muted">Ask your League Manager for a new invite link.</p>
       </PlainShell>
     )
   if (viewer && (await getMyLeagues(viewer)).some((l) => l.slug === league.slug && l.team))
     redirect(`/l/${league.slug}`)
-  const payNames = readMethods(league.payment_methods).map((m) => methodOf(m.type)!.name)
+  const methods = readMethods(league.payment_methods),
+    fee = money(league.entry_fee_cents)
   return (
     <PlainShell narrow={false}>
       <div className="grid gap-8 md:grid-cols-2">
@@ -46,19 +47,25 @@ export default async function Page({ params }: { params: Promise<{ code: string 
             ))}
           </dl>
           {league.entry_fee_cents > 0 && (
-            <div className="mt-5 rounded-lg border-2 border-loss bg-loss-soft px-4 py-3">
-              <p className="display text-[21px] leading-tight">No payment, no points.</p>
-              <p className="mt-1 text-[14.5px] leading-relaxed">
-                Your {money(league.entry_fee_cents)} has to be paid and recorded before{' '}
-                {kickoffText(league.season.first_kickoff, league.season.teams_set_at)}. If it isn’t, your roster is not
-                eligible to play.
-                {payNames.length > 0 && ` You can pay by ${payNames.join(', ')}.`}
+            <div className="mt-5 rounded-lg border-2 border-loss bg-loss-soft px-4 py-3.5">
+              <p className="display text-[24px] leading-tight">Pay {fee} or your team doesn’t play.</p>
+              <p className="mt-1.5 text-[15px] leading-relaxed">
+                <strong>Your team isn’t eligible until you pay the {fee} entry fee</strong>{' '}
+                {methods.length
+                  ? `using one of your League Manager’s payment methods: ${methodNames(methods)}.`
+                  : 'to your League Manager. Ask them how they’d like to be paid.'}{' '}
+                They have to record it before {kickoffText(league.season.first_kickoff, league.season.teams_set_at)}.
               </p>
+              {methods.length > 0 && (
+                <p className="mt-1.5 text-[14.5px] leading-relaxed">
+                  You’ll get the payment details right after you join.
+                </p>
+              )}
             </div>
           )}
           {league.entry_fee_cents > 0 && league.payment_note && (
             <p className="mt-4 whitespace-pre-wrap text-[14.5px]">
-              <strong>From your commissioner:</strong> {league.payment_note}
+              <strong>From your League Manager:</strong> {league.payment_note}
             </p>
           )}
         </div>
@@ -96,10 +103,7 @@ export default async function Page({ params }: { params: Promise<{ code: string 
                     required
                     className="mt-0.5 size-[22px] shrink-0 accent-[var(--brand)]"
                   />
-                  <span>
-                    I understand that my roster only counts if my {money(league.entry_fee_cents)} is paid and recorded
-                    before kickoff.
-                  </span>
+                  <span>I understand my team isn’t eligible until I pay {fee} and my League Manager records it.</span>
                 </label>
               )}
             </ActionForm>

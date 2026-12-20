@@ -2,11 +2,9 @@
 
 ## Needs you
 
-1. **Email sender.** Supabase's built-in sender only reaches members of the Supabase team, about 2 emails an hour, and won't allow a custom design. Friends cannot sign in until a real sender (such as Resend) and a domain are connected.
-   Then: add the SMTP details in Supabase, and run `scripts/configure-auth.sh https://your-domain` to apply the branded email with its 6-digit code.
-2. **Domain.** Which name, and where it is registered.
-3. **Payment methods.** LeagueSafe is the one built for league dues. Still to confirm on their site: that it will take a new league with a January deadline, and the current fees. Decide whether you also want to offer Venmo and PayPal, whose rules restrict entry fees with prizes. Details in `PAYMENTS.md`.
-4. **Try the payment links on real phones.** One tap each for Venmo, PayPal and Cash App, with your own account names.
+1. **DNS for overtimeleagues.com** (registered at Namecheap). The domain is attached to the Vercel project; `docs/DOMAIN.md` lists the records.
+2. **Resend sign-in.** Friends cannot sign in until Supabase sends through Resend. Supabase's built-in sender only reaches its own team members.
+3. **Try the payment links on real phones.** One tap each for PayPal, Venmo and Cash App, with your own account names.
 
 ## Decisions I made that you can change
 

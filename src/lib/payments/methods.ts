@@ -4,9 +4,9 @@
  * Only a name or number is stored, so a typed-in link can never send a player
  * somewhere unexpected.
  *
- * There is no Stripe on purpose. Its rules ban fantasy leagues with cash prizes.
- * Venmo and PayPal restrict them too without prior approval, so the owner is
- * told that where they add one. Sources: docs/PAYMENTS.md.
+ * Cash sharing apps only, by the owner's choice: no LeagueSafe and no Stripe.
+ * Venmo and PayPal restrict entry fees with prizes without prior approval, so
+ * the League Manager is told that where they add one. Sources: docs/PAYMENTS.md.
  */
 import { z } from 'zod'
 
@@ -33,20 +33,15 @@ const handle = (host: string) => (raw: string) =>
 
 export const METHODS: MethodType[] = [
   {
-    type: 'leaguesafe',
-    name: 'LeagueSafe',
-    label: 'LeagueSafe invite link',
-    placeholder: 'https://www.leaguesafe.com/…',
-    hint: 'Made for league dues. It holds the money and takes cards and e-checks.',
-    clean: (raw) =>
-      raw
-        .trim()
-        .replace(/^(https?:\/\/)?(www\.)?leaguesafe\.com\//i, '')
-        .replace(/#.*$/, ''),
-    valid: /^[A-Za-z0-9][A-Za-z0-9/_?=&-]{2,150}$/,
-    error: 'Paste the invite link LeagueSafe gave you. It starts with https://www.leaguesafe.com/.',
-    link: (v) => `https://www.leaguesafe.com/${v}`,
-    show: () => 'Card or e-check',
+    type: 'paypal',
+    name: 'PayPal',
+    label: 'PayPal.Me name',
+    placeholder: 'paypal.me/yourname',
+    clean: handle('paypal\\.(me|com/paypalme)'),
+    valid: /^[A-Za-z0-9]{1,20}$/,
+    error: 'That doesn’t look like a PayPal.Me name.',
+    link: (v, c) => `https://paypal.me/${v}/${dollars(c)}USD`,
+    show: (v) => `paypal.me/${v}`,
   },
   {
     type: 'venmo',
@@ -60,15 +55,16 @@ export const METHODS: MethodType[] = [
     show: (v) => `@${v}`,
   },
   {
-    type: 'paypal',
-    name: 'PayPal',
-    label: 'PayPal.Me name',
-    placeholder: 'paypal.me/yourname',
-    clean: handle('paypal\\.(me|com/paypalme)'),
-    valid: /^[A-Za-z0-9]{1,20}$/,
-    error: 'That doesn’t look like a PayPal.Me name.',
-    link: (v, c) => `https://paypal.me/${v}/${dollars(c)}USD`,
-    show: (v) => `paypal.me/${v}`,
+    type: 'zelle',
+    name: 'Zelle',
+    label: 'Zelle email or phone number',
+    placeholder: 'you@example.com',
+    hint: 'Zelle has no payment links, so players copy this into their bank’s app.',
+    clean: (raw) => raw.trim(),
+    valid: /^([^\s@]+@[^\s@]+\.[^\s@]+|\+?1?[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})$/,
+    error: 'Enter the email or U.S. phone number your Zelle uses.',
+    link: null,
+    show: (v) => v,
   },
   {
     type: 'cashapp',
@@ -80,18 +76,6 @@ export const METHODS: MethodType[] = [
     error: 'That doesn’t look like a $cashtag.',
     link: (v, c) => `https://cash.app/$${v}/${dollars(c)}`,
     show: (v) => `$${v}`,
-  },
-  {
-    type: 'zelle',
-    name: 'Zelle',
-    label: 'Zelle email or phone number',
-    placeholder: 'you@example.com',
-    hint: 'Zelle has no payment links, so players copy this into their bank’s app.',
-    clean: (raw) => raw.trim(),
-    valid: /^([^\s@]+@[^\s@]+\.[^\s@]+|\+?1?[\s.-]?\(?\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4})$/,
-    error: 'Enter the email or U.S. phone number your Zelle uses.',
-    link: null,
-    show: (v) => v,
   },
 ]
 export const methodOf = (type: string) => METHODS.find((m) => m.type === type)
@@ -115,10 +99,15 @@ export function parseMethods(get: (type: string) => unknown): { methods: Payment
   }
   return { methods }
 }
-/** What goes back into the owner's form: the link where a link was pasted, the name otherwise. */
-export const formValue = (m: PaymentMethod) => {
-  const t = methodOf(m.type)!
-  return m.type === 'leaguesafe' ? t.link!(m.value, 0, '') : t.show(m.value)
-}
+/** What goes back into the owner's form. */
+export const formValue = (m: PaymentMethod) => methodOf(m.type)!.show(m.value)
 /** How a payment can be recorded. Cash and checks never touch a link. */
-export const RECORDED_AS = [...METHODS.map((m) => m.name), 'Cash', 'Check', 'Other']
+const BY_HAND = ['Cash', 'Check', 'Other']
+export const RECORDED_AS = [...METHODS.map((m) => m.name), ...BY_HAND]
+/** The same list for one league: only the apps its League Manager takes. */
+export const paidWith = (methods: PaymentMethod[]) => [...methods.map((m) => methodOf(m.type)!.name), ...BY_HAND]
+/** "PayPal, Venmo or Zelle" */
+export const methodNames = (methods: PaymentMethod[]) =>
+  new Intl.ListFormat('en-US', { type: 'disjunction' })
+    .format(methods.map((m) => methodOf(m.type)!.name))
+    .replace(/, or /, ' or ')

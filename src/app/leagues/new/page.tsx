@@ -30,7 +30,7 @@ export default async function Page() {
             name="note"
             multiline
             maxLength={300}
-            hint="You can add LeagueSafe, Venmo, PayPal and other links in League Settings."
+            hint="You’ll add your PayPal, Venmo, Zelle or Cash App on the next screen."
           />
         </ActionForm>
       )}

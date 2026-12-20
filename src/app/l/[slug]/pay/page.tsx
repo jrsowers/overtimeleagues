@@ -12,15 +12,15 @@ import { Notice, PageHeader } from '@/components/ui/page'
 import { SectionHeader } from '@/components/ui/primitives'
 import { getLeague } from '@/lib/data/access'
 import { fmtDateTime, money } from '@/lib/format'
-import { methodOf, readMethods, RECORDED_AS, type PaymentMethod } from '@/lib/payments/methods'
+import { methodNames, methodOf, paidWith, readMethods, type PaymentMethod } from '@/lib/payments/methods'
 export const metadata: Metadata = { title: 'Pay your entry fee', referrer: 'no-referrer' }
 
 /** What the demo shows. Its buttons do nothing: there is nobody to pay. */
 const SAMPLE: PaymentMethod[] = [
-  { type: 'leaguesafe', value: 'sample' },
-  { type: 'venmo', value: 'commissioner-name' },
-  { type: 'paypal', value: 'commissioner' },
-  { type: 'zelle', value: 'commissioner@example.com' },
+  { type: 'paypal', value: 'leaguemanager' },
+  { type: 'venmo', value: 'league-manager' },
+  { type: 'zelle', value: 'manager@example.com' },
+  { type: 'cashapp', value: 'leaguemanager' },
 ]
 
 export default async function Page({ params }: PageProps<'/l/[slug]/pay'>) {
@@ -52,8 +52,8 @@ export default async function Page({ params }: PageProps<'/l/[slug]/pay'>) {
         }
       >
         {paid
-          ? `Your commissioner recorded your ${fee}${v.mine!.paid_at ? ` on ${fmtDateTime(v.mine!.paid_at)}` : ''}.`
-          : 'You pay your commissioner, not this site. Overtime Leagues never holds or handles the money.'}
+          ? `Your League Manager recorded your ${fee}${v.mine!.paid_at ? ` on ${fmtDateTime(v.mine!.paid_at)}` : ''}.`
+          : 'You pay your League Manager, not this site. Overtime Leagues never holds or handles the money.'}
       </PageHeader>
       <div className="max-w-3xl space-y-8">
         {demo && (
@@ -69,15 +69,16 @@ export default async function Page({ params }: PageProps<'/l/[slug]/pay'>) {
         ) : late ? (
           <Notice tone="error">
             <strong>Your team isn’t eligible.</strong> Your payment wasn’t recorded before kickoff. If you did pay in
-            time, talk to your commissioner.
+            time, talk to your League Manager.
           </Notice>
         ) : (
           <>
             <div className="rounded-lg border-2 border-loss bg-loss-soft px-4 py-3.5">
               <p className="display text-[22px] leading-tight sm:text-2xl">No payment, no points.</p>
               <p className="mt-1.5 text-[15px] leading-relaxed">
-                Your {fee} has to be <strong>paid and recorded by your commissioner before {by}</strong>. If it isn’t,
-                your roster is not eligible and won’t score, even if you’ve submitted it.
+                <strong>Your team isn’t eligible to play until you pay your {fee} entry fee</strong>
+                {methods.length > 0 && ` by ${methodNames(methods)}`}. Your League Manager has to record it before {by}.
+                If that doesn’t happen, your roster won’t score, even if you’ve submitted it.
               </p>
             </div>
             <section>
@@ -90,20 +91,20 @@ export default async function Page({ params }: PageProps<'/l/[slug]/pay'>) {
                 </ul>
               ) : (
                 <Notice tone="warn">
-                  Your commissioner hasn’t added payment details yet. Ask them how they’d like to be paid.
+                  Your League Manager hasn’t added payment details yet. Ask them how they’d like to be paid.
                 </Notice>
               )}
               {v.league.payment_note && (
                 <p className="mt-4 whitespace-pre-wrap break-words text-[15px]">
-                  <strong>From your commissioner:</strong> {v.league.payment_note}
+                  <strong>From your League Manager:</strong> {v.league.payment_note}
                 </p>
               )}
             </section>
             <section>
-              <SectionHeader title="2. Tell your commissioner" />
+              <SectionHeader title="2. Tell your League Manager" />
               {!demo && v.mine!.claimed_at ? (
                 <Notice tone="warn">
-                  <strong>Waiting on your commissioner.</strong> You said you paid by {v.mine!.claimed_via} on{' '}
+                  <strong>Waiting on your League Manager.</strong> You said you paid by {v.mine!.claimed_via} on{' '}
                   {fmtDateTime(v.mine!.claimed_at)}. Your team becomes eligible when they record it.
                 </Notice>
               ) : (
@@ -117,7 +118,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/pay'>) {
                       <label className="block text-[14px] font-semibold">
                         How did you pay?
                         <select name="via" className="field mt-1.5 font-normal">
-                          {RECORDED_AS.map((x) => (
+                          {paidWith(methods).map((x) => (
                             <option key={x}>{x}</option>
                           ))}
                         </select>
@@ -153,7 +154,7 @@ function Method({ m, cents, note, demo }: { m: PaymentMethod; cents: number; not
                 Pay {money(cents)} with {t.name} <ExternalLink size={15} aria-hidden />
               </a>
             ))}
-          {m.type !== 'leaguesafe' && <CopyValue text={t.show(m.value)} what={`${t.name} details`} />}
+          <CopyValue text={t.show(m.value)} what={`${t.name} details`} />
         </div>
         {!url && (
           <p className="mt-2.5 text-[13.5px] text-muted">

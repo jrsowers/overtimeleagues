@@ -33,7 +33,7 @@ export default async function Home() {
         <Card flush>
           <EmptyState
             title="You’re not in a league yet."
-            hint="Open the invite link from your commissioner to join one."
+            hint="Open the invite link from your League Manager to join one."
           />
         </Card>
       ) : (
@@ -49,7 +49,7 @@ export default async function Home() {
                   <div className="mt-1.5 text-[14px] text-muted">{l.team ?? 'You run this league'}</div>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     <Tag>{l.year} playoffs</Tag>
-                    {l.runs && <Tag tone="brand">Commissioner</Tag>}
+                    {l.runs && <Tag tone="brand">League Manager</Tag>}
                     {l.final ? (
                       <Tag>Final</Tag>
                     ) : (
@@ -75,7 +75,7 @@ export default async function Home() {
 
 const STEPS = [
   ['Draft Your Team', 'At least one player from all 14 playoff teams, but no more than two from any of them.'],
-  ['Watch The Action', 'No lineups, no waivers, no trades. Collect every point you can through the Super Bowl.'],
+  ['Watch The Action', 'No lineups, no waivers, no trades. Any injured or eliminated players get you zeroes.'],
   [
     'Cash In Or Crash Out',
     'Most points after the Super Bowl wins it all. Everyone else goes home mad at their kicker.',
@@ -101,8 +101,8 @@ function Landing() {
             The season ends. The fun doesn’t.
           </h1>
           <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-[#c9d6ee]">
-            Overtime Leagues is fantasy football for the NFL playoffs. Build one roster, then ride it all the way to the
-            Super Bowl.
+            Overtime Leagues are fantasy football for the NFL postseason. Build one roster, then ride it all the way to
+            the Super Bowl...if you’re lucky.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link href="/l/demo" className="btn btn-accent">

@@ -23,7 +23,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]'>) {
 const Announcement = ({ text }: { text: string | null }) =>
   text && (
     <div className="mb-6 border-l-4 border-accent bg-surface px-4 py-3">
-      <div className="eyebrow mb-1">From the commissioner</div>
+      <div className="eyebrow mb-1">From the League Manager</div>
       <p className="whitespace-pre-wrap break-words text-[15px] leading-relaxed">{text}</p>
     </div>
   )
@@ -68,7 +68,7 @@ async function Board({ slug }: { slug: string }) {
       {v.over && !v.league.finalized_at && (
         <div className="mb-5">
           <Notice>
-            Scores can still move if the NFL corrects a stat. The commissioner closes the league when they settle.
+            Scores can still move if the NFL corrects a stat. The League Manager closes the league when they settle.
           </Notice>
         </div>
       )}

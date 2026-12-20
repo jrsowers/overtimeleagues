@@ -15,7 +15,7 @@ export function PaymentNotice({ slug, v }: { slug: string; v: LeagueView }) {
     return (
       <Notice tone="error">
         <strong>Your team isn’t eligible.</strong> Your {fee} entry fee wasn’t recorded before kickoff, so your roster
-        doesn’t score. If you did pay in time, talk to your commissioner.
+        doesn’t score. If you did pay in time, talk to your League Manager.
       </Notice>
     )
   const link = (text: string) => (
@@ -25,7 +25,7 @@ export function PaymentNotice({ slug, v }: { slug: string; v: LeagueView }) {
   )
   return v.mine.claimed_at ? (
     <Notice tone="warn">
-      <strong>Your payment isn’t confirmed yet.</strong> You said you paid, and your commissioner still has to record
+      <strong>Your payment isn’t confirmed yet.</strong> You said you paid, and your League Manager still has to record
       it. If that doesn’t happen before {by}, your roster won’t count. {link('Payment details')}
     </Notice>
   ) : (
