@@ -4,7 +4,7 @@
 
 1. **Try the payment links on real phones.** One tap each for PayPal, Venmo and Cash App, with your own account names.
 
-2. **Getting the recaps written on time.** Claude writes them, with no outside AI company (decided December 20, 2026). Claude has to be asked after each round, or put on a schedule, within three hours of the automatic recap. Miss that and the template version is what gets emailed.
+2. **Keep the Mac awake on recap mornings.** The scheduled task `overtime-leagues-recaps` writes each recap at about 7 AM Eastern the morning after a round ends, and checks again at about 8. It only runs while the Claude app is open and the Mac is awake and online. In 2027 those mornings should be January 19, January 25, February 1 and February 15. If it misses one, the automatic recap is emailed instead, about 11 hours after the last game.
 
 ## Decisions I made that you can change
 

@@ -82,9 +82,9 @@ export function GamesStrip({ round, games }: { round: number; games: GameRow[] }
 function Line({ g, o }: { g: GameRow; o: Odds }) {
   const rows: [string, string | null][] = [
     ['Favorite', o.spread === null ? null : o.favorite ? `${o.favorite} by ${o.spread}` : 'Even'],
-    ['Over/under', o.over_under === null ? null : String(o.over_under)],
+    ['Over/Under', o.over_under === null ? null : String(o.over_under)],
     [
-      'Money line',
+      'Money Line',
       o.away_ml === null || o.home_ml === null
         ? null
         : `${g.away}\u00a0${signed(o.away_ml)}, ${g.home}\u00a0${signed(o.home_ml)}`,
@@ -96,8 +96,8 @@ function Line({ g, o }: { g: GameRow; o: Odds }) {
         ([k, v]) =>
           v && (
             <div key={k} className="flex flex-wrap justify-between gap-x-2">
-              <dt className="text-muted">{k}</dt>
-              <dd className="font-semibold tnum">{v}</dd>
+              <dt className="font-bold">{k}</dt>
+              <dd className="tnum">{v}</dd>
             </div>
           ),
       )}

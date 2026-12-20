@@ -5,6 +5,7 @@ import { buildBoard } from '@/lib/scoring/board'
 import type { GameRow } from '@/lib/season/status'
 import { DEMO_RECAPS } from '@/content/demo-recaps'
 import { HOST } from '@/content/host'
+import { roundToWrite } from '@/lib/recap/due'
 import { generateRecap } from '@/lib/recap/generate'
 import { plain } from '@/lib/recap/rich'
 import { RecapSchema } from '@/lib/recap/blocks'
@@ -70,5 +71,23 @@ describe('the automatic recap', () => {
   it('names a leader who is really leading', () => {
     expect(asOf(1)[0].team_name).toBe('Team Bo')
     expect(JSON.stringify(write(1))).toContain('Team Bo')
+  })
+})
+
+describe('which recap is waiting to be written', () => {
+  const end = new Date('2027-01-19T04:30:00Z'),
+    morning = new Date('2027-01-19T12:00:00Z'),
+    through = (round: number) =>
+      games.filter((g) => g.round <= round).map((g) => ({ ...g, final_at: end.toISOString() })) as GameRow[]
+  it('is the round that just ended, until somebody writes it', () => {
+    expect(roundToWrite(through(1), [], morning)).toBe(1)
+    expect(roundToWrite(through(2), [{ round: 1, source: 'written' }], morning)).toBe(2)
+    expect(roundToWrite(through(1), [{ round: 1, source: 'auto' }], morning)).toBe(1)
+    expect(roundToWrite(through(1), [{ round: 1, source: 'written' }], morning)).toBeNull()
+  })
+  it('is nothing mid-round, before the playoffs, or once the news is old', () => {
+    expect(roundToWrite([], [], morning)).toBeNull()
+    expect(roundToWrite(through(1).slice(1), [], morning)).toBeNull()
+    expect(roundToWrite(through(1), [], new Date('2027-01-23T12:00:00Z'))).toBeNull()
   })
 })

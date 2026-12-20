@@ -18,7 +18,7 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 - Recaps are emailed from the ROUTINE sync (`src/lib/email/send-recaps.ts`): automatic ones after three hours, hand-written ones at once, 8 AM to 9 PM Eastern, never more than 72 hours late. `claim_recap_emails` in SQL is what stops double sends; keep every send behind it. Emails stay words and lists: no tables, no pictures. The owner asked for that.
 - The opt-out link carries `entries.email_token`. Opening it must change nothing, because mail scanners open links. Never show a token to anyone but its owner.
 - Stadiums and odds come free with ESPN's schedule, which drops a game's odds at kickoff, so `syncGames` keeps the last ones. Odds are display only and may never fail a sync.
-- The owner chose Claude as the recap writer, with no outside AI company. Use the `overtime-recap` skill.
+- The owner chose Claude as the recap writer, with no outside AI company. Use the `overtime-recap` skill. A scheduled task on the owner's Mac, `overtime-leagues-recaps`, does it on Monday and Tuesday mornings in January and February; `npm run recap:due` tells it what is waiting.
 - Trophies appear on the leaderboard only once the Super Bowl is final.
 - In a shutout Sleeper leaves `pts_allow` out and sends only `pts_allow_0`. `parseStats` fills in the zero; without it a defense loses its 10 points.
 - Season stats in the roster builder use the league's own scoring (`src/lib/scoring/season.ts`). A defense's season is paid per game from how many games landed in each points-allowed band, never from the season total.

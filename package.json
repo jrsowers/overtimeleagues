@@ -12,6 +12,7 @@
     "test:e2e": "playwright test",
     "sync": "tsx --env-file=.env.local scripts/sync.ts",
     "seed:demo": "tsx --env-file=.env.local scripts/seed-demo.ts",
+    "recap:due": "tsx --env-file=.env.local scripts/recap-due.ts",
     "recap:gather": "tsx --env-file=.env.local scripts/recap-gather.ts",
     "recap:sample": "tsx --env-file=.env.local scripts/recap-sample.ts",
     "recap:save": "tsx --env-file=.env.local scripts/recap-save.ts",

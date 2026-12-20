@@ -9,6 +9,8 @@ Every league already gets an automatic recap the morning after a round ends
 (`src/lib/recap/generate.ts`). This skill replaces it with a longer, funnier one
 written for that league. Once saved, the automatic writer never overwrites it.
 
+`npm run recap:due` lists the leagues still waiting for one, as `<slug> <round>`.
+
 1. **Gather.** `npm run recap:gather -- <slug> <round> > .data/recaps/<slug>-<round>.txt`,
    then read all of it, including the recaps already published. Running jokes
    and wrong predictions are half the fun.
