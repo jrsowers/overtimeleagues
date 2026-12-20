@@ -5,7 +5,7 @@
 1. **Email sender.** Supabase's built-in sender only reaches members of the Supabase team, about 2 emails an hour, and won't allow a custom design. Friends cannot sign in until a real sender (such as Resend) and a domain are connected.
    Then: add the SMTP details in Supabase, and run `scripts/configure-auth.sh https://your-domain` to apply the branded email with its 6-digit code.
 2. **Domain.** Which name, and where it is registered.
-3. **Going public.** Pushing to GitHub and deploying to Vercel. Live scoring only runs once the site is deployed, because the database scheduler has to reach it.
+3. **Automatic deploys.** The site is live at https://overtimeleagues.vercel.app. To have every push deploy itself, install Vercel's GitHub app on the `jrsowers` account for this repository (https://github.com/apps/vercel), then run `npx vercel git connect`. Until then, deploy with `npx vercel deploy --prod`.
 4. **Payment methods.** LeagueSafe is the one built for league dues. Still to confirm on their site: that it will take a new league with a January deadline, and the current fees. Decide whether you also want to offer Venmo and PayPal, whose rules restrict entry fees with prizes. Details in `PAYMENTS.md`.
 5. **Try the payment links on real phones.** One tap each for Venmo, PayPal and Cash App, with your own account names.
 

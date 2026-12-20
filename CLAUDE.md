@@ -19,3 +19,7 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 ## Commands
 
 `npm run dev` (port 3100) · `npm test` · `npm run typecheck` · `npm run lint` · `npm run test:e2e` (production build against a local Supabase stand-in; also checks every page at five widths) · `npm run verify:rls` · `npm run sync` · `npm run seed:demo` · `npm run recap:gather` and `npm run recap:save` (see the `overtime-recap` skill)
+
+## Hosting
+
+Live at https://overtimeleagues.vercel.app (Vercel project `overtimeleagues`). Commit and push first, then `npx vercel deploy --prod`. Git pushes as `jrsowers` over SSH; the `gh` command is signed in to a client account, so never use it here. When the domain changes: update `NEXT_PUBLIC_APP_URL` in Vercel, run `scripts/configure-auth.sh`, and update `sync_endpoint_url` in the database vault.

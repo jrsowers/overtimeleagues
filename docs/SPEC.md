@@ -25,7 +25,7 @@
 
 | What                        | Source  | How often                                                                                                              |
 | --------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Seeds, schedule, game state | ESPN    | Every minute around games, every 30 minutes otherwise                                                                  |
+| Seeds, schedule, game state | ESPN    | Every minute around games, every 30 minutes otherwise in January and February, every 12 hours before that              |
 | Player stats                | Sleeper | Every minute from kickoff until 45 minutes after the final whistle, then in the routine refresh to pick up corrections |
 | Players and injuries        | Sleeper | Routine refresh                                                                                                        |
 

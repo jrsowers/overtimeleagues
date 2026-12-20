@@ -1,0 +1,11 @@
+# The Vercel CLI uploads the folder as it is on disk, so keep local-only files out.
+.env*
+!.env.example
+.data
+.next
+.next-e2e
+node_modules
+test-results
+playwright-report
+supabase/.temp
+*.tsbuildinfo
