@@ -18,7 +18,7 @@ import {
 } from '@/lib/data/access'
 import { HEARD, PAY_BY, payLabels } from '@/lib/league-request'
 import { requireSuperAdmin } from '@/lib/data/admin'
-import { approvedEmail, deniedEmail, requestEmail } from '@/lib/email/note-email'
+import { approvedEmail, deniedEmail, receivedEmail, requestEmail, type Request } from '@/lib/email/note-email'
 import { sendEmail } from '@/lib/email/resend'
 import { claimUpdateEmails, sendUpdateEmails } from '@/lib/email/send-updates'
 import {
@@ -188,12 +188,16 @@ export async function requestLeague(_: FormState, form: FormData): Promise<FormS
     return failed
   }
   const token = added.data?.[0]?.review_token
-  if (token) after(() => tellSuperAdmin(row, token))
+  if (token)
+    after(async () => {
+      await tellSuperAdmin(row, token)
+      await sendReceipt(row)
+    })
   revalidatePath('/admin')
   return { notice: 'saved' }
 }
 /** The whole request, with links to answer it. At most ten a day, so a flood of requests can't use up the sign-in emails. */
-async function tellSuperAdmin(r: Parameters<typeof requestEmail>[1], token: string) {
+async function tellSuperAdmin(r: Request, token: string) {
   const site = process.env.NEXT_PUBLIC_APP_URL
   if (!process.env.RESEND_API_KEY || !site || (await tooMany('request-note', 10, DAY, 'site'))) return
   const { data } = await serviceClient().rpc('super_admin_emails')
@@ -201,6 +205,17 @@ async function tellSuperAdmin(r: Parameters<typeof requestEmail>[1], token: stri
     const sent = await sendEmail(to, requestEmail(site, r, token), `request/${randomBytes(9).toString('hex')}`)
     if (!sent.ok) console.error('request email:', sent.error)
   }
+}
+
+/**
+ * A copy of their answers, to the address on the form. Anyone can type any address, so it goes
+ * out only for a request that was new or changed, and at most twenty times a day.
+ */
+async function sendReceipt(r: Request) {
+  const site = process.env.NEXT_PUBLIC_APP_URL
+  if (!process.env.RESEND_API_KEY || !site || (await tooMany('request-copy', 20, DAY, 'site'))) return
+  const sent = await sendEmail(r.email, receivedEmail(site, r), `receipt/${randomBytes(9).toString('hex')}`)
+  if (!sent.ok) console.error('request receipt:', sent.error)
 }
 
 // ---- Super Admin ------------------------------------------------------------
@@ -243,7 +258,7 @@ export async function reviewRequest(_: FormState, form: FormData): Promise<FormS
   revalidatePath('/admin')
   return {}
 }
-const ANSWERED = 'name, email, league_name, pay_by, money'
+const ANSWERED = 'name, email'
 const decided = (yes: boolean) => ({
   status: yes ? 'approved' : 'declined',
   decided_at: new Date().toISOString(),
@@ -811,10 +826,10 @@ export async function updateJoining(_: FormState, form: FormData): Promise<FormS
     max = String(form.get('max') ?? '').trim()
   if (c.v.locked) return { error: STARTED }
   const p = z
-    .number('Enter a number of teams, or leave it blank for no limit.')
+    .number(`Enter a number of teams, or leave it blank to allow ${MAX_TEAMS}.`)
     .int()
     .min(2, 'A league needs room for at least 2 teams.')
-    .max(200, 'Leagues top out at 200 teams.')
+    .max(MAX_TEAMS, `Leagues top out at ${MAX_TEAMS} teams.`)
     .nullable()
     .safeParse(max ? Number(max) : null)
   if (!p.success) return { error: first(p.error) }

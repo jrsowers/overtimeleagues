@@ -11,7 +11,7 @@ import { isEligible, paymentsClosed } from '@/lib/payments/eligibility'
 import { dealMascots } from '@/lib/mascots'
 import { currentRound, seasonOver } from '@/lib/season/status'
 import { CLOSED } from '@/lib/league-closed'
-import type { Updates } from '@/lib/limits'
+import { MAX_TEAMS, type Updates } from '@/lib/limits'
 import { loadBoard, loadSeason, type Entry } from './load'
 
 export const getViewer = cache(async () => {
@@ -264,7 +264,7 @@ export async function getInvite(code: string) {
       ? 'locked'
       : !l.joining_open
         ? 'paused'
-        : l.max_teams !== null && teams >= l.max_teams
+        : teams >= (l.max_teams ?? MAX_TEAMS)
           ? 'full'
           : null
   return { ...l, closed, lockAt: lockAt as string | null, teams, season: ok(season, 'season')! }

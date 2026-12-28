@@ -30,12 +30,13 @@
 - Every column sorts both ways. By total, the order is the real standings, tiebreakers included.
 - **Bold** marks a round's top three scores. Everyone level with third place is bold too, and a zero never is (`topThreeCut`).
 - **Players Left** is how many of a team's 16 still have an NFL team in the playoffs, right now. It drops as soon as a game goes final.
-- Each team wears one of 25 helmet colors, dealt in the order teams joined, on the leaderboard and in the scramble (`src/lib/mascots.ts`). The 26th team starts the colors over.
+- Each team wears one of 25 helmet colors, dealt in the order teams joined, on the leaderboard and in the scramble (`src/lib/mascots.ts`). The 26th team starts the colors over. No league goes past 50 teams.
 - Injury statuses show in the roster builder and on rosters as Sleeper reports them (`src/lib/season/injury.ts`).
 
 ## Starting a league
 
-- Anyone can ask at `/start`. The form covers who they are (name, email, an example of credibility, how they heard) and the league (name, 4 to 200 teams, free, paid or unsure, expected fee, ways to pay, and their team if they're playing). They check every answer before it's sent.
+- Anyone can ask at `/start`. The form covers who they are (name, email, an example of credibility, how they heard) and the league (name, 4 to 50 teams, free, paid or unsure, expected fee, ways to pay, and their team if they're playing). They check every answer before it's sent.
+- They're emailed a copy of their answers right away (at most twenty a day across the site, since anyone can type any address).
 - Approval creates the league from those answers, with the number of teams as its limit. It waits for the person's first sign-in if they have no account yet. An unsure league starts with the fee they gave, or free if they gave none.
 - Someone already approved uses the same page to create another league straight away.
 - The Super Admin is emailed the whole request, with links to approve or deny it without signing in. The same choice is at `/admin`. Approval belongs to the email address.

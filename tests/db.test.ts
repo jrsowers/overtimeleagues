@@ -136,6 +136,13 @@ describe('join_league', () => {
     await join('a@example.test', 'A again')
     expect(await q('select * from entries')).toHaveLength(2)
     await expect(join('b@example.test', 'B')).rejects.toThrow('FULL')
+    // With no limit of its own, a league still stops at fifty.
+    await expect(db.exec('update leagues set max_teams = 51')).rejects.toThrow('max_teams')
+    await db.exec(`update leagues set max_teams = null;
+      insert into entries (league_id, manager_name, team_name) select l.id, 'Filler', 'Filler ' || n
+        from leagues l, generate_series(1, 50 - (select count(*) from entries)) n`)
+    await expect(join('b@example.test', 'B')).rejects.toThrow('FULL')
+    await db.exec(`delete from entries where manager_name = 'Filler'`)
     await db.exec('update leagues set max_teams = null, joining_open = false')
     await expect(join('b@example.test', 'B')).rejects.toThrow('PAUSED')
     await db.exec('update leagues set joining_open = true')

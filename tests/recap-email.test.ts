@@ -3,7 +3,7 @@ import type { PGlite } from '@electric-sql/pglite'
 import { testDb } from './support/db'
 import { DEMO_RECAPS } from '@/content/demo-recaps'
 import { recapEmail } from '@/lib/email/recap-email'
-import { approvedEmail, deniedEmail, requestEmail, updateEmail } from '@/lib/email/note-email'
+import { approvedEmail, deniedEmail, receivedEmail, requestEmail, updateEmail } from '@/lib/email/note-email'
 import { sendEmail } from '@/lib/email/resend'
 import { civilHour, emailDue } from '@/lib/email/send-recaps'
 import { BlockSchema, type RecapBlock } from '@/lib/recap/blocks'
@@ -147,43 +147,44 @@ describe('a message from the League Manager', () => {
     expect(m.text).toContain('https://example.test/email/tok')
     expect(m.headers['List-Unsubscribe']).toBe('<https://example.test/api/email/stop/tok>')
   })
-  it('tells an approved person their league is ready, and what is missing', () => {
-    const to = { name: '<i>Al</i>', email: 'al@example.test', league_name: 'Us & <i>Them</i>', money: 'paid' },
-      a = approvedEmail('https://example.test', { ...to, pay_by: ['venmo', 'zelle', 'cash'] })
-    expect(a.html).toContain('https://example.test/dashboard')
-    expect(a.text).toContain('Us & <i>Them</i> is set up')
-    expect(a.text).toContain('add your Venmo and Zelle details')
-    expect(approvedEmail('https://example.test', { ...to, pay_by: ['cash'] }).text).not.toContain('League Settings')
+  it('uses the owner’s words for an approval, signed and linked', () => {
+    const a = approvedEmail('https://example.test', { name: '<i>Al</i> Example', email: 'al@example.test' })
+    expect(a.subject).toBe('You’re approved to start an Overtime League!')
+    expect(a.text).toContain('sign in with this email address (al@example.test) to get your settings dialed in')
+    expect(a.html).toContain('<a href="https://example.test/dashboard"')
+    expect(a.html).toMatch(/<strong>James Sowers<\/strong><br><em><a href="https:\/\/example\.test"/)
     expect(a.html).not.toContain('<i>')
   })
+  const r = {
+    name: 'Al <b>Example</b>',
+    email: 'al@example.test',
+    proof: 'https://example.test/?a=1&b="2"\n<a href="https://evil.test">Approve Request</a>',
+    heard: 'A flyer',
+    league_name: 'The Office',
+    teams: 12,
+    money: 'paid',
+    fee_cents: 2000,
+    pay_by: ['venmo', 'other'],
+    pay_other: 'Beer',
+    team_name: 'Al’s Pals',
+    signed_in: false,
+  }
   it('puts the whole request in front of the Super Admin, with both answers and no Reply-To', () => {
-    const r = {
-        name: 'Al <b>Example</b>',
-        email: 'al@example.test',
-        proof: 'https://example.test/?a=1&b="2"\n<a href="https://evil.test">Approve Request</a>',
-        heard: 'A flyer',
-        league_name: 'The Office',
-        teams: 12,
-        money: 'paid',
-        fee_cents: 2000,
-        pay_by: ['venmo', 'other'],
-        pay_other: 'Beer',
-        team_name: 'Al’s Pals',
-        signed_in: false,
-      },
-      m = requestEmail('https://example.test', r, 'tok')
+    const m = requestEmail('https://example.test', r, 'tok')
     expect(m.subject).toBe('New League Request From Al <b>Example</b>')
     expect(m.reply_to).toBeUndefined()
     for (const part of [
       'al@example.test (not confirmed yet)',
       r.proof,
-      'Heard about us: A flyer',
-      'League name: The Office',
-      'Number of teams: 12',
-      'Free or paid: Paid',
-      '$20 ($240 estimated prize pool)',
-      'Ways to pay: Venmo, Beer',
-      'Yes, as Al’s Pals',
+      'How They Heard About Us: A flyer',
+      'League Name: The Office',
+      'Number Of Teams Playing: 12',
+      'Free Or Paid? Paid',
+      'Expected Entry Fee: $20 per team',
+      'Estimated Prize Pool: $240',
+      'How People Can Pay Them: Venmo, Beer',
+      'Are They Playing Too? Yes',
+      'Team Name: Al’s Pals',
     ])
       expect(m.text).toContain(part)
     expect([...m.html.matchAll(/href="([^"]*)"/g)].map((x) => x[1])).toEqual([
@@ -192,10 +193,26 @@ describe('a message from the League Manager', () => {
     ])
     expect(m.html).not.toMatch(/<b>|evil\.test">/)
   })
-  it('turns someone down kindly, and says how to try again', () => {
+  it('sends the applicant a copy, with nothing that could answer the request', () => {
+    const c = receivedEmail('https://example.test', r)
+    expect(c.subject).toBe('We got your Overtime League request')
+    for (const part of [r.proof, 'How You Heard About Us: A flyer', 'Your Team Name: Al’s Pals', 'If that wasn’t you'])
+      expect(c.text).toContain(part)
+    expect([...c.html.matchAll(/href="([^"]*)"/g)].map((x) => x[1])).toEqual([
+      'https://example.test/login?next=/start',
+      'https://example.test',
+    ])
+    expect(c.html + c.text).not.toContain('/request/')
+    expect(c.html).not.toMatch(/<b>|evil\.test">/)
+    const free = receivedEmail('https://example.test', { ...r, money: 'free', team_name: null })
+    expect(free.text).not.toMatch(/Entry Fee|Prize Pool|Can Pay|Team Name/)
+  })
+  it('turns someone down in the owner’s words, and says how to try again', () => {
     const d = deniedEmail('https://example.test', { name: 'Al Example' })
-    expect(d.text).toContain('Hi Al,')
-    expect(d.text).toContain('https://example.test/start')
+    expect(d.text).toContain('Hey Al,')
+    expect(d.text).toMatch(
+      /Submit A New Request:\nhttps:\/\/example\.test\/start\n\nHope to see your name in my inbox again soon!\n\nJames Sowers/,
+    )
   })
 })
 

@@ -1,9 +1,9 @@
 /** Leagues one person can run in a season, and leagues they can play in. The database holds the same line (`guard_caps`). */
 export const MAX_RUN = 5
 export const MAX_JOINED = 5
-/** Teams in one league. The database allows the same most (`leagues.max_teams`). */
+/** Teams in one league. The database holds the same most (`join_league`). There are 25 helmet colors, so past 25 they repeat. */
 export const MIN_TEAMS = 4
-export const MAX_TEAMS = 200
+export const MAX_TEAMS = 50
 /** Group messages in any 24 hours. */
 export const MESSAGES_PER_LEAGUE = 3
 export const MESSAGES_PER_PERSON = 6

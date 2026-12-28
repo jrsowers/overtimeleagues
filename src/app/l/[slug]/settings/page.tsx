@@ -26,7 +26,7 @@ import { formValue, METHODS, readMethods } from '@/lib/payments/methods'
 import { PRIZE_SPLITS } from '@/lib/scoring/standings'
 import { roundName } from '@/lib/season/config'
 import { HOST } from '@/content/host'
-import { MESSAGES_PER_LEAGUE } from '@/lib/limits'
+import { MAX_TEAMS, MESSAGES_PER_LEAGUE } from '@/lib/limits'
 export const metadata: Metadata = { title: 'League Settings' }
 const ACTIONS: Record<string, string> = {
   'roster.submit': 'Roster submitted',
@@ -415,10 +415,10 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
                   name="max"
                   type="number"
                   min={2}
-                  max={200}
+                  max={MAX_TEAMS}
                   inputMode="numeric"
                   defaultValue={v.league.max_teams ?? ''}
-                  hint="Leave it blank for no limit."
+                  hint={`Up to ${MAX_TEAMS}. Leave it blank to allow that many.`}
                 />
               </ActionForm>
             </section>
