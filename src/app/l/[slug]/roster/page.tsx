@@ -2,9 +2,11 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { TeamRoster } from '@/components/league/team-roster'
 import { RosterBuilder } from '@/components/roster/roster-builder'
+import { SeedsNotice } from '@/components/league/seeds-notice'
 import { PaymentNotice } from '@/components/payments/payment-notice'
 import { Notice, PageHeader } from '@/components/ui/page'
 import { getBoard, getLeague, getMyPicks, getPool, getRoundTotals } from '@/lib/data/access'
+import { demoHref } from '@/lib/demo'
 import type { Pick } from '@/lib/roster/validate'
 import type { BuilderPlayer } from '@/components/roster/roster-builder'
 export const metadata: Metadata = { title: 'My Roster' }
@@ -88,6 +90,11 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
   return (
     <>
       <PageHeader eyebrow={v.mine.team_name} title="My Roster" />
+      {!v.locked && (
+        <div className="mb-2.5">
+          <SeedsNotice />
+        </div>
+      )}
       <div className="mb-2.5 empty:hidden">
         <PaymentNotice slug={slug} v={v} />
       </div>
@@ -97,12 +104,9 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
           Manager.
         </Notice>
       ) : (
-        <>
-          <Notice>The builder opens as soon as the NFL sets all 14 playoff teams, when the regular season ends.</Notice>
-          <Link href="/l/demo/roster" className="btn mt-5">
-            Practice with last year’s teams
-          </Link>
-        </>
+        <a href={demoHref('/roster')} className="btn mt-2.5">
+          Try The Roster Builder
+        </a>
       )}
     </>
   )

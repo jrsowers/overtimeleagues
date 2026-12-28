@@ -16,7 +16,7 @@
 
 ## Season timeline
 
-1. **Before the field is set:** people can join and practice with last year's playoffs.
+1. **Before the field is set:** people can start leagues, invite others and join, but not build a roster. The dashboard, league page and My Roster say so in the owner's words (`SeedsNotice`) and link to the demo league, where the builder works with last year's playoffs and saves nothing.
 2. **Field set:** when ESPN's seeds and its published Wild Card matchups name the same 14 teams, the sync loads teams and players and the roster builder opens.
 3. **Lock:** an hour before first kickoff. No lock exists until ESPN confirms real kickoff times, because it shows midnight placeholders first.
 4. **Each round:** live scores, a one-time intro on the first visit (from the second round it continues into the standings scramble), and a recap about eight hours after the last game.
@@ -45,6 +45,7 @@
 
 ## Pages
 
+- **The demo, The Replay League,** always shows the previous year's playoffs and needs no account. `NEXT_PUBLIC_DEMO_URL` gives it its own address (`src/lib/demo.ts`): that site serves only the demo and sends everything else to the main one, and the main site sends `/l/demo` there. Sign-ins aren't shared between the two. Each year, once the season is over, reload it with `npm run seed:demo` after changing its year.
 - The homepage is public and the same for everyone, with buttons to start a league and to sign in. A signed-in person's leagues are at `/dashboard`.
 
 ## League updates

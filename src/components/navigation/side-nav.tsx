@@ -5,9 +5,12 @@ import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Logo } from '@/components/brand/logo'
 import { signOut } from '@/app/actions'
+import { DEMO_SITE, DEMO_SLUG } from '@/lib/demo'
 import { LeagueSwitcher, type SwitchLeague } from './league-switcher'
 import { leagueNav } from './nav-items'
 
+/** The main site's address, for links out of a demo that lives at its own. */
+const outOf = (slug: string) => (slug === DEMO_SLUG && DEMO_SITE ? (process.env.NEXT_PUBLIC_APP_URL ?? '') : '')
 interface Props {
   slug: string
   leagueName: string
@@ -41,13 +44,16 @@ export function SideNav(p: Props) {
         aria-label="Primary"
         className="fixed inset-y-0 left-0 z-40 hidden w-56 flex-col overflow-y-auto border-r border-white/8 bg-rail lg:flex"
       >
-        <Link href="/" className="block px-4 pb-2 pt-6 text-rail-text transition-opacity hover:opacity-85">
+        <Link
+          href={`${outOf(p.slug)}/`}
+          className="block px-4 pb-2 pt-6 text-rail-text transition-opacity hover:opacity-85"
+        >
           <Logo height={46} className="h-auto w-full" />
         </Link>
         <Items {...p} pathname={pathname} />
       </nav>
       <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-3 border-b border-white/8 bg-rail px-3 pt-[env(safe-area-inset-top)] lg:hidden">
-        <Link href="/" className="tap-target flex items-center text-rail-text">
+        <Link href={`${outOf(p.slug)}/`} className="tap-target flex items-center text-rail-text">
           <Logo height={30} />
         </Link>
         <button
@@ -127,6 +133,16 @@ function Items({ slug, leagueName, settings, blitz, signedIn, leagues, pathname 
             <form action={signOut}>
               <button className={quiet}>Sign out</button>
             </form>
+          </>
+        ) : outOf(slug) ? (
+          // Signing in happens on the main site, so this one can't tell whether they already have.
+          <>
+            <a href={`${outOf(slug)}/dashboard`} className={quiet}>
+              My leagues
+            </a>
+            <a href={`${outOf(slug)}/start`} className={quiet}>
+              Start a league
+            </a>
           </>
         ) : (
           <Link href={`/login?next=${encodeURIComponent(pathname)}`} className={quiet}>

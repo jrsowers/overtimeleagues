@@ -9,6 +9,7 @@ const env = {
   // Blank on purpose, so a key in .env.local can never send real email from a test.
   RESEND_API_KEY: '',
   NEXT_PUBLIC_APP_URL: 'http://localhost:3101',
+  NEXT_PUBLIC_DEMO_URL: 'http://demo.localhost:3101',
 }
 export default defineConfig({
   testDir: './tests/e2e',
@@ -32,7 +33,8 @@ export default defineConfig({
       ignoreHTTPSErrors: true,
     },
     {
-      command: 'npx next build && npx next start -p 3101',
+      // Without -H, the server takes every visitor to be on localhost, and the demo's redirects loop.
+      command: 'npx next build && npx next start -p 3101 -H 0.0.0.0',
       url: env.NEXT_PUBLIC_APP_URL,
       env,
       reuseExistingServer: false,

@@ -355,6 +355,57 @@ test('an invite leads through sign-in and back, with the scoring shown', async (
   await freeloader.getByRole('button', { name: 'Join league' }).click()
   await freeloader.waitForURL(/pay$/)
 })
+test('until the seeds are locked in, everyone waits and can try the demo league', async ({ browser }) => {
+  for (const q of [
+    `insert into seasons (year, is_replay, first_kickoff, teams_set_at) values (2025, true, '2026-01-10T21:30:00Z', '2026-01-10T21:30:00Z')`,
+    `insert into playoff_teams (year, team, name, nickname, conference, seed, has_bye) select 2025, team, name, nickname, conference, seed, has_bye from playoff_teams where year = 2026`,
+    `insert into players (year, player_id, full_name, position, team, season_points, season_stats, available) select 2025, player_id, full_name, position, team, season_points, season_stats, available from players where year = 2026`,
+    `insert into leagues (slug, name, year, invite_code, visibility, entry_fee_cents, finalized_at) values ('demo', 'The Replay League', 2025, 'demo-closed', 'public', 2000, '2026-02-09T05:00:00Z')`,
+    `update seasons set teams_set_at = null, first_kickoff = null where year = 2026`,
+  ])
+    await sql(q)
+  const says = 'Overtime Leagues don’t start until the NFL playoff seeds are locked in!'
+  for (const p of [owner, player])
+    for (const at of ['/dashboard', league]) {
+      await p.goto(at)
+      await expect(p.getByText(says)).toBeVisible()
+      await expect(p.getByText('No roster yet')).toHaveCount(0)
+    }
+  // The League Manager can still invite people while they wait.
+  await owner.goto(`${league}/settings`)
+  await expect(owner.locator('code')).toContainText('/join/')
+  await player.goto(`${league}/roster`)
+  await expect(player.getByText(says)).toBeVisible()
+  await expect(player.getByPlaceholder('Search by player or team')).toHaveCount(0)
+  await audit(browser, player, ['/dashboard?waiting', `${league}?waiting`, `${league}/roster?waiting`])
+
+  // The demo has its own address, needs no account and saves nothing.
+  await player.getByRole('link', { name: 'demo league' }).click()
+  await player.waitForURL('http://demo.localhost:3101/l/demo')
+  await player.getByRole('link', { name: 'Try the roster builder' }).click()
+  await player.waitForURL('http://demo.localhost:3101/l/demo/roster')
+  await build(
+    player,
+    roster.map((r) => r.player_id),
+  )
+  await player.getByRole('button', { name: 'Check my score' }).click()
+  await expect(player.getByText('That’s a legal roster.')).toBeVisible()
+  await player.locator('a:visible', { hasText: 'My leagues' }).click()
+  await player.waitForURL('http://localhost:3101/dashboard')
+  // Each site sends the other's pages home.
+  for (const [from, to] of [
+    ['http://demo.localhost:3101/', 'http://demo.localhost:3101/l/demo'],
+    ['http://localhost:3101/l/demo/rules', 'http://demo.localhost:3101/l/demo/rules'],
+    ['http://demo.localhost:3101/start?a=b', 'http://localhost:3101/start?a=b'],
+  ]) {
+    await player.goto(from)
+    await expect(player).toHaveURL(to)
+  }
+  await audit(browser, player, ['http://demo.localhost:3101/l/demo', 'http://demo.localhost:3101/l/demo/roster'])
+  await sql(`update seasons set teams_set_at = now(), first_kickoff = now() + interval '10 days' where year = 2026`)
+  await player.goto(`${league}/roster`)
+  await expect(player.getByText(says)).toHaveCount(0)
+})
 test('one account moves between leagues without signing in again', async () => {
   await owner.goto(`${league}/rules`)
   await owner.getByRole('button', { name: 'Test League. Switch league' }).click()

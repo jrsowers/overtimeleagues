@@ -4,11 +4,13 @@ import { PaymentNotice } from '@/components/payments/payment-notice'
 import { Countdown } from '@/components/league/countdown'
 import { GamesStrip } from '@/components/league/games-strip'
 import { Leaderboard } from '@/components/league/leaderboard'
+import { SeedsNotice } from '@/components/league/seeds-notice'
 import { ReplayIntro } from '@/components/league/week-intro'
 import { LiveRefresh } from '@/components/ui/live-refresh'
 import { Notice, PageHeader } from '@/components/ui/page'
 import { SectionHeader, StatTile } from '@/components/ui/primitives'
 import { getBoard, getLastSync, getLeague } from '@/lib/data/access'
+import { DEMO_SLUG } from '@/lib/demo'
 import { fmtDateTime, money, pts } from '@/lib/format'
 import { prizeSplit } from '@/lib/scoring/standings'
 import { leaderRow } from '@/lib/scoring/leaderboard'
@@ -36,7 +38,7 @@ async function Board({ slug }: { slug: string }) {
     late = v.entries.filter((e) => e.submitted && e.paidLate),
     barred = v.entries.filter((e) => e.submitted && !e.eligible),
     champs = rows.filter((r) => r.rank === 1),
-    demo = slug === 'demo'
+    demo = slug === DEMO_SLUG
   return (
     <>
       <PageHeader
@@ -120,12 +122,11 @@ async function Lobby({ slug }: { slug: string }) {
           ) : undefined
         }
       >
-        {v.open
-          ? `Rosters lock ${fmtDateTime(v.lockAt!)}.`
-          : 'Roster building opens as soon as the NFL sets all 14 playoff teams, when the regular season ends.'}
+        {v.open && `Rosters lock ${fmtDateTime(v.lockAt!)}.`}
       </PageHeader>
       <Announcement text={v.league.announcement} />
       <div className="mb-8 space-y-2.5">
+        {!v.open && !v.league.finalized_at && <SeedsNotice />}
         {v.isCommissioner && !v.asSuperAdmin && (
           <Notice>
             <strong>You’re the League Manager.</strong> You can invite people and change any setting until rosters lock.{' '}
@@ -158,14 +159,7 @@ async function Lobby({ slug }: { slug: string }) {
                 </Link>
               </Notice>
             )
-          ) : (
-            <Notice>
-              <strong>You’re in.</strong> There’s nothing to do until the teams are set. Want to practice?{' '}
-              <Link className="tap-target inline-flex items-center font-semibold underline" href="/l/demo/roster">
-                Try the builder with last year’s teams
-              </Link>
-            </Notice>
-          )
+          ) : null
         ) : v.isCommissioner ? (
           <Notice>
             You don’t have a team in this league yet.{' '}

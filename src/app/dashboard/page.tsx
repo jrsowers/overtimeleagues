@@ -2,15 +2,18 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { signOut } from '@/app/actions'
+import { SeedsNotice } from '@/components/league/seeds-notice'
 import { Submit } from '@/components/ui/form'
 import { PlainShell } from '@/components/ui/page'
 import { Card, EmptyState, Tag } from '@/components/ui/primitives'
-import { getMyLeagues, mayCreate, requireViewer } from '@/lib/data/access'
+import { getMyLeagues, getOpenSeason, mayCreate, requireViewer } from '@/lib/data/access'
+import { demoHref } from '@/lib/demo'
 export const metadata: Metadata = { title: 'My leagues' }
 
 export default async function Page() {
   const viewer = await requireViewer('/dashboard')
-  const [leagues, approved] = await Promise.all([getMyLeagues(viewer), mayCreate(viewer)])
+  const [leagues, approved, season] = await Promise.all([getMyLeagues(viewer), mayCreate(viewer), getOpenSeason()]),
+    waiting = season !== null && !(season.teams_set_at && season.first_kickoff)
   return (
     <PlainShell
       narrow={false}
@@ -33,6 +36,11 @@ export default async function Page() {
           </Link>
         </div>
       </div>
+      {waiting && (
+        <div className="mb-6">
+          <SeedsNotice />
+        </div>
+      )}
       {leagues.length === 0 ? (
         <Card flush>
           <EmptyState
@@ -57,7 +65,9 @@ export default async function Page() {
                     {l.final ? (
                       <Tag>Final</Tag>
                     ) : (
-                      l.team && (l.submitted ? <Tag tone="live">Roster in</Tag> : <Tag tone="warn">No roster yet</Tag>)
+                      l.team &&
+                      !(waiting && l.year === season.year) &&
+                      (l.submitted ? <Tag tone="live">Roster in</Tag> : <Tag tone="warn">No roster yet</Tag>)
                     )}
                   </div>
                 </div>
@@ -67,12 +77,14 @@ export default async function Page() {
           ))}
         </ul>
       )}
-      <p className="mt-8 text-[14.5px] text-muted">
-        Want to look around first?{' '}
-        <Link className="tap-target inline-flex items-center text-brand underline" href="/l/demo">
-          See last year’s playoffs replayed
-        </Link>
-      </p>
+      {!waiting && (
+        <p className="mt-8 text-[14.5px] text-muted">
+          Want to look around first?{' '}
+          <a className="tap-target inline-flex items-center text-brand underline" href={demoHref()}>
+            See last year’s playoffs replayed
+          </a>
+        </p>
+      )}
     </PlainShell>
   )
 }
