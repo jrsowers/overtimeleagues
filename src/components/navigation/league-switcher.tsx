@@ -77,7 +77,7 @@ export function LeagueSwitcher({
               <li className="px-2.5 py-2 text-[13px] text-rail-text/75">You’re not in any other leagues.</li>
             )}
           </ul>
-          <Link href="/leagues/new" className={`${row} text-[13.5px] font-medium text-rail-text`}>
+          <Link href="/start" className={`${row} text-[13.5px] font-medium text-rail-text`}>
             <Plus size={16} aria-hidden className="shrink-0" />
             Start a league
           </Link>

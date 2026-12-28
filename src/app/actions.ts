@@ -16,11 +16,21 @@ import {
   mayCreate,
   requireViewer,
 } from '@/lib/data/access'
+import { HEARD, PAY_BY, payLabels } from '@/lib/league-request'
 import { requireSuperAdmin } from '@/lib/data/admin'
 import { approvedEmail, deniedEmail, requestEmail } from '@/lib/email/note-email'
 import { sendEmail } from '@/lib/email/resend'
 import { claimUpdateEmails, sendUpdateEmails } from '@/lib/email/send-updates'
-import { AT_JOIN_CAP, AT_RUN_CAP, MAX_JOINED, MAX_RUN, MESSAGES_PER_LEAGUE, MESSAGES_PER_PERSON } from '@/lib/limits'
+import {
+  AT_JOIN_CAP,
+  AT_RUN_CAP,
+  MAX_JOINED,
+  MAX_RUN,
+  MAX_TEAMS,
+  MIN_TEAMS,
+  MESSAGES_PER_LEAGUE,
+  MESSAGES_PER_PERSON,
+} from '@/lib/limits'
 import { saveRecapEmails } from '@/lib/data/recap-emails'
 import { cleanLine, readable } from '@/lib/clean-text'
 import { CLOSED, STARTED } from '@/lib/league-closed'
@@ -53,61 +63,99 @@ const readEmail = (form: FormData) =>
   )
 
 // ---- Asking to start a league -----------------------------------------------
-const PersonName = z
+const Name = z
   .string()
-  .min(1, 'Enter your name.')
-  .max(60, 'Keep your name under 60 characters.')
-  .refine(readable, 'Enter your name.')
-/** A web address people can open. "instagram.com/me" is fine; a script or a bare word is not. */
-const ProofLink = z.string().transform((raw, ctx) => {
-  const bad = (message: string) => {
-      ctx.addIssue({ code: 'custom', message })
-      return z.NEVER
-    },
-    typed = raw.trim()
-  if (!typed) return bad('Add a link to a social profile or website.')
-  if (typed.length > 280) return bad('That link is too long.')
-  const url = URL.parse(/^[a-z][a-z0-9+.-]*:/i.test(typed) ? typed : `https://${typed}`)
-  if (!url || !/^https?:$/.test(url.protocol) || !/^[^.]+(\.[^.]+)+$/.test(url.hostname) || url.username)
-    return bad('Paste the full address of the page, like instagram.com/yourname.')
-  return url.href.length > 300 ? bad('That link is too long.') : url.href
-})
+  .regex(/\S\s+\S/, 'Enter your first and last name.')
+  .max(40, 'Keep names under 40 characters.')
+  .refine(readable, 'Enter your first and last name.')
+const TeamName = z
+  .string()
+  .min(1, 'Give your team a name.')
+  .max(40, 'Keep team names under 40 characters.')
+  .refine(readable, 'Give your team a name people can read.')
+const LeagueName = z
+  .string()
+  .min(3, 'League names need at least 3 characters.')
+  .max(60, 'Keep league names under 60 characters.')
+  .refine(readable, 'Give the league a name people can read.')
+const typedOther = (form: FormData, name: string) => cleanLine(form.get(name))
+/** The League Details half of the form, the same for a request and for someone already approved. */
+function readDetails(form: FormData) {
+  const money = z.enum(['free', 'paid', 'unsure'], 'Choose free, paid or unsure.').safeParse(form.get('money')),
+    free = money.data === 'free',
+    payBy = free ? [] : PAY_BY.map((p) => p.value).filter((v) => form.getAll('pay_by').includes(v)),
+    playing = form.get('playing')
+  return z
+    .object({
+      league_name: LeagueName,
+      teams: z
+        .number('Enter how many teams are playing.')
+        .int('Enter a whole number of teams.')
+        .min(MIN_TEAMS, `A league needs at least ${MIN_TEAMS} teams.`)
+        .max(MAX_TEAMS, `Leagues top out at ${MAX_TEAMS} teams.`),
+      money: z.enum(['free', 'paid', 'unsure'], 'Choose free, paid or unsure.'),
+      fee_cents: z
+        .number('Enter the entry fee in dollars.')
+        .min(money.data === 'paid' ? 100 : 0, 'Enter an entry fee of at least $1, or choose Free or Unsure.')
+        .max(100_000, 'Entry fees top out at $1,000.'),
+      pay_by: z.array(z.string()).min(money.data === 'paid' ? 1 : 0, 'Choose at least one way people can pay you.'),
+      pay_other: z
+        .string()
+        .min(1, 'Tell us the other way people can pay you.')
+        .max(100, 'Keep the other way to pay under 100 characters.')
+        .nullable(),
+      playing: z.enum(['yes', 'no'], 'Tell us whether you’re playing too.'),
+      team_name: TeamName.nullable(),
+    })
+    .transform(({ playing, ...d }) => ({ ...d, team_name: playing === 'yes' ? d.team_name : null }))
+    .safeParse({
+      league_name: cleanLine(form.get('league_name')),
+      teams: Number(form.get('teams') || NaN),
+      money: form.get('money'),
+      fee_cents: free ? 0 : Math.round(Number(form.get('fee') || (money.data === 'unsure' ? 0 : NaN)) * 100),
+      pay_by: payBy,
+      pay_other: payBy.includes('other') ? typedOther(form, 'pay_other') : null,
+      playing,
+      team_name: playing === 'yes' ? cleanLine(form.get('team')) : null,
+    })
+}
+type Details = NonNullable<ReturnType<typeof readDetails>['data']>
 /** Anyone can ask. Nothing happens until the Super Admin says yes, and the answer goes to the address given here. */
 export async function requestLeague(_: FormState, form: FormData): Promise<FormState> {
   if (form.get('website')) return { notice: 'saved' }
   const viewer = await getViewer(),
+    heard = String(form.get('heard') ?? ''),
     email = viewer?.email ? { success: true as const, data: viewer.email.toLowerCase() } : readEmail(form),
     p = z
       .object({
-        name: PersonName,
-        link: ProofLink,
-        teams: z
-          .number('Enter how many teams you expect.')
-          .int('Enter how many teams you expect.')
-          .min(2, 'A league needs at least 2 teams.')
-          .max(200, 'Leagues top out at 200 teams.'),
-        money: z.enum(['free', 'paid'], 'Choose a free or paid league.'),
-        note: z.string().trim().max(500, 'Keep it under 500 characters.'),
+        name: Name,
+        proof: z
+          .string()
+          .trim()
+          .min(1, 'Add something that shows you’re a real person.')
+          .max(500, 'Keep your example of credibility under 500 characters.'),
+        heard: z
+          .string()
+          .min(1, 'Tell us how you heard about us.')
+          .max(120, 'Keep how you heard about us under 120 characters.'),
       })
       .safeParse({
         name: cleanLine(form.get('name')),
-        link: String(form.get('link') ?? ''),
-        teams: Number(form.get('teams') || NaN),
-        money: form.get('money'),
         // Browsers count a line break as one character and send it as two.
-        note: String(form.get('note') ?? '').replace(/\r\n/g, '\n'),
-      })
+        proof: String(form.get('proof') ?? '').replace(/\r\n/g, '\n'),
+        heard: heard === 'other' ? typedOther(form, 'heard_other') : HEARD.includes(heard) ? heard : '',
+      }),
+    d = readDetails(form)
+  if (!p.success && p.error.issues[0].path[0] === 'name') return { error: first(p.error) }
   if (!email.success) return { error: first(email.error) }
   if (!p.success) return { error: first(p.error) }
+  if (!d.success) return { error: first(d.error) }
   if (await tooMany('request', 6, DAY)) return { error: SLOW_DOWN }
   const db = serviceClient(),
     row = {
       email: email.data,
-      name: p.data.name,
-      link: p.data.link,
-      teams: p.data.teams,
-      paid: p.data.money === 'paid',
-      note: p.data.note || null,
+      ...p.data,
+      ...d.data,
       signed_in: !!viewer?.email,
     },
     failed = { error: 'That didn’t go through. Try again in a moment.' }
@@ -122,6 +170,7 @@ export async function requestLeague(_: FormState, form: FormData): Promise<FormS
         decided_at: null,
         decided_by: null,
         email_failed: false,
+        set_up_at: null,
         // Links in an earlier email described something else, so they stop working.
         review_token: randomUUID(),
       })
@@ -168,7 +217,7 @@ export async function decideRequest(_: FormState, form: FormData): Promise<FormS
       .update({ ...decided(to.data === 'approved'), decided_by: viewer.id })
       .eq('email', email.data)
       .in('status', from)
-      .select('name, email')
+      .select(ANSWERED)
   if (error) return { error: 'That was not saved. Try again.' }
   if (data.length && to.data !== 'removed') await answer(data[0], to.data === 'approved')
   revalidatePath('/admin')
@@ -187,20 +236,25 @@ export async function reviewRequest(_: FormState, form: FormData): Promise<FormS
     .update({ ...decided(to.data === 'approved'), decided_by: null })
     .eq('review_token', token.data)
     .eq('status', 'pending')
-    .select('name, email')
+    .select(ANSWERED)
   if (error) return { error: 'That was not saved. Try again.' }
   if (data.length) await answer(data[0], to.data === 'approved')
   revalidatePath('/request/[token]', 'page')
   revalidatePath('/admin')
   return {}
 }
+const ANSWERED = 'name, email, league_name, pay_by, money'
 const decided = (yes: boolean) => ({
   status: yes ? 'approved' : 'declined',
   decided_at: new Date().toISOString(),
   email_failed: false,
 })
-/** Tells the person. The pages show anyone the email didn't reach. */
-async function answer(r: { name: string; email: string }, yes: boolean) {
+/** Sets the league up if they have an account, then tells the person. The pages show anyone the email didn't reach. */
+async function answer(r: Parameters<typeof approvedEmail>[1], yes: boolean) {
+  if (yes) {
+    const { data: id } = await serviceClient().rpc('user_for_email', { p_email: r.email })
+    if (id) await setUpLeague(r.email, id)
+  }
   const site = process.env.NEXT_PUBLIC_APP_URL,
     sent =
       process.env.RESEND_API_KEY && site
@@ -213,6 +267,38 @@ async function answer(r: { name: string; email: string }, yes: boolean) {
   if (sent.ok) return
   console.error('request answer:', sent.error)
   await serviceClient().from('league_requests').update({ email_failed: true }).eq('email', r.email)
+}
+/**
+ * Turns an approved request into its league, once. Runs on approval for someone who has an
+ * account, and at sign-in for someone who doesn't yet, so only the address's owner gets it.
+ * If it can't be made, the request stays open and /start offers the same details again.
+ */
+async function setUpLeague(email: string, userId: string) {
+  const db = serviceClient(),
+    season = await getOpenSeason()
+  if (!season) return
+  const mark = (set_up_at: string | null) => db.from('league_requests').update({ set_up_at }).eq('email', email),
+    { data, error } = await mark(new Date().toISOString())
+      .eq('status', 'approved')
+      .is('set_up_at', null)
+      .select('name, league_name, teams, money, fee_cents, pay_by, pay_other, team_name')
+  if (error) console.error('set up league:', error.message)
+  const r = data?.[0]
+  if (!r) return
+  // An account that has never opened a page has no profile yet.
+  await db.from('profiles').upsert({ id: userId }, { onConflict: 'id', ignoreDuplicates: true })
+  const { data: profile } = await db.from('profiles').select('display_name').eq('id', userId).maybeSingle(),
+    made = await openLeague({ id: userId, name: profile?.display_name ?? null }, r.name, r as Details, season.year)
+  if ('error' in made) await mark(null)
+}
+/** Never stands between someone and signing in. */
+async function setUpAfterSignIn() {
+  try {
+    const viewer = await getViewer()
+    if (viewer?.email) await setUpLeague(viewer.email.toLowerCase(), viewer.id)
+  } catch (e) {
+    console.error('set up after sign-in:', e instanceof Error ? e.message : e)
+  }
 }
 /** Which leagues get recaps written by Claude. Their team names are read by it, so only leagues the owner trusts. */
 export async function setHandRecaps(form: FormData) {
@@ -269,6 +355,7 @@ export async function verifyCode(_: FormState, form: FormData): Promise<FormStat
     return { error: 'Too many tries. Use the link in the email instead.', email: p.data.email, notice: 'sent' }
   const { error } = await (await sessionClient()).auth.verifyOtp({ ...p.data, type: 'email' })
   if (error) return { error: 'That code is wrong or has expired.', email: p.data.email, notice: 'sent' }
+  await setUpAfterSignIn()
   redirect(safeNext(form.get('next')))
 }
 export async function confirmLink(_: FormState, form: FormData): Promise<FormState> {
@@ -285,6 +372,7 @@ export async function confirmLink(_: FormState, form: FormData): Promise<FormSta
     if (error)
       return { error: 'This link has expired, or was opened in a different browser from the one you asked on.' }
   }
+  await setUpAfterSignIn()
   redirect(safeNext(form.get('next')))
 }
 export async function signOut() {
@@ -293,20 +381,6 @@ export async function signOut() {
 }
 
 // ---- Leagues ----------------------------------------------------------------
-const Name = z
-  .string()
-  .regex(/\S\s+\S/, 'Enter your first and last name.')
-  .max(40, 'Keep names under 40 characters.')
-const TeamName = z
-  .string()
-  .min(1, 'Give your team a name.')
-  .max(40, 'Keep team names under 40 characters.')
-  .refine(readable, 'Give your team a name people can read.')
-const LeagueName = z
-  .string()
-  .min(3, 'League names need at least 3 characters.')
-  .max(60, 'Keep league names under 60 characters.')
-  .refine(readable, 'Give the league a name people can read.')
 const JOIN_ERRORS: Record<string, string> = {
   NO_INVITE: 'This invite link no longer works. Ask your League Manager for a new one.',
   REMOVED: 'You were removed from this league. Ask your League Manager for a new link if that was a mistake.',
@@ -329,32 +403,41 @@ async function addTeam(viewer: { id: string; name: string | null }, invite: stri
   return JOIN_ERRORS[error.message] ?? 'You could not be added. Try again.'
 }
 
+/** Another league for someone already approved. Their first one comes from their request. */
 export async function createLeague(_: FormState, form: FormData): Promise<FormState> {
-  const viewer = await requireViewer('/leagues/new')
+  const viewer = await requireViewer('/start')
   if (!(await mayCreate(viewer))) return { error: 'Your request to start a league hasn’t been approved yet.' }
-  const p = z
-    .object({
-      name: LeagueName,
-      fee: z.coerce.number('Enter the fee in dollars, or 0.').min(0).max(1000, 'Entry fees top out at $1,000.'),
-      note: z.string().trim().max(300),
-    })
-    .safeParse({ name: cleanLine(form.get('name')), fee: form.get('fee') || 0, note: form.get('note') ?? '' })
-  if (!p.success) return { error: first(p.error) }
-  const playing = form.get('playing') === 'on',
-    me = z
-      .object({ name: Name, team: TeamName })
-      .safeParse({ name: cleanLine(form.get('manager')), team: cleanLine(form.get('team')) })
-  if (playing && !me.success) return { error: first(me.error) }
+  const name = Name.safeParse(cleanLine(form.get('name'))),
+    d = readDetails(form)
+  if (!name.success) return { error: first(name.error) }
+  if (!d.success) return { error: first(d.error) }
   const season = await getOpenSeason()
   if (!season) return { error: 'The playoffs have started, so new leagues are closed until next season.' }
-  const db = serviceClient(),
-    mine = (await getMyLeagues(viewer)).filter((l) => l.year === season.year)
+  const mine = (await getMyLeagues(viewer)).filter((l) => l.year === season.year)
   if (mine.filter((l) => l.runs).length >= MAX_RUN) return { error: AT_RUN_CAP }
-  if (playing && mine.filter((l) => l.team).length >= MAX_JOINED)
-    return { error: `${AT_JOIN_CAP} You can still run this one: uncheck “I’m playing in this league too.”` }
+  if (d.data.team_name && mine.filter((l) => l.team).length >= MAX_JOINED)
+    return { error: `${AT_JOIN_CAP} You can still run this one: choose “No” for “Are You Playing Too?”` }
   if (await tooMany('create', 20, DAY, viewer.id)) return { error: SLOW_DOWN }
+  // If their request never became a league, this one takes its place.
+  if (viewer.email)
+    await serviceClient()
+      .from('league_requests')
+      .update({ set_up_at: new Date().toISOString() })
+      .eq('email', viewer.email.toLowerCase())
+      .is('set_up_at', null)
+  const made = await openLeague(viewer, name.data, d.data, season.year, viewer.isSuperAdmin)
+  if ('error' in made) return made
+  redirect(`/l/${made.slug}/settings`)
+}
+async function openLeague(
+  owner: { id: string; name: string | null },
+  manager: string,
+  d: Details,
+  year: number,
+  handRecaps = false,
+): Promise<{ slug: string } | { error: string }> {
   const base =
-      p.data.name
+      d.league_name
         .toLowerCase()
         .normalize('NFKD')
         .replace(/[^a-z0-9]+/g, '-')
@@ -362,24 +445,28 @@ export async function createLeague(_: FormState, form: FormData): Promise<FormSt
         .slice(0, 45) || 'league',
     slug = `${base}-${randomBytes(3).toString('hex')}`,
     invite = code()
-  const { error } = await db.from('leagues').insert({
-    slug,
-    name: p.data.name,
-    year: season.year,
-    commissioner_id: viewer.id,
-    invite_code: invite,
-    entry_fee_cents: Math.round(p.data.fee * 100),
-    payment_note: p.data.note || null,
-    hand_recaps: viewer.isSuperAdmin,
-  })
+  const { error } = await serviceClient()
+    .from('leagues')
+    .insert({
+      slug,
+      name: d.league_name,
+      year,
+      commissioner_id: owner.id,
+      invite_code: invite,
+      max_teams: d.teams,
+      entry_fee_cents: d.fee_cents,
+      // Players see how they can pay before the League Manager has added a single username.
+      payment_note: d.pay_by.length ? `Ways to pay: ${payLabels(d.pay_by, d.pay_other)}.` : null,
+      hand_recaps: handRecaps,
+    })
   if (error?.message === 'TOO_MANY_RUN') return { error: AT_RUN_CAP }
   if (error) {
     console.error('create league:', error.message)
     return { error: 'The league could not be created. Try again.' }
   }
   // The league exists either way. If this fails, its page still offers "Join as a player".
-  if (playing && me.success) await addTeam(viewer, invite, me.data.name, me.data.team)
-  redirect(`/l/${slug}/settings`)
+  if (d.team_name) await addTeam(owner, invite, manager, d.team_name)
+  return { slug }
 }
 export async function joinLeague(_: FormState, form: FormData): Promise<FormState> {
   const invite = String(form.get('code') ?? ''),

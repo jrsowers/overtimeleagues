@@ -44,7 +44,7 @@ export default async function Page() {
           </ul>
           {waiting.length > 0 && (
             <p className="mt-3 text-[13px] text-muted">
-              Approving emails them a link to set up their league. Denying emails them too, and they can ask again.
+              Approving sets up their league and emails them. Denying emails them too, and they can ask again.
             </p>
           )}
         </section>

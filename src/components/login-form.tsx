@@ -19,6 +19,10 @@ export function LoginForm({ next }: { next: string }) {
   if (state.notice !== 'sent')
     return (
       <form onSubmit={submit} className="space-y-4">
+        <p className="pb-2 text-[15px] leading-relaxed text-muted">
+          Enter the email you originally used to join your league below. We’ll email you a single use sign-in link.
+          There’s no username or password to worry about.
+        </p>
         {state.error && <Notice tone="error">{state.error}</Notice>}
         <input type="hidden" name="next" value={next} />
         <Field
@@ -29,10 +33,9 @@ export function LoginForm({ next }: { next: string }) {
           inputMode="email"
           required
           defaultValue={state.email}
-          hint="We’ll email you a sign-in link. There’s no password."
         />
         <button className="btn w-full" disabled={pending}>
-          {pending ? 'Sending…' : 'Email me a link'}
+          {pending ? 'Sending…' : 'Send Me A Sign In Link'}
         </button>
       </form>
     )

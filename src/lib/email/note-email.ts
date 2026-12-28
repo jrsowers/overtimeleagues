@@ -1,5 +1,8 @@
 /** Short emails: a heading, plain paragraphs and a link or two. Everything typed by a person is escaped. */
+import { money } from '@/lib/format'
+import { MONEY, payLabels, type Money } from '@/lib/league-request'
 import { MAX_RUN } from '@/lib/limits'
+import { METHODS } from '@/lib/payments/methods'
 import { esc, type Mail } from './recap-email'
 
 const FROM = 'Overtime Leagues <updates@overtimeleagues.com>'
@@ -75,20 +78,27 @@ export function updateEmail(i: {
 const hello = (name: string) => `Hi ${name.trim().split(/\s+/)[0]},`
 const ASKED =
   'You’re getting this because this address was used to request a league at overtimeleagues.com. If that wasn’t you, you can ignore this email.'
-export const approvedEmail = (site: string, r: { name: string; email: string }) =>
-  note({
+export function approvedEmail(
+  site: string,
+  r: { name: string; email: string; league_name: string; money: string; pay_by: string[] },
+) {
+  const apps = METHODS.filter((m) => r.money !== 'free' && r.pay_by.includes(m.type)).map((m) => m.name)
+  return note({
     subject: 'You’re approved to start an Overtime League',
     heading: 'You’re approved',
     text: `${hello(r.name)}
 
-You can now start your own Overtime League.
+You’re now a League Manager, and ${r.league_name} is set up with the details you sent us.
 
-Sign in with this email address (${r.email}), name your league, and share the invite link with your players. Everyone builds one roster, and rosters lock an hour before the first Wild Card kickoff.
+Sign in with this email address (${r.email}) to open it.${apps.length ? ` First, go to League Settings and add your ${new Intl.ListFormat('en-US').format(apps)} details so people can pay you.` : ''}
 
-You can run up to ${MAX_RUN} leagues this postseason.`,
-    links: [{ href: `${site}/leagues/new`, text: 'Create your league' }],
+Then share the invite link with your players. Everyone builds one roster, and rosters lock an hour before the first Wild Card kickoff.
+
+You can change anything about your league until rosters lock, and you can run up to ${MAX_RUN} leagues this postseason.`,
+    links: [{ href: `${site}/dashboard`, text: 'Open your league' }],
     footer: ASKED,
   })
+}
 export const deniedEmail = (site: string, r: { name: string }) =>
   note({
     subject: 'About your Overtime League request',
@@ -97,7 +107,7 @@ export const deniedEmail = (site: string, r: { name: string }) =>
 
 Thanks for asking to start an Overtime League. We weren’t able to approve your request.
 
-If you’d like to try again, send a new request and tell us a bit more about who’s playing. A link that clearly shows who you are helps most.
+If you’d like to try again, send a new request and tell us a bit more about yourself. A link that clearly shows who you are helps most.
 
 You can still play this postseason. All you need is an invite link from someone who’s running a league.`,
     links: [{ href: `${site}/start`, text: 'Send a new request' }],
@@ -109,10 +119,15 @@ export const requestEmail = (
   r: {
     name: string
     email: string
-    link: string
+    proof: string
+    heard: string
+    league_name: string
     teams: number
-    paid: boolean
-    note: string | null
+    money: string
+    fee_cents: number
+    pay_by: string[]
+    pay_other: string | null
+    team_name: string | null
     signed_in: boolean
   },
   token: string,
@@ -124,10 +139,23 @@ export const requestEmail = (
     facts: [
       ['Name', r.name],
       ['Email', `${r.email}${r.signed_in ? '' : ' (not confirmed yet)'}`],
-      ['Link', r.link],
-      ['Teams expected', String(r.teams)],
-      ['Entry fee', r.paid ? 'Yes, a paid league' : 'No, a free league'],
-      ['Who’s playing', r.note ?? 'Left blank'],
+      ['Example of credibility', r.proof],
+      ['Heard about us', r.heard],
+      ['League name', r.league_name],
+      ['Number of teams', String(r.teams)],
+      ['Free or paid', MONEY[r.money as Money]],
+      ...(r.money === 'free'
+        ? []
+        : ([
+            [
+              'Expected entry fee',
+              r.fee_cents
+                ? `${money(r.fee_cents)} (${money(r.fee_cents * r.teams)} estimated prize pool)`
+                : 'Not decided',
+            ],
+            ['Ways to pay', payLabels(r.pay_by, r.pay_other) || 'Not decided'],
+          ] as [string, string][])),
+      ['Playing too', r.team_name ? `Yes, as ${r.team_name}` : 'No'],
     ],
     links: [
       { href: `${site}/request/${token}?do=approve`, text: 'Approve Request' },

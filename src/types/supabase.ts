@@ -580,10 +580,10 @@ export type Database = {
         ]
       }
       league_requests: {
-        Row: { created_at: string; decided_at: string | null; decided_by: string | null; email: string; email_failed: boolean; review_token: string; link: string; name: string; note: string | null; paid: boolean; signed_in: boolean; status: string; teams: number }
+        Row: { created_at: string; decided_at: string | null; decided_by: string | null; email: string; email_failed: boolean; fee_cents: number; heard: string; league_name: string; money: string; name: string; pay_by: string[]; pay_other: string | null; proof: string; review_token: string; set_up_at: string | null; signed_in: boolean; status: string; team_name: string | null; teams: number }
         ComputedFields: never
-        Insert: { created_at?: string; decided_at?: string | null; decided_by?: string | null; email: string; email_failed?: boolean; review_token?: string; link: string; name: string; note?: string | null; paid: boolean; signed_in?: boolean; status?: string; teams: number }
-        Update: { created_at?: string; decided_at?: string | null; decided_by?: string | null; email?: string; email_failed?: boolean; review_token?: string; link?: string; name?: string; note?: string | null; paid?: boolean; signed_in?: boolean; status?: string; teams?: number }
+        Insert: { created_at?: string; decided_at?: string | null; decided_by?: string | null; email: string; email_failed?: boolean; fee_cents?: number; heard: string; league_name: string; money: string; name: string; pay_by?: string[]; pay_other?: string | null; proof: string; review_token?: string; set_up_at?: string | null; signed_in?: boolean; status?: string; team_name?: string | null; teams: number }
+        Update: { created_at?: string; decided_at?: string | null; decided_by?: string | null; email?: string; email_failed?: boolean; fee_cents?: number; heard?: string; league_name?: string; money?: string; name?: string; pay_by?: string[]; pay_other?: string | null; proof?: string; review_token?: string; set_up_at?: string | null; signed_in?: boolean; status?: string; team_name?: string | null; teams?: number }
         Relationships: []
       }
       league_updates: {
@@ -714,6 +714,7 @@ export type Database = {
     Functions: {
       admin_leagues: { Args: { p_year: number }; Returns: Json }
       claim_update_emails: { Args: { p_cap: number; p_only?: string }; Returns: Json }
+      user_for_email: { Args: { p_email: string }; Returns: string | null }
       super_admin_emails: { Args: Record<PropertyKey, never>; Returns: Json }
       allow_try: { Args: { p_key: string; p_limit: number; p_seconds: number }; Returns: boolean }
       join_league: {

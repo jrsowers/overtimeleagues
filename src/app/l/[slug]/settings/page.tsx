@@ -67,6 +67,10 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
     owing = v.entries.length - paid,
     pay = new Map(data.payments.map((p) => [p.id, p])),
     methods = new Map(readMethods(v.league.payment_methods).map((m) => [m.type, formValue(m)])),
+    // Named on the form that set the league up, with no username yet.
+    promised = METHODS.filter((m) => !methods.has(m.type) && v.league.payment_note?.includes(m.name)).map(
+      (m) => m.name,
+    ),
     split = v.league.prize_split?.join(',') ?? ''
   return (
     <>
@@ -314,6 +318,12 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
                 {fee > 0 && !methods.size && !v.league.payment_note && !v.previewSettings && (
                   <Notice tone="error">
                     <strong>Add at least one way to pay.</strong> Right now, new teams are told to ask you how.
+                  </Notice>
+                )}
+                {fee > 0 && promised.length > 0 && !v.previewSettings && (
+                  <Notice tone="warn">
+                    <strong>Add your {promised.join(', ')} details.</strong> Your league says people can pay that way,
+                    but not where to send it.
                   </Notice>
                 )}
                 <Notice tone="warn">

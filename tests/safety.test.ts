@@ -1,3 +1,4 @@
+import { withLinks } from '@/lib/league-request'
 import { describe, expect, it } from 'vitest'
 import { cleanLine, readable } from '@/lib/clean-text'
 import { parseMethods } from '@/lib/payments/methods'
@@ -49,5 +50,29 @@ describe('names', () => {
   it('leaves real names alone', () => {
     for (const n of ['Zoë Núñez', 'O’Brien-Smith', '李小龙 Lee', '🏴‍☠️ Raiders', '👨‍👩‍👧 Family'])
       expect(cleanLine(n)).toBe(n.normalize('NFC'))
+  })
+})
+
+describe('links in what a stranger typed', () => {
+  const links = (t: string) =>
+    withLinks(t)
+      .filter((w) => w.href)
+      .map((w) => w.href)
+  it('links web addresses and nothing else', () => {
+    expect(links('I am instagram.com/al, or see https://al.example/me.')).toEqual([
+      'https://instagram.com/al',
+      'https://al.example/me',
+    ])
+    expect(links('javascript:alert(1) data:text/html,x al@example.com https://bank.com@evil.example/ etc.So')).toEqual(
+      [],
+    )
+  })
+  it('keeps every character', () => {
+    const t = 'Hi, (see al.com/x).\n\nThanks!  Al'
+    expect(
+      withLinks(t)
+        .map((w) => w.text)
+        .join(''),
+    ).toBe(t)
   })
 })

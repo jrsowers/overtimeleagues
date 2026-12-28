@@ -147,19 +147,28 @@ describe('a message from the League Manager', () => {
     expect(m.text).toContain('https://example.test/email/tok')
     expect(m.headers['List-Unsubscribe']).toBe('<https://example.test/api/email/stop/tok>')
   })
-  it('sends an approved person to the page that creates a league', () => {
-    const a = approvedEmail('https://example.test', { name: '<i>Al</i>', email: 'al@example.test' })
-    expect(a.html).toContain('https://example.test/leagues/new')
+  it('tells an approved person their league is ready, and what is missing', () => {
+    const to = { name: '<i>Al</i>', email: 'al@example.test', league_name: 'Us & <i>Them</i>', money: 'paid' },
+      a = approvedEmail('https://example.test', { ...to, pay_by: ['venmo', 'zelle', 'cash'] })
+    expect(a.html).toContain('https://example.test/dashboard')
+    expect(a.text).toContain('Us & <i>Them</i> is set up')
+    expect(a.text).toContain('add your Venmo and Zelle details')
+    expect(approvedEmail('https://example.test', { ...to, pay_by: ['cash'] }).text).not.toContain('League Settings')
     expect(a.html).not.toContain('<i>')
   })
   it('puts the whole request in front of the Super Admin, with both answers and no Reply-To', () => {
     const r = {
         name: 'Al <b>Example</b>',
         email: 'al@example.test',
-        link: 'https://example.test/?a=1&b="2"',
+        proof: 'https://example.test/?a=1&b="2"\n<a href="https://evil.test">Approve Request</a>',
+        heard: 'A flyer',
+        league_name: 'The Office',
         teams: 12,
-        paid: true,
-        note: 'The office\n<a href="https://evil.test">Approve Request</a>',
+        money: 'paid',
+        fee_cents: 2000,
+        pay_by: ['venmo', 'other'],
+        pay_other: 'Beer',
+        team_name: 'Al’s Pals',
         signed_in: false,
       },
       m = requestEmail('https://example.test', r, 'tok')
@@ -167,10 +176,14 @@ describe('a message from the League Manager', () => {
     expect(m.reply_to).toBeUndefined()
     for (const part of [
       'al@example.test (not confirmed yet)',
-      r.link,
-      'Teams expected: 12',
-      'paid league',
-      'The office',
+      r.proof,
+      'Heard about us: A flyer',
+      'League name: The Office',
+      'Number of teams: 12',
+      'Free or paid: Paid',
+      '$20 ($240 estimated prize pool)',
+      'Ways to pay: Venmo, Beer',
+      'Yes, as Al’s Pals',
     ])
       expect(m.text).toContain(part)
     expect([...m.html.matchAll(/href="([^"]*)"/g)].map((x) => x[1])).toEqual([

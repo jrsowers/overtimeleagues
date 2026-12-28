@@ -15,7 +15,8 @@ const STEPS = [
 /** The same page for everyone. Signed-in people get a way to their leagues, which live at /dashboard. */
 export default async function Home() {
   const viewer = await getViewer(),
-    quiet = 'tap-target inline-flex items-center whitespace-nowrap px-2 text-[14.5px] font-medium hover:underline'
+    quiet =
+      'tap-target inline-flex items-center whitespace-nowrap px-1.5 text-[14.5px] sm:px-2 font-medium hover:underline'
   return (
     <main className="relative flex min-h-dvh flex-col overflow-hidden bg-[#0c1a35] text-[#f5f8fd]">
       <Gridiron faint />
@@ -32,7 +33,10 @@ export default async function Home() {
                 Sign In
               </Link>
               {/* The smallest phones have no room for it, and the same button is just below. */}
-              <Link href="/start" className="btn btn-accent !hidden whitespace-nowrap !px-3.5 min-[390px]:!inline-flex">
+              <Link
+                href="/start"
+                className="btn btn-accent !hidden whitespace-nowrap !px-2.5 !text-[13px] sm:!px-4 sm:!text-[14px] min-[390px]:!inline-flex"
+              >
                 Start A League
               </Link>
             </>

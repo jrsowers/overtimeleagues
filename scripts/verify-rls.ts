@@ -45,6 +45,7 @@ async function main() {
     ['claim_update_emails', { p_cap: 1 }],
     ['admin_leagues', { p_year: 1 }],
     ['super_admin_emails', {}],
+    ['user_for_email', { p_email: 'x' }],
     ['league_lock_at', { p_league: nil }],
     ['trigger_sync', {}],
   ] as const) {
@@ -54,7 +55,7 @@ async function main() {
       console.log(`OPEN   ${fn}(): ${error?.code ?? 'allowed'}`)
     }
   }
-  console.log(bad ? `${bad} problem(s)` : `closed: ${TABLES.length} tables and 10 functions`)
+  console.log(bad ? `${bad} problem(s)` : `closed: ${TABLES.length} tables and 11 functions`)
   process.exit(bad ? 1 : 0)
 }
 main()

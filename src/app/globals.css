@@ -333,6 +333,14 @@ body {
   border-color: var(--border);
   cursor: not-allowed;
 }
+/* For a number with its own plus and minus buttons beside it. */
+.no-spin {
+  appearance: textfield;
+}
+.no-spin::-webkit-inner-spin-button,
+.no-spin::-webkit-outer-spin-button {
+  appearance: none;
+}
 .btn {
   display: inline-flex;
   align-items: center;
@@ -342,8 +350,11 @@ body {
   min-width: 44px;
   padding: 8px 18px;
   border-radius: 6px;
-  font-size: 14.5px;
+  font-size: 14px;
   font-weight: 600;
+  letter-spacing: 0.03em;
+  text-align: center;
+  text-transform: uppercase;
   background: var(--brand);
   color: var(--brand-ink);
   transition: background 120ms;
@@ -366,10 +377,11 @@ body {
 }
 .btn-accent {
   background: var(--accent);
-  color: var(--accent-ink);
+  color: #fff;
+  font-weight: 700;
 }
 .btn-accent:hover {
-  background: #ff8a3d;
+  background: #dd5f12;
 }
 
 /* ---- GRIDIRON --------------------------------------------- */

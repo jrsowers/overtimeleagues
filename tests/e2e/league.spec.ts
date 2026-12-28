@@ -18,7 +18,7 @@ async function person(browser: Browser, email: string, start = '/') {
   await page.goto(start === '/' ? '/login' : start)
   if (start !== '/') await page.getByRole('link', { name: 'Continue with email' }).click()
   await page.getByLabel('Email').fill(email)
-  await page.getByRole('button', { name: 'Email me a link' }).click()
+  await page.getByRole('button', { name: 'Send Me A Sign In Link' }).click()
   await page.getByLabel('Or enter the code').fill('246810')
   await page.getByRole('button', { name: 'Sign in' }).click()
   await page.waitForURL((u) => !u.pathname.startsWith('/login'))
@@ -99,48 +99,118 @@ test('the homepage leads to starting a league or signing in', async ({ browser }
 })
 test('starting a league takes a request, and only the Super Admin can approve it', async ({ browser }) => {
   owner = await person(browser, 'owner@example.test')
+  // The old address still works.
   await owner.goto('/leagues/new')
   await expect(owner).toHaveURL(/\/start$/)
   const p = await (await browser.newContext()).newPage(),
-    ask = async (email: string, link: string) => {
+    fill = async (page: Page, proof: string, league: string) => {
+      await page.getByLabel('Your Name').fill('Olly Example')
+      await page.getByLabel('Example Of Credibility').fill(proof)
+      await page.getByLabel('How Did You Hear About Us?').selectOption('Other')
+      await page.getByLabel('Tell Us Where').fill('A flyer')
+      await page.getByLabel('League Name').fill(league)
+      await page.getByLabel('Number Of Teams Playing').fill('12')
+    },
+    submit = async (page: Page) => {
+      await page.getByRole('button', { name: 'Submit Request' }).click()
+      await page.getByRole('dialog').getByRole('button', { name: 'Submit Request' }).click()
+    },
+    ask = async (email: string, proof: string, league = 'The <b>Office</b>') => {
       await p.goto('/')
       await p.getByRole('link', { name: 'Start A League' }).last().click()
-      await p.getByLabel('Your name').fill('Olly <b>Example</b>')
-      await p.getByLabel('Email').fill(email)
-      await p.getByLabel('A link that shows who you are').fill(link)
-      await p.getByLabel('How many teams do you expect?').fill('12')
-      await p.getByLabel('Yes, there’s an entry fee').check()
-      await p.getByLabel('Who’s playing?').fill('The office')
-      await p.getByRole('button', { name: 'Send my request' }).click()
+      await p.getByLabel('Your Email Address').fill(email)
+      await fill(p, proof, league)
+      await p.getByLabel('Free Or Paid?').selectOption('Paid')
+      await p.getByLabel('Expected Entry Fee').fill('20')
+      await expect(p.getByText('Estimated prize pool: $240 ($20 × 12 teams).')).toBeVisible()
+      await p.getByLabel('Venmo').check()
+      await p.getByLabel('Cash / In Person').check()
+      await p.getByLabel('Other', { exact: true }).check()
+      await p.getByLabel('Other Way To Pay').fill('Pay me at the party')
+      await p.getByRole('radio', { name: 'No' }).check()
     }
-  await ask('Owner@Example.test', 'javascript:alert(1)')
-  await expect(p.getByText('Paste the full address of the page')).toBeVisible()
+  await ask('Owner@Example.test', 'javascript:alert(1) or instagram.com/olly.')
+  // The questions about money and a team only show when they apply.
+  await p.getByLabel('Free Or Paid?').selectOption('Free')
+  await expect(p.getByLabel('Expected Entry Fee')).toHaveCount(0)
+  await expect(p.getByLabel('Venmo')).toHaveCount(0)
+  await p.getByLabel('Free Or Paid?').selectOption('Unsure')
+  await expect(p.getByLabel('Expected Entry Fee')).toHaveValue('20')
+  await expect(p.getByLabel('Your Team Name')).toHaveCount(0)
+  await p.getByLabel('Free Or Paid?').selectOption('Paid')
+  await p.getByRole('button', { name: 'One more team' }).click()
+  await expect(p.getByLabel('Number Of Teams Playing')).toHaveValue('13')
+  await p.getByRole('button', { name: 'Submit Request' }).click()
+  const check = p.getByRole('dialog')
+  await expect(check.getByRole('heading', { name: 'Hold on! Let’s make sure everything looks right.' })).toBeVisible()
+  await expect(check).toContainText('$20 per team')
+  await expect(check).toContainText('$260')
+  await expect(check).toContainText('Venmo, Cash / In Person, Pay me at the party')
+  await p.setViewportSize({ width: 390, height: 844 })
+  await p.screenshot({ path: 'test-results/check-390.png' })
+  await p.setViewportSize({ width: 1280, height: 900 })
+  await p.screenshot({ path: 'test-results/check-1280.png' })
+  // Looking it over sends nothing, and going back keeps every answer.
+  await check.getByRole('button', { name: 'Edit Details' }).click()
+  await expect(check).toBeHidden()
+  expect(await sql('select * from league_requests')).toEqual([])
   await p.screenshot({ path: 'test-results/request.png', fullPage: true })
-  await p.getByLabel('A link that shows who you are').fill('instagram.com/olly')
-  await p.getByRole('button', { name: 'Send my request' }).click()
+  await p.getByRole('button', { name: 'One fewer team' }).click()
+  await submit(p)
   await expect(p.getByText('Your request is in.')).toBeVisible()
   // Someone else can't rewrite a request that is waiting.
   await ask('owner@example.test', 'https://evil.example/')
+  await submit(p)
   await expect(p.getByText('Your request is in.')).toBeVisible()
-  expect(await sql('select email, link, teams, paid, status from league_requests')).toEqual([
-    { email: 'owner@example.test', link: 'https://instagram.com/olly', teams: 12, paid: true, status: 'pending' },
+  expect(
+    await sql(
+      'select email, name, proof, heard, league_name, teams, money, fee_cents, pay_by, pay_other, team_name, status from league_requests',
+    ),
+  ).toEqual([
+    {
+      email: 'owner@example.test',
+      name: 'Olly Example',
+      proof: 'javascript:alert(1) or instagram.com/olly.',
+      heard: 'A flyer',
+      league_name: 'The <b>Office</b>',
+      teams: 12,
+      money: 'paid',
+      fee_cents: 2000,
+      pay_by: ['venmo', 'cash', 'other'],
+      pay_other: 'Pay me at the party',
+      team_name: null,
+      status: 'pending',
+    },
   ])
+  // The server checks for itself, whatever the browser let through.
   await ask('nobody@example.test', 'example.com')
+  await p.locator('form').evaluate((f: HTMLFormElement) => (f.noValidate = true))
+  await p.getByLabel('Number Of Teams Playing').fill('3')
+  await submit(p)
+  await expect(p.getByText('A league needs at least 4 teams.')).toBeVisible()
+  await p.getByLabel('Number Of Teams Playing').fill('201')
+  await submit(p)
+  await expect(p.getByText('Leagues top out at 200 teams.')).toBeVisible()
+  await p.getByLabel('Number Of Teams Playing').fill('10')
+  await submit(p)
   await expect(p.getByText('Your request is in.')).toBeVisible()
   await owner.goto('/start')
   await expect(owner.getByText('Your request is in.')).toBeVisible()
   // Only the address's proven owner can correct a request that is waiting.
   const key = () => sql(`select review_token from league_requests where email = 'owner@example.test'`),
     [first] = await key()
-  await owner.getByText('Send it again with different details').click()
-  await owner.getByLabel('Your name').fill('Olly <b>Example</b>')
-  await owner.getByLabel('A link that shows who you are').fill('instagram.com/olly.example')
-  await owner.getByLabel('How many teams do you expect?').fill('12')
-  await owner.getByLabel('Yes, there’s an entry fee').check()
-  await owner.getByRole('button', { name: 'Send my request' }).click()
+  // The key that approves a request never reaches the person asking.
+  expect(await owner.content()).not.toContain(first.review_token)
+  await owner.getByText('Change my request').click()
+  await expect(owner.getByLabel('League Name')).toHaveValue('The <b>Office</b>')
+  await fill(owner, 'instagram.com/olly.example', 'Second League')
+  await owner.getByLabel('Free Or Paid?').selectOption('Free')
+  await owner.getByRole('radio', { name: 'Yes' }).check()
+  await owner.getByLabel('Your Team Name').fill('Commish Crew')
+  await submit(owner)
   await expect
-    .poll(() => sql(`select link, signed_in from league_requests where email = 'owner@example.test'`))
-    .toEqual([{ link: 'https://instagram.com/olly.example', signed_in: true }])
+    .poll(() => sql(`select proof, signed_in, team_name from league_requests where email = 'owner@example.test'`))
+    .toEqual([{ proof: 'instagram.com/olly.example', signed_in: true, team_name: 'Commish Crew' }])
   expect((await key())[0].review_token).not.toBe(first.review_token)
 
   // The page doesn't exist for anyone else, signed in or not.
@@ -164,9 +234,10 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await expect(admin.getByRole('heading', { name: 'Waiting for you (2)' })).toBeVisible()
   await admin.screenshot({ path: 'test-results/admin.png', fullPage: true })
   const card = (email: string) => admin.getByRole('listitem').filter({ hasText: email })
-  await expect(
-    card('owner@example.test').getByRole('link', { name: 'https://instagram.com/olly.example' }),
-  ).toHaveAttribute('rel', /noopener/)
+  await expect(card('owner@example.test').getByRole('link', { name: 'instagram.com/olly.example' })).toHaveAttribute(
+    'rel',
+    /noopener/,
+  )
   await card('nobody@example.test').getByRole('button', { name: 'Deny' }).click()
   await card('owner@example.test').getByRole('button', { name: 'Approve' }).click()
   await expect(admin.getByRole('heading', { name: 'Waiting for you (0)' })).toBeVisible()
@@ -175,6 +246,7 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await expect(admin.getByText('Email didn’t send', { exact: true })).toHaveCount(2)
   // Turned down once, they can ask again.
   await ask('nobody@example.test', 'example.com/me')
+  await submit(p)
   await expect(p.getByText('Your request is in.')).toBeVisible()
   // The links in the Super Admin's email work with no sign-in, but opening one decides nothing.
   const waiting = () => sql(`select status, review_token from league_requests where email = 'nobody@example.test'`),
@@ -183,7 +255,7 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await p.goto(`/request/${review_token}?do=deny`)
   await expect(p.getByRole('button', { name: 'Deny Request' })).toBeVisible()
   await p.goto(`/request/${review_token}?do=approve`)
-  await expect(p.getByText('https://example.com/me')).toBeVisible()
+  await expect(p.getByRole('link', { name: 'example.com/me' })).toBeVisible()
   expect((await waiting())[0].status).toBe('pending')
   await p.screenshot({ path: 'test-results/review.png', fullPage: true })
   const late = await p.context().newPage()
@@ -195,29 +267,58 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await late.getByRole('button', { name: 'Deny Request' }).click()
   await expect(late.getByRole('heading', { name: 'Approved' })).toBeVisible()
   expect((await waiting())[0].status).toBe('approved')
+  // Approved with no account yet: the league is made the first time they sign in, once, from what they sent.
+  const leagues = () =>
+    sql(`select name, max_teams, entry_fee_cents, payment_note, hand_recaps from leagues where name like 'The <b>%'`)
+  expect(await leagues()).toEqual([])
+  for (let i = 0; i < 2; i++) {
+    const them = await person(browser, 'nobody@example.test')
+    await expect(them).toHaveURL(/\/dashboard$/)
+    await expect(them.getByText('The <b>Office</b>')).toHaveCount(1)
+    if (i) {
+      await them.getByText('The <b>Office</b>').click()
+      await them.waitForURL('**/l/**')
+      await them.goto(`${them.url().replace(/(\/l\/[^/]+).*/, '$1')}/settings`)
+      await expect(them.getByText('Add your Venmo details.')).toBeVisible()
+    }
+    await them.context().close()
+  }
+  expect(await leagues()).toEqual([
+    {
+      name: 'The <b>Office</b>',
+      max_teams: 12,
+      entry_fee_cents: 2000,
+      payment_note: 'Ways to pay: Venmo, Cash / In Person, Pay me at the party.',
+      hand_recaps: false,
+    },
+  ])
   await p.goto('/request/00000000-0000-4000-8000-000000000000?do=approve')
   await expect(p.getByText('This link no longer works.')).toBeVisible()
 })
 test('an approved person creates leagues and plays in them, five at most', async () => {
+  // Approval already made the league they described, with their team in it.
+  await owner.goto('/dashboard')
+  await owner.getByRole('link', { name: /Second League/ }).click()
+  await owner.waitForURL(/\/l\/second-league-\w+/)
+  second = owner.url().replace(/.*(\/l\/[^/]+).*/, '$1')
+  await owner.goto(`${second}/settings`)
+  await expect(owner.getByText('Commish Crew')).toBeVisible()
   await owner.goto('/dashboard')
   await owner.getByRole('link', { name: 'Create a league' }).click()
-  await owner.getByLabel('League name').fill('Second League')
-  await owner.getByLabel('Entry fee per team').fill('0')
-  await owner.getByLabel('Your full name').fill('Olly Example')
-  await owner.getByLabel('Your team name').fill('Commish Crew')
-  await owner.getByRole('button', { name: 'Create league' }).click()
-  await owner.waitForURL(/\/l\/second-league-\w+\/settings/)
-  second = owner.url().replace(/.*(\/l\/[^/]+).*/, '$1')
-  await expect(owner.getByText('Commish Crew')).toBeVisible()
-  await owner.goto('/leagues/new')
-  await owner.getByLabel('League name').fill('Test League')
-  await owner.getByLabel('How should people pay you?').fill('Pay me at the party')
-  await owner.getByLabel('I’m playing in this league too').uncheck()
-  await owner.getByRole('button', { name: 'Create league' }).click()
+  await expect(owner.getByLabel('Example Of Credibility')).toHaveCount(0)
+  await owner.getByLabel('Your Name').fill('Olly Example')
+  await owner.getByLabel('League Name').fill('Test League')
+  await owner.getByLabel('Number Of Teams Playing').fill('20')
+  await owner.getByLabel('Free Or Paid?').selectOption('Paid')
+  await owner.getByLabel('Expected Entry Fee').fill('10')
+  await owner.getByLabel('Other', { exact: true }).check()
+  await owner.getByLabel('Other Way To Pay').fill('Pay me at the party')
+  await owner.getByRole('radio', { name: 'No' }).check()
+  await owner.getByRole('button', { name: 'Create League' }).click()
   await owner.waitForURL(/\/l\/test-league-\w+\/settings/)
   const five = `insert into leagues (slug, name, year, commissioner_id, invite_code) select 'filler-' || n, 'Filler ' || n, 2026, (select id from auth.users where email = 'owner@example.test'), 'f' || n from generate_series(1, 3) n`
   await sql(five)
-  await owner.goto('/leagues/new')
+  await owner.goto('/start')
   await expect(owner.getByText('You’re running 5 leagues')).toBeVisible()
   await sql(`delete from leagues where slug like 'filler-%'`)
   await owner.goto(
@@ -500,12 +601,12 @@ test('pages before lock fit every screen', async ({ browser }) => {
   test.setTimeout(180_000)
   const guest = await (await browser.newContext()).newPage()
   const [{ review_token }] = await sql(
-    `insert into league_requests (email, name, link, teams, paid, note) values ('wide@example.test', 'Wide Example', 'https://example.com/${'long'.repeat(20)}', 10, false, 'Friends') returning review_token`,
+    `insert into league_requests (email, name, proof, heard, league_name, teams, money, fee_cents, pay_by, pay_other, team_name) values ('wide@example.test', 'Wide Example', 'See https://example.com/' || repeat('long', 20) || ' for more about me.', 'A friend or family member', 'Wide League', 10, 'paid', 2500, '{paypal,venmo,zelle,cashapp,cash,other}', repeat('W', 100), 'Wide Team') returning review_token`,
   )
   // Two at a time: the stand-in database answers one question at a time, and more than this times out.
   await Promise.all([
     audit(browser, guest, ['/', '/login', '/start', `/request/${review_token}?do=approve`]),
-    audit(browser, owner, ['/leagues/new', `${league}/settings`]),
+    audit(browser, owner, ['/start', `${league}/settings`]),
   ])
   await Promise.all([
     audit(browser, player, [
@@ -518,7 +619,7 @@ test('pages before lock fit every screen', async ({ browser }) => {
       `${league}/recaps`,
       `${league}/rules`,
     ]),
-    audit(browser, admin, ['/admin', '/dashboard', '/leagues/new']),
+    audit(browser, admin, ['/admin', '/dashboard', '/start']),
   ])
   await audit(browser, freeloader, [`${league}/pay`, `${league}/roster`, league])
 })
@@ -647,7 +748,7 @@ test('once the league starts, nobody can change a roster or a setting', async ()
   await player.goto(league)
   await expect(player.getByText('Good luck, everyone')).toBeVisible()
   await expect(player.getByText('Payment recorded after kickoff:')).toBeVisible()
-  await owner.goto('/leagues/new')
+  await owner.goto('/start')
   await expect(owner.getByText('new leagues are closed until next season')).toBeVisible()
 })
 test('the leaderboard names everyone, shows the games and sorts both ways', async () => {
@@ -716,7 +817,7 @@ test('the stock email link signs in the browser that asked, and no other', async
   const asked = await (await browser.newContext()).newPage()
   await asked.goto('/login')
   await asked.getByLabel('Email').fill('stock@example.test')
-  await asked.getByRole('button', { name: 'Email me a link' }).click()
+  await asked.getByRole('button', { name: 'Send Me A Sign In Link' }).click()
   await expect(asked.getByText('for your sign-in link')).toBeVisible()
   const other = await (await browser.newContext()).newPage()
   await other.goto(link)

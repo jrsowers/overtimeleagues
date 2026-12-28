@@ -20,6 +20,9 @@ const config: NextConfig = {
   // The end-to-end tests build into their own folder, beside a running dev server.
   distDir: process.env.NEXT_DIST_DIR ?? '.next',
   poweredByHeader: false,
+  async redirects() {
+    return [{ source: '/leagues/new', destination: '/start', permanent: true }]
+  },
   async headers() {
     return [
       {

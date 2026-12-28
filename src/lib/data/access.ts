@@ -35,17 +35,21 @@ export async function requireViewer(next: string): Promise<Viewer> {
 /** Approval belongs to the email address, whether it came before or after the account. */
 export const getMyRequest = cache(async (viewer: Viewer) => {
   if (!viewer.email) return null
-  const r = ok(
+  return ok(
     await serviceClient()
       .from('league_requests')
-      .select('status')
+      // Never the review token: it approves the request, and this reaches the applicant's browser.
+      .select(
+        'status, name, proof, heard, league_name, teams, money, fee_cents, pay_by, pay_other, team_name, set_up_at',
+      )
       .eq('email', viewer.email.toLowerCase())
       .maybeSingle(),
     'request',
   )
-  return (r?.status ?? null) as 'pending' | 'approved' | 'declined' | null
 })
-export const mayCreate = async (viewer: Viewer) => viewer.isSuperAdmin || (await getMyRequest(viewer)) === 'approved'
+export type MyRequest = NonNullable<Awaited<ReturnType<typeof getMyRequest>>>
+export const mayCreate = async (viewer: Viewer) =>
+  viewer.isSuperAdmin || (await getMyRequest(viewer))?.status === 'approved'
 
 /** League, season and the viewer's standing in it. Outsiders get the same 404 as a league that does not exist. */
 export const getLeague = cache(async (slug: string) => {

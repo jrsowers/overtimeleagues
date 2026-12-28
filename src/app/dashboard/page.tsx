@@ -28,7 +28,7 @@ export default async function Page() {
               Super Admin
             </Link>
           )}
-          <Link className="btn" href={approved ? '/leagues/new' : '/start'}>
+          <Link className="btn" href="/start">
             {approved ? 'Create a league' : 'Request to start a league'}
           </Link>
         </div>

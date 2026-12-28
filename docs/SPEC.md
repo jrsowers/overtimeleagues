@@ -35,7 +35,9 @@
 
 ## Starting a league
 
-- Anyone can ask at `/start`: name, email, a link that shows who they are, how many teams, free or paid, and an optional note.
+- Anyone can ask at `/start`. The form covers who they are (name, email, an example of credibility, how they heard) and the league (name, 4 to 200 teams, free, paid or unsure, expected fee, ways to pay, and their team if they're playing). They check every answer before it's sent.
+- Approval creates the league from those answers, with the number of teams as its limit. It waits for the person's first sign-in if they have no account yet. An unsure league starts with the fee they gave, or free if they gave none.
+- Someone already approved uses the same page to create another league straight away.
 - The Super Admin is emailed the whole request, with links to approve or deny it without signing in. The same choice is at `/admin`. Approval belongs to the email address.
 - Either answer is emailed to the person, and someone denied can ask again. Removing someone's approval stops new leagues and messages, and leaves their leagues running.
 - The Super Admin can open any league and do what its League Manager can, under the same locks. Neither sees a roster before lock.

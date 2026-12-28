@@ -6,7 +6,7 @@ import season from '../fixtures/season-2025.json'
 export async function testDb(year = 2026) {
   const db = new PGlite()
   await db.exec(`create role anon; create role authenticated; create role service_role bypassrls;
-    create schema auth; create table auth.users (id uuid primary key default gen_random_uuid(), email text unique);`)
+    create schema auth; create table auth.users (id uuid primary key default gen_random_uuid(), email text unique, email_confirmed_at timestamptz default now());`)
   // Everything except the scheduler, which needs extensions the embedded Postgres does not have.
   for (const f of readdirSync('supabase/migrations')
     .filter((f) => !f.includes('scheduled_sync'))
