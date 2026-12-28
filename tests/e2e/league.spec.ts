@@ -381,9 +381,15 @@ test('until the seeds are locked in, everyone waits and can try the demo league'
 
   // The demo has its own address, needs no account and saves nothing.
   await player.getByRole('link', { name: 'demo league' }).click()
-  await player.waitForURL('http://demo.localhost:3101/l/demo')
-  await player.getByRole('link', { name: 'Try the roster builder' }).click()
-  await player.waitForURL('http://demo.localhost:3101/l/demo/roster')
+  await player.waitForURL('http://demo.localhost:3101/')
+  // Only the builder works. The rest of the menu is there to see, and goes nowhere.
+  const menu = player.getByRole('navigation', { name: 'Primary' })
+  await expect(menu.getByRole('link', { name: 'My Roster' })).toHaveAttribute('aria-current', 'page')
+  for (const label of ['Leaderboard', 'Weekly Recaps', 'Rules & Scoring', 'League Settings']) {
+    await expect(menu.getByText(label)).toBeVisible()
+    await expect(menu.getByRole('link', { name: label })).toHaveCount(0)
+  }
+  await expect(menu.getByText('Locked in the demo')).toHaveCount(4)
   await build(
     player,
     roster.map((r) => r.player_id),
@@ -394,14 +400,25 @@ test('until the seeds are locked in, everyone waits and can try the demo league'
   await player.waitForURL('http://localhost:3101/dashboard')
   // Each site sends the other's pages home.
   for (const [from, to] of [
-    ['http://demo.localhost:3101/', 'http://demo.localhost:3101/l/demo'],
-    ['http://localhost:3101/l/demo/rules', 'http://demo.localhost:3101/l/demo/rules'],
+    ['http://demo.localhost:3101/l/demo', 'http://demo.localhost:3101/'],
+    ['http://demo.localhost:3101/l/demo/settings', 'http://demo.localhost:3101/'],
+    ['http://localhost:3101/l/demo/rules', 'http://demo.localhost:3101/'],
     ['http://demo.localhost:3101/start?a=b', 'http://localhost:3101/start?a=b'],
   ]) {
     await player.goto(from)
     await expect(player).toHaveURL(to)
   }
-  await audit(browser, player, ['http://demo.localhost:3101/l/demo', 'http://demo.localhost:3101/l/demo/roster'])
+  const errors: string[] = []
+  player.on('pageerror', (e) => errors.push(e.message))
+  player.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  await player.setViewportSize({ width: 390, height: 844 })
+  await player.goto('http://demo.localhost:3101/')
+  await player.getByRole('button', { name: 'Open menu' }).click()
+  await expect(player.getByRole('navigation', { name: 'Menu' }).getByText('Locked in the demo')).toHaveCount(4)
+  await player.screenshot({ path: 'test-results/demo-menu.png' })
+  await player.setViewportSize({ width: 1280, height: 720 })
+  expect(errors).toEqual([])
+  await audit(browser, player, ['http://demo.localhost:3101/'])
   await sql(`update seasons set teams_set_at = now(), first_kickoff = now() + interval '10 days' where year = 2026`)
   await player.goto(`${league}/roster`)
   await expect(player.getByText(says)).toHaveCount(0)

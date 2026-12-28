@@ -1,12 +1,15 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { crossSite } from '@/lib/demo'
+import { crossSite, DEMO_PAGE, isDemoHome } from '@/lib/demo'
 
 /** Sends people to the right site, demo or main, and keeps the session cookie fresh. Not an access check: every page and action verifies for itself. */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl,
-    away = crossSite(request.headers.get('host'), pathname, process.env.NEXT_PUBLIC_APP_URL)
+    host = request.headers.get('host'),
+    away = crossSite(host, pathname, process.env.NEXT_PUBLIC_APP_URL)
   if (away) return NextResponse.redirect(away + search)
+  // Nobody is ever signed in on the demo site, so there is no session to refresh.
+  if (isDemoHome(host, pathname)) return NextResponse.rewrite(new URL(DEMO_PAGE, request.url))
   let response = NextResponse.next({ request })
   if (!request.cookies.getAll().some((c) => c.name.startsWith('sb-'))) return response
   const supabase = createServerClient(

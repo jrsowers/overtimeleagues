@@ -1,4 +1,4 @@
-import { demoHref } from '@/lib/demo'
+import { DEMO_HREF } from '@/lib/demo'
 
 /** Shown until the NFL's playoff field is set, which is when the roster builder opens by itself. The owner's words. */
 export const SeedsNotice = () => (
@@ -8,7 +8,7 @@ export const SeedsNotice = () => (
     </p>
     <p className="mt-1.5 text-[15px] leading-relaxed">
       While you’re waiting, feel free to test out the roster building experience in our{' '}
-      <a className="tap-target inline-flex items-center font-semibold underline" href={demoHref()}>
+      <a className="tap-target inline-flex items-center font-semibold underline" href={DEMO_HREF}>
         demo league
       </a>
       .

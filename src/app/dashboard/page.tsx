@@ -8,7 +8,7 @@ import { PlainShell } from '@/components/ui/page'
 import { Card, EmptyState, Tag } from '@/components/ui/primitives'
 import { getMyLeagues, getOpenSeason, mayCreate, requireViewer } from '@/lib/data/access'
 import { FEEDBACK_HREF, TEAM_EMAIL } from '@/content/contact'
-import { demoHref } from '@/lib/demo'
+import { DEMO_HREF } from '@/lib/demo'
 export const metadata: Metadata = { title: 'My leagues' }
 
 export default async function Page() {
@@ -81,8 +81,8 @@ export default async function Page() {
       {!waiting && (
         <p className="mt-8 text-[14.5px] text-muted">
           Want to look around first?{' '}
-          <a className="tap-target inline-flex items-center text-brand underline" href={demoHref()}>
-            See last year’s playoffs replayed
+          <a className="tap-target inline-flex items-center text-brand underline" href={DEMO_HREF}>
+            Try the roster builder with last year’s teams
           </a>
         </p>
       )}

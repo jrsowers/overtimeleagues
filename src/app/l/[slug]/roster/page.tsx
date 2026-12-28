@@ -6,7 +6,7 @@ import { SeedsNotice } from '@/components/league/seeds-notice'
 import { PaymentNotice } from '@/components/payments/payment-notice'
 import { Notice, PageHeader } from '@/components/ui/page'
 import { getBoard, getLeague, getMyPicks, getPool, getRoundTotals } from '@/lib/data/access'
-import { demoHref } from '@/lib/demo'
+import { DEMO_HREF } from '@/lib/demo'
 import type { Pick } from '@/lib/roster/validate'
 import type { BuilderPlayer } from '@/components/roster/roster-builder'
 export const metadata: Metadata = { title: 'My Roster' }
@@ -104,7 +104,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
           Manager.
         </Notice>
       ) : (
-        <a href={demoHref('/roster')} className="btn mt-2.5">
+        <a href={DEMO_HREF} className="btn mt-2.5">
           Try The Roster Builder
         </a>
       )}

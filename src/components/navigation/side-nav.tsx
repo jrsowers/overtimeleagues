@@ -2,11 +2,11 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Menu, X } from 'lucide-react'
+import { Lock, Menu, X } from 'lucide-react'
 import { Logo } from '@/components/brand/logo'
 import { signOut } from '@/app/actions'
 import { FEEDBACK_HREF } from '@/content/contact'
-import { DEMO_SITE, DEMO_SLUG } from '@/lib/demo'
+import { DEMO_HREF, DEMO_PAGE, DEMO_SITE, DEMO_SLUG } from '@/lib/demo'
 import { LeagueSwitcher, type SwitchLeague } from './league-switcher'
 import { leagueNav } from './nav-items'
 
@@ -109,6 +109,26 @@ function Items({ slug, leagueName, settings, blitz, signedIn, leagues, pathname 
       )}
       <ul className="mt-5 flex-1 space-y-0.5 px-2">
         {leagueNav(slug, { settings, blitz }).map(({ href, label, icon: Icon }) => {
+          const row = 'tap-target flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[14px] font-medium',
+            here = 'bg-accent text-accent-ink'
+          if (outOf(slug))
+            return (
+              <li key={href}>
+                {href === DEMO_PAGE ? (
+                  <a href={DEMO_HREF} aria-current="page" className={`${row} ${here}`}>
+                    <Icon size={16} className="shrink-0" />
+                    <span>{label}</span>
+                  </a>
+                ) : (
+                  <span aria-disabled className={`${row} cursor-not-allowed select-none text-rail-text/45`}>
+                    <Icon size={16} className="shrink-0" />
+                    <span>{label}</span>
+                    <Lock size={14} aria-hidden className="ml-auto shrink-0" />
+                    <span className="sr-only">Locked in the demo</span>
+                  </span>
+                )}
+              </li>
+            )
           const active =
             href === `/l/${slug}` ? pathname === href || pathname.startsWith(`${href}/team`) : pathname.startsWith(href)
           return (
@@ -116,7 +136,7 @@ function Items({ slug, leagueName, settings, blitz, signedIn, leagues, pathname 
               <Link
                 href={href}
                 aria-current={active ? 'page' : undefined}
-                className={`tap-target flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[14px] font-medium transition-colors ${active ? 'bg-accent text-accent-ink' : 'text-rail-text/85 hover:bg-white/6 hover:text-rail-text'}`}
+                className={`${row} transition-colors ${active ? here : 'text-rail-text/85 hover:bg-white/6 hover:text-rail-text'}`}
               >
                 <Icon size={16} className="shrink-0" />
                 <span>{label}</span>
