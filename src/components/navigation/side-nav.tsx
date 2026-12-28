@@ -14,6 +14,7 @@ const outOf = (slug: string) => (slug === DEMO_SLUG && DEMO_SITE ? (process.env.
 interface Props {
   slug: string
   leagueName: string
+  manages: boolean
   settings: boolean
   /** Off when the League Manager writes every update. */ blitz: boolean
   signedIn: boolean
@@ -93,7 +94,16 @@ export function SideNav(p: Props) {
   )
 }
 
-function Items({ slug, leagueName, settings, blitz, signedIn, leagues, pathname }: Props & { pathname: string }) {
+function Items({
+  slug,
+  leagueName,
+  manages,
+  settings,
+  blitz,
+  signedIn,
+  leagues,
+  pathname,
+}: Props & { pathname: string }) {
   const quiet =
     'tap-target flex w-full items-center rounded-md px-2.5 text-[13px] text-rail-text/75 hover:bg-white/6 hover:text-rail-text'
   return (
@@ -107,7 +117,7 @@ function Items({ slug, leagueName, settings, blitz, signedIn, leagues, pathname 
         </div>
       )}
       <ul className="mt-5 flex-1 space-y-0.5 px-2">
-        {leagueNav(slug, { settings, blitz }).map(({ href, label, icon: Icon }) => {
+        {leagueNav(slug, { manages, settings, blitz }).map(({ href, label, icon: Icon }) => {
           const row = 'tap-target flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[14px] font-medium',
             here = 'bg-accent text-accent-ink'
           if (outOf(slug))

@@ -46,6 +46,7 @@ export default async function Layout({ children, params }: LayoutProps<'/l/[slug
       <SideNav
         slug={slug}
         leagueName={v.league.name}
+        manages={v.isCommissioner}
         settings={v.isCommissioner || v.previewSettings}
         blitz={v.updates !== 'manual'}
         signedIn={v.viewer !== null}

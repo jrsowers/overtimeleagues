@@ -130,7 +130,7 @@ async function Lobby({ slug }: { slug: string }) {
         {v.isCommissioner && !v.asSuperAdmin && (
           <Notice>
             <strong>You’re the League Manager.</strong> You can invite people and change any setting until rosters lock.{' '}
-            <Link className="tap-target inline-flex items-center font-semibold underline" href={`/l/${slug}/settings`}>
+            <Link className="tap-target inline-flex items-center font-semibold underline" href={`/l/${slug}/tools`}>
               Invite people
             </Link>
           </Notice>

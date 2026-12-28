@@ -50,6 +50,12 @@
 - **The demo** is one page: The Replay League's roster builder, with the previous year's playoffs. It needs no account and saves nothing. `NEXT_PUBLIC_DEMO_URL` is its address (`src/lib/demo.ts`). The other menu items show greyed out with a lock and do nothing; the owner wants people to practice there, not explore. Every `/l/demo` address leads to it, and anything else on that site goes to the main one. With no address set, as in development, the whole replay is at `/l/demo`. Each year, once the season is over, reload it with `npm run seed:demo` after changing its year.
 - The homepage is public and the same for everyone, with buttons to start a league and to sign in. A signed-in person's leagues are at `/dashboard`.
 
+## Running a league
+
+- **Manager Tools** (`/l/[slug]/tools`) is for the day to day: Invite People, Teams And Payments, Message The League, Announcement, Recap Notes, League Log, closing the league and deleting it.
+- **League Settings** (`/l/[slug]/settings`) holds only League Name (with the earlier roster deadline, once there is one to set), Who Can Join, Entry Fee And Prizes, and League Updates. The owner chose those four.
+- Only that league's manager and the Super Admin see either one. The demo's menu shows League Settings locked, and leaves Manager Tools out.
+
 ## League updates
 
 - Each League Manager chooses automatic recaps only, their own messages only, or both (the default). It can change at any time.

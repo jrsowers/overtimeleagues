@@ -286,9 +286,15 @@ export interface CommishData {
     claimed_via: string | null
   }[]
 }
-export async function getCommishData(slug: string): Promise<CommishData> {
+/** The league, for its settings: only its manager and the Super Admin, plus a preview in the demo. */
+export async function getManagedLeague(slug: string) {
   const v = await getLeague(slug)
   if (!v.isCommissioner && !v.previewSettings) notFound()
+  return v
+}
+export async function getCommishData(slug: string): Promise<CommishData> {
+  const v = await getLeague(slug)
+  if (!v.isCommissioner) notFound()
   const db = serviceClient()
   const [log, pay, sent] = await Promise.all([
     db
@@ -325,7 +331,7 @@ export async function getCommishData(slug: string): Promise<CommishData> {
   const teams = ok(pay, 'payments') ?? [],
     people = teams.filter((e) => e.user_id)
   return {
-    invite: v.previewSettings ? 'your-invite-code' : v.league.invite_code,
+    invite: v.league.invite_code,
     log: ok(log, 'log') ?? [],
     sent: sent.count ?? 0,
     canMessage: v.viewer ? await mayCreate(v.viewer) : true,
