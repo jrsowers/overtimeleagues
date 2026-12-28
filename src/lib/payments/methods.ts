@@ -93,6 +93,8 @@ export function parseMethods(get: (type: string) => unknown): { methods: Payment
   for (const m of METHODS) {
     const raw = String(get(m.type) ?? '').trim()
     if (!raw) continue
+    // Nothing real is this long, and the patterns below crawl on a huge one.
+    if (raw.length > 100) return { error: m.error }
     const value = m.clean(raw)
     if (!m.valid.test(value)) return { error: m.error }
     methods.push({ type: m.type, value })

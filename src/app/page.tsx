@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { ArrowRight } from 'lucide-react'
 import { Logo } from '@/components/brand/logo'
+import { SignupForm } from '@/components/signup-form'
 import { Gridiron } from '@/components/ui/gridiron'
 import { Card, EmptyState, Tag } from '@/components/ui/primitives'
 import { PlainShell } from '@/components/ui/page'
@@ -33,7 +34,7 @@ export default async function Home() {
         <Card flush>
           <EmptyState
             title="You’re not in a league yet."
-            hint="Open the invite link from your League Manager to join one."
+            hint="Create one and invite your friends, or open the invite link your League Manager sent you."
           />
         </Card>
       ) : (
@@ -104,17 +105,7 @@ function Landing() {
             Overtime Leagues are fantasy football for the NFL postseason. Build one roster, then ride it all the way to
             the Super Bowl...if you’re lucky.
           </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/l/demo" className="btn btn-accent">
-              See a league in action
-            </Link>
-            <Link
-              href="/l/demo/roster"
-              className="btn border border-white/30 !bg-[#0c1a35] !text-white hover:!bg-[#1c2f57]"
-            >
-              Try the roster builder
-            </Link>
-          </div>
+          <SignupForm />
         </div>
         {/* White in dark mode too: it sits on the navy field, not on the page. */}
         <ol className="divide-y divide-[#dde3ec] rounded-xl bg-white px-6 text-[#14100c] sm:px-8">

@@ -2,27 +2,27 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { headers } from 'next/headers'
 import {
-  addAdjustment,
   deleteLeague,
   finalizeLeague,
-  removeAdjustment,
   removeEntry,
   resetInvite,
+  saveAnnouncement,
   saveNote,
   updateDetails,
   updateJoining,
   updateMoney,
 } from '@/app/actions'
+import { InviteShare } from '@/components/league/invite-share'
 import { PaymentCell } from '@/components/payments/payment-cell'
 import { kickoffText } from '@/components/payments/payment-notice'
-import { ActionForm, ConfirmButton, CopyButton, Field, Submit } from '@/components/ui/form'
+import { ActionForm, ConfirmButton, Field } from '@/components/ui/form'
 import { Notice, PageHeader } from '@/components/ui/page'
 import { SectionHeader, Tag } from '@/components/ui/primitives'
 import { getCommishData, getLeague, getRecaps } from '@/lib/data/access'
 import { fmtDateTime, money, toEasternInput } from '@/lib/format'
 import { formValue, METHODS, readMethods } from '@/lib/payments/methods'
 import { PRIZE_SPLITS } from '@/lib/scoring/standings'
-import { ROUNDS, roundName } from '@/lib/season/config'
+import { roundName } from '@/lib/season/config'
 export const metadata: Metadata = { title: 'League Settings' }
 const ACTIONS: Record<string, string> = {
   'roster.submit': 'Roster submitted',
@@ -33,6 +33,7 @@ const ACTIONS: Record<string, string> = {
   'team.removed': 'Team removed',
   'invite.reset': 'Invite link replaced',
   'league.updated': 'League details changed',
+  'league.announcement': 'Announcement changed',
   'league.money': 'Entry fee, payment or prizes changed',
   'league.joining': 'Joining rules changed',
   'score.adjusted': 'Score adjusted',
@@ -58,7 +59,6 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
     fee = v.league.entry_fee_cents,
     paid = v.entries.filter((e) => e.paid).length,
     owing = v.entries.length - paid,
-    names = new Map(v.entries.map((e) => [e.id, e.team_name])),
     pay = new Map(data.payments.map((p) => [p.id, p])),
     methods = new Map(readMethods(v.league.payment_methods).map((m) => [m.type, formValue(m)])),
     split = v.league.prize_split?.join(',') ?? ''
@@ -75,21 +75,38 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
           </Notice>
         </div>
       )}
+      {v.locked && !v.previewSettings && (
+        <div className="mb-8">
+          <Notice>
+            <strong>The league has started, so its settings are locked.</strong> Rosters, the entry fee, prizes and
+            everything else stay as they were at the deadline. You can still post an announcement
+            {fee > 0 && ', record a payment that reached you in time'} and add notes to recaps.
+          </Notice>
+        </div>
+      )}
       <fieldset disabled={v.previewSettings} className="grid min-w-0 gap-x-10 gap-y-12 lg:grid-cols-2">
         {(!v.locked || v.previewSettings) && (
           <section className="min-w-0 lg:col-span-2">
             <SectionHeader title="Invite people" />
-            <Intro>Anyone with this link can join until rosters lock, unless you close the league below.</Intro>
+            <Intro>
+              Send this link to anyone you want in the league. They sign in with their email, name their team and
+              they’re in. It works until rosters lock, unless you close the league below.
+            </Intro>
             <div className="flex flex-wrap items-start gap-3">
               <code className="min-w-0 flex-1 basis-64 break-all rounded-md border border-border bg-surface px-3 py-3 text-[13px]">
                 {link}
               </code>
-              <CopyButton text={link}>Copy link</CopyButton>
+              <InviteShare link={link} league={v.league.name} />
               <form action={resetInvite}>
                 <SlugField slug={slug} />
                 <ConfirmButton confirm="Replace it, the old link stops working">New link</ConfirmButton>
               </form>
             </div>
+            <p className="mt-3 text-[13px] text-muted">
+              If the link gets around to people you don’t know, remove their teams, then make a new link. Someone you
+              remove can’t come back with the same account, but they could with another email address until the link
+              changes.
+            </p>
           </section>
         )}
 
@@ -136,17 +153,11 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
                     paid={e.paid}
                     record={pay.get(e.id) ?? null}
                     closed={v.paymentsClosed}
+                    locked={v.locked}
                     final={!!v.league.finalized_at}
                   />
                 )}
-                {v.locked ? (
-                  !v.league.finalized_at &&
-                  !v.previewSettings && (
-                    <Link className="btn btn-quiet" href={`/l/${slug}/settings/roster/${e.id}`}>
-                      Correct roster
-                    </Link>
-                  )
-                ) : (
+                {!v.locked && (
                   <form action={removeEntry}>
                     <SlugField slug={slug} />
                     <input type="hidden" name="entry" value={e.id} />
@@ -161,100 +172,116 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
 
         <section className="min-w-0">
           <SectionHeader title="Entry fee and prizes" />
-          <ActionForm action={updateMoney} submit="Save fee and prizes">
-            <SlugField slug={slug} />
-            <Field
-              label="Entry fee per team, in dollars"
-              name="fee"
-              type="number"
-              min={0}
-              max={1000}
-              step="0.01"
-              inputMode="decimal"
-              defaultValue={fee / 100}
-              readOnly={v.locked}
-              hint={v.locked ? 'Locked with the rosters.' : 'Enter 0 for a free league.'}
-            />
-            <label className="block text-[14px] font-semibold">
-              How the pot pays out
-              <select name="split" defaultValue={split} disabled={v.locked} className="field mt-1.5 font-normal">
-                {PRIZE_SPLITS.map((s) => (
-                  <option key={s.value} value={s.value}>
-                    {s.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <fieldset className="space-y-4 border-t border-border pt-4">
-              <legend className="sr-only">How players pay you</legend>
-              <p className="text-[14.5px] leading-relaxed text-muted">
-                <strong className="text-text">How players pay you.</strong> Fill in any you use. New teams see them when
-                they join, and each one shows up on your league’s payment page.
-              </p>
-              <Link
-                href={`/l/${slug}/pay`}
-                className="tap-target inline-flex items-center text-[14.5px] font-semibold text-brand underline"
-              >
-                See the payment page
-              </Link>
-              {fee > 0 && !methods.size && !v.league.payment_note && !v.previewSettings && (
-                <Notice tone="error">
-                  <strong>Add at least one way to pay.</strong> Right now, new teams are told to ask you how.
-                </Notice>
-              )}
-              <Notice tone="warn">
-                Venmo’s and PayPal’s rules don’t allow entry fees with prizes unless they’ve approved it, so they could
-                limit an account that collects them.
-              </Notice>
-              {METHODS.map((m) => (
-                <Field
-                  key={m.type}
-                  label={m.label}
-                  name={m.type}
-                  placeholder={m.placeholder}
-                  hint={m.hint}
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  spellCheck={false}
-                  defaultValue={methods.get(m.type) ?? ''}
-                />
-              ))}
+          <fieldset disabled={v.locked} className="min-w-0">
+            <ActionForm action={updateMoney} submit="Save fee and prizes">
+              <SlugField slug={slug} />
               <Field
-                label="Anything else they should know"
-                name="note"
-                multiline
-                maxLength={300}
-                defaultValue={v.league.payment_note ?? ''}
-                placeholder="Cash is fine too. Find me at the family party."
+                label="Entry fee per team, in dollars"
+                name="fee"
+                type="number"
+                min={0}
+                max={1000}
+                step="0.01"
+                inputMode="decimal"
+                defaultValue={fee / 100}
+                hint="Enter 0 for a free league."
               />
-            </fieldset>
-          </ActionForm>
+              <label className="block text-[14px] font-semibold">
+                How the pot pays out
+                <select name="split" defaultValue={split} className="field mt-1.5 font-normal">
+                  {PRIZE_SPLITS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <fieldset className="space-y-4 border-t border-border pt-4">
+                <legend className="sr-only">How players pay you</legend>
+                <p className="text-[14.5px] leading-relaxed text-muted">
+                  <strong className="text-text">How players pay you.</strong> Fill in any you use. New teams see them
+                  when they join, and each one shows up on your league’s payment page.
+                </p>
+                <Link
+                  href={`/l/${slug}/pay`}
+                  className="tap-target inline-flex items-center text-[14.5px] font-semibold text-brand underline"
+                >
+                  See the payment page
+                </Link>
+                {fee > 0 && !methods.size && !v.league.payment_note && !v.previewSettings && (
+                  <Notice tone="error">
+                    <strong>Add at least one way to pay.</strong> Right now, new teams are told to ask you how.
+                  </Notice>
+                )}
+                <Notice tone="warn">
+                  Venmo’s and PayPal’s rules don’t allow entry fees with prizes unless they’ve approved it, so they
+                  could limit an account that collects them.
+                </Notice>
+                {METHODS.map((m) => (
+                  <Field
+                    key={m.type}
+                    label={m.label}
+                    name={m.type}
+                    placeholder={m.placeholder}
+                    hint={m.hint}
+                    autoComplete="off"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    defaultValue={methods.get(m.type) ?? ''}
+                  />
+                ))}
+                <Field
+                  label="Anything else they should know"
+                  name="note"
+                  multiline
+                  maxLength={300}
+                  defaultValue={v.league.payment_note ?? ''}
+                  placeholder="Cash is fine too. Find me at the family party."
+                />
+              </fieldset>
+            </ActionForm>
+          </fieldset>
         </section>
 
         <div className="min-w-0 space-y-12">
           <section>
-            <SectionHeader title="League details" />
-            <ActionForm action={updateDetails} submit="Save details">
+            <SectionHeader title="Announcement" />
+            <ActionForm action={saveAnnouncement} submit="Post announcement">
               <SlugField slug={slug} />
-              <Field label="League name" name="name" required maxLength={60} defaultValue={v.league.name} />
               <Field
-                label="Announcement"
+                label="Message to the league"
                 name="announcement"
                 multiline
                 maxLength={500}
                 defaultValue={v.league.announcement ?? ''}
-                hint="Shows at the top of the Leaderboard for everyone."
+                hint="Shows at the top of the Leaderboard for everyone. Clear it to take it down."
               />
-              {!v.locked && (
-                <Field
-                  label="Earlier roster deadline, Eastern time"
-                  name="lock"
-                  type="datetime-local"
-                  defaultValue={v.league.lock_at ? toEasternInput(v.league.lock_at) : ''}
-                  hint="Leave it blank to lock rosters at the first Wild Card kickoff."
-                />
-              )}
             </ActionForm>
+          </section>
+          <section>
+            <SectionHeader title="League details" />
+            <fieldset disabled={v.locked} className="min-w-0">
+              <ActionForm action={updateDetails} submit="Save details">
+                <SlugField slug={slug} />
+                <Field label="League name" name="name" required maxLength={60} defaultValue={v.league.name} />
+                {v.open ? (
+                  <Field
+                    label="Earlier roster deadline, Eastern time"
+                    name="lock"
+                    type="datetime-local"
+                    defaultValue={v.league.lock_at ? toEasternInput(v.league.lock_at) : ''}
+                    hint="Leave it blank to lock rosters an hour before the first Wild Card kickoff. That’s the latest they can lock."
+                  />
+                ) : (
+                  !v.locked && (
+                    <p className="text-[13px] text-muted">
+                      Rosters lock an hour before the first Wild Card kickoff. You can set an earlier deadline once the
+                      NFL sets all 14 playoff teams.
+                    </p>
+                  )
+                )}
+              </ActionForm>
+            </fieldset>
           </section>
           {(!v.locked || v.previewSettings) && (
             <section>
@@ -284,65 +311,6 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
             </section>
           )}
         </div>
-
-        {v.locked && (
-          <section className="min-w-0">
-            <SectionHeader title="Adjust a score" />
-            <Intro>For fixing an error the stats got wrong. Everyone can see the reason.</Intro>
-            <ActionForm action={addAdjustment} submit="Add adjustment">
-              <SlugField slug={slug} />
-              <label className="block text-[14px] font-semibold">
-                Team
-                <select name="entry" className="field mt-1.5 font-normal">
-                  {v.entries.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.team_name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="block text-[14px] font-semibold">
-                Round
-                <select name="round" defaultValue={v.round} className="field mt-1.5 font-normal">
-                  {ROUNDS.map((r) => (
-                    <option key={r.round} value={r.round}>
-                      {r.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <Field
-                label="Points to add or take away"
-                name="points"
-                type="number"
-                step="0.01"
-                required
-                placeholder="-2"
-              />
-              <Field label="Reason" name="reason" required maxLength={200} />
-            </ActionForm>
-            {data.adjustments.length > 0 && (
-              <ul className="mt-5">
-                {data.adjustments.map((a) => (
-                  <li
-                    key={a.id}
-                    className="flex items-center justify-between gap-3 border-b border-border py-2 text-[14px]"
-                  >
-                    <span>
-                      {names.get(a.entry_id)}, {roundName(a.round)}: {a.points > 0 ? '+' : ''}
-                      {a.points} ({a.reason})
-                    </span>
-                    <form action={removeAdjustment}>
-                      <SlugField slug={slug} />
-                      <input type="hidden" name="id" value={a.id} />
-                      <Submit className="btn btn-quiet">Undo</Submit>
-                    </form>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        )}
 
         {recaps.length > 0 && (
           <section className="min-w-0">

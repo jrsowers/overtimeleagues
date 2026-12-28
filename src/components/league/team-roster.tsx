@@ -113,7 +113,7 @@ export async function TeamRoster({ slug, entryId }: { slug: string; entryId: str
       </ul>
       {adjustments.length > 0 && (
         <section className="mt-8">
-          <SectionHeader title="League Manager adjustments" />
+          <SectionHeader title="Score corrections" />
           <ul>
             {adjustments.map((a) => (
               <li key={a.id} className="flex justify-between gap-4 border-b border-border py-2 text-[14.5px]">

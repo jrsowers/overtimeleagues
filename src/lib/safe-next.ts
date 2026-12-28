@@ -3,7 +3,8 @@ export function safeNext(raw: unknown): string {
   if (typeof raw !== 'string' || !raw.startsWith('/') || raw.length > 300) return '/'
   try {
     const u = new URL(raw, 'https://x.invalid')
-    return u.origin === 'https://x.invalid' && !raw.startsWith('//') && !raw.includes('\\')
+    // Check the result, not just the input: "/.//evil.example" tidies up into "//evil.example".
+    return u.origin === 'https://x.invalid' && !raw.includes('\\') && !u.pathname.startsWith('//')
       ? u.pathname + u.search
       : '/'
   } catch {

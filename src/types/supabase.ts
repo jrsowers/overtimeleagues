@@ -465,6 +465,7 @@ export type Database = {
           can_create_leagues: boolean
           created_at: string
           display_name: string | null
+          hand_recaps: boolean
           id: string
         }
         ComputedFields: never
@@ -472,12 +473,14 @@ export type Database = {
           can_create_leagues?: boolean
           created_at?: string
           display_name?: string | null
+          hand_recaps?: boolean
           id: string
         }
         Update: {
           can_create_leagues?: boolean
           created_at?: string
           display_name?: string | null
+          hand_recaps?: boolean
           id?: string
         }
         Relationships: []
@@ -572,6 +575,20 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      signups: {
+        Row: { created_at: string; email: string; name: string; notified_at: string | null }
+        ComputedFields: never
+        Insert: { created_at?: string; email: string; name: string; notified_at?: string | null }
+        Update: { created_at?: string; email?: string; name?: string; notified_at?: string | null }
+        Relationships: []
+      }
+      removed_members: {
+        Row: { league_id: string; removed_at: string; user_id: string }
+        ComputedFields: never
+        Insert: { league_id: string; removed_at?: string; user_id: string }
+        Update: { league_id?: string; removed_at?: string; user_id?: string }
+        Relationships: []
       }
       score_adjustments: {
         Row: {
@@ -671,6 +688,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      allow_try: { Args: { p_key: string; p_limit: number; p_seconds: number }; Returns: boolean }
+      join_league: {
+        Args: { p_code: string; p_manager: string; p_team: string; p_user: string }
+        Returns: string
+      }
       claim_recap_emails: {
         Args: { p_limit?: number; p_recap: string }
         Returns: Json
@@ -680,7 +702,6 @@ export type Database = {
         Args: {
           p_actor: string
           p_entry: string
-          p_override?: boolean
           p_slots: Json
         }
         Returns: undefined

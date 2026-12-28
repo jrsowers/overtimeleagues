@@ -15,6 +15,8 @@ export const serviceClient = () =>
 export async function sessionClient() {
   const store = await cookies()
   return createServerClient<Database>(url(), process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!, {
+    // Page scripts never need the session, so they cannot read it. Same in proxy.ts.
+    cookieOptions: { httpOnly: true, sameSite: 'lax', secure: process.env.VERCEL === '1', path: '/' },
     cookies: {
       getAll: () => store.getAll(),
       // Server Components cannot write cookies; proxy.ts refreshes the session instead.

@@ -2,14 +2,15 @@
 
 ## The game
 
-- A league covers one NFL postseason. People join with an invite link and build one roster each.
+- A league covers one NFL postseason. Anyone can create one and becomes its League Manager, with or without a team of their own. People join with an invite link and build one roster each.
+- One account can run and play in any number of leagues, and moves between them from the league name in the menu.
 - **Roster:** 2 QB, 4 RB, 4 WR, 2 TE, 2 K, 2 team defenses. At least one player from each of the 14 playoff teams, at most two from any.
 - No draft. Any number of teams can pick the same player. No trades, waivers or replacements.
-- Rosters lock one hour before the first Wild Card kickoff. Until then they can change freely and nobody else can see them.
+- Rosters lock one hour before the first Wild Card kickoff. Until then they can change freely and nobody else can see them. After that nobody can change them, the League Manager included.
 - Points add up over four rounds. Highest total after the Super Bowl wins.
 - **Ties:** highest Super Bowl score, then most players who took the field in the Super Bowl, then split the prize.
 - **Prizes:** winner takes all up to $200; above that, 60/30/10. The owner can choose another split.
-- **No payment, no points.** In a league with a fee, a team counts only if the owner has recorded its payment by the first kickoff. Players must accept this to join, and see it on the payment page and above their roster. An owner who was paid in time but recorded it late can still add it, and the log says so.
+- **No payment, no points.** In a league with a fee, a team counts only if the owner has recorded its payment by the first kickoff. Players must accept this to join, and see it on the payment page and above their roster. An owner who was paid in time but recorded it late can still add it, and the leaderboard says so.
 - The site shows every way to pay in one place but never handles money. See `PAYMENTS.md`.
 - Scoring values: `src/lib/scoring/rules.ts`, shown at `/rules`.
 
@@ -19,7 +20,7 @@
 2. **Field set:** when ESPN's seeds and its published Wild Card matchups name the same 14 teams, the sync loads teams and players and the roster builder opens.
 3. **Lock:** an hour before first kickoff. No lock exists until ESPN confirms real kickoff times, because it shows midnight placeholders first.
 4. **Each round:** live scores, a one-time intro on the first visit (from the second round it continues into the standings scramble), and a recap about eight hours after the last game.
-5. **After the Super Bowl:** the commissioner waits for stat corrections, then marks the standings final.
+5. **After the Super Bowl:** the League Manager waits for stat corrections, then marks the standings final.
 
 ## The leaderboard
 
@@ -72,4 +73,7 @@ Sleeper stays the source. The sync runs once a minute, so most of ESPN's 20-seco
 - The public database key can read nothing. Row-level security is on everywhere, with no policies and no grants.
 - `submit_roster` in the database enforces ownership, the deadline and every roster rule in one transaction.
 - Outsiders get the same "not found" page for a private league as for one that does not exist.
-- A commissioner can correct a roster or adjust a score only after lock. Both are logged, and everyone can see the reason for an adjustment.
+- When a league starts, triggers in the database refuse any change to its rosters, teams or settings.
+- Joining happens in one database step, so a league can't overfill and a removed person can't reuse the link.
+- Sign-in emails, codes, the homepage list and league creation are limited per visitor. Visitors are stored as a keyed hash, never an address.
+- The session cookie can't be read by scripts, and the site only runs its own scripts.

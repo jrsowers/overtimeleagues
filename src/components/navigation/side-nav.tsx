@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Logo } from '@/components/brand/logo'
 import { signOut } from '@/app/actions'
+import { LeagueSwitcher, type SwitchLeague } from './league-switcher'
 import { leagueNav } from './nav-items'
 
 interface Props {
@@ -12,6 +13,7 @@ interface Props {
   leagueName: string
   settings: boolean
   signedIn: boolean
+  /** Every league this person is in or runs. */ leagues: SwitchLeague[]
 }
 
 /** Left rail on desktop; top bar with a slide-in panel on smaller screens. */
@@ -84,15 +86,19 @@ export function SideNav(p: Props) {
   )
 }
 
-function Items({ slug, leagueName, settings, signedIn, pathname }: Props & { pathname: string }) {
+function Items({ slug, leagueName, settings, signedIn, leagues, pathname }: Props & { pathname: string }) {
   const quiet =
     'tap-target flex w-full items-center rounded-md px-2.5 text-[13px] text-rail-text/75 hover:bg-white/6 hover:text-rail-text'
   return (
     <>
-      <div className="mt-5 px-4">
-        <div className="eyebrow !text-rail-muted">League</div>
-        <div className="mt-1 break-words text-[15px] font-semibold leading-snug text-rail-text">{leagueName}</div>
-      </div>
+      {signedIn ? (
+        <LeagueSwitcher slug={slug} leagueName={leagueName} leagues={leagues} pathname={pathname} />
+      ) : (
+        <div className="mt-5 px-4">
+          <div className="eyebrow !text-rail-muted">League</div>
+          <div className="mt-1 break-words text-[15px] font-semibold leading-snug text-rail-text">{leagueName}</div>
+        </div>
+      )}
       <ul className="mt-5 flex-1 space-y-0.5 px-2">
         {leagueNav(slug, { settings }).map(({ href, label, icon: Icon }) => {
           const active =

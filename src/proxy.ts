@@ -9,6 +9,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      cookieOptions: { httpOnly: true, sameSite: 'lax', secure: process.env.VERCEL === '1', path: '/' },
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (list) => {

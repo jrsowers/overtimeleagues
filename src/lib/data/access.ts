@@ -70,7 +70,11 @@ export const getLeague = cache(async (slug: string) => {
     lockAt: lockMs === null ? null : new Date(lockMs).toISOString(),
     round: currentRound(s.games),
     over: seasonOver(s.games),
-    entries: entries.map((e) => ({ ...publicEntry(e), eligible: isEligible(league, s.season, e) })),
+    entries: entries.map((e) => ({
+      ...publicEntry(e),
+      eligible: isEligible(league, s.season, e),
+      paidLate: Boolean(league.entry_fee_cents && e.paid_at && paymentsClosed(s.season, new Date(e.paid_at).getTime())),
+    })),
   }
 })
 export type LeagueView = Awaited<ReturnType<typeof getLeague>>
@@ -147,7 +151,21 @@ export const getLastSync = cache(
       'sync',
     )?.finished_at ?? null,
 )
-export async function getMyLeagues(viewer: Viewer) {
+/** The season new leagues belong to. Null once its rosters have locked: a league made then could never be joined. */
+export async function getOpenSeason() {
+  const s = ok(
+    await serviceClient()
+      .from('seasons')
+      .select('*')
+      .eq('is_replay', false)
+      .order('year', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+    'season',
+  )
+  return s && !paymentsClosed(s, Date.now() + LOCK_LEAD_MS) ? s : null
+}
+export const getMyLeagues = cache(async (viewer: Viewer) => {
   const db = serviceClient()
   const [joined, run] = await Promise.all([
     db
@@ -181,7 +199,7 @@ export async function getMyLeagues(viewer: Viewer) {
       runs: true,
     })
   return [...out.values()].sort((a, b) => b.year - a.year || a.name.localeCompare(b.name))
-}
+})
 export async function getInvite(code: string) {
   const db = serviceClient(),
     l = ok(
@@ -213,7 +231,6 @@ export async function getInvite(code: string) {
 }
 export interface CommishData {
   invite: string
-  adjustments: { id: string; entry_id: string; round: number; points: number; reason: string }[]
   log: { id: number; action: string; created_at: string }[]
   payments: {
     id: string
@@ -227,13 +244,8 @@ export interface CommishData {
 export async function getCommishData(slug: string): Promise<CommishData> {
   const v = await getLeague(slug)
   if (!v.isCommissioner && !v.previewSettings) notFound()
-  const db = serviceClient(),
-    ids = v.entries.map((e) => e.id)
-  const [adj, log, pay] = await Promise.all([
-    db
-      .from('score_adjustments')
-      .select('id, entry_id, round, points, reason')
-      .in('entry_id', ids.length ? ids : ['00000000-0000-0000-0000-000000000000']),
+  const db = serviceClient()
+  const [log, pay] = await Promise.all([
     db
       .from('audit_log')
       .select('id, action, created_at')
@@ -244,7 +256,6 @@ export async function getCommishData(slug: string): Promise<CommishData> {
   ])
   return {
     invite: v.previewSettings ? 'your-invite-code' : v.league.invite_code,
-    adjustments: ok(adj, 'adjustments') ?? [],
     log: ok(log, 'log') ?? [],
     payments: ok(pay, 'payments') ?? [],
   }

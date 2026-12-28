@@ -19,6 +19,7 @@ export function PaymentCell(p: {
   paid: boolean
   record: Record | null
   closed: boolean
+  /** Rosters are public, so a recorded payment can no longer be taken back. */ locked: boolean
   final: boolean
 }) {
   const ids = (
@@ -40,7 +41,7 @@ export function PaymentCell(p: {
           )}
           {p.record?.paid_note && <div className="mt-0.5 break-words text-muted">{p.record.paid_note}</div>}
         </div>
-        {!p.closed && (
+        {!p.locked && (
           <form action={undoPayment}>
             {ids}
             <ConfirmButton confirm="Remove payment">Undo</ConfirmButton>
@@ -81,7 +82,8 @@ export function PaymentCell(p: {
                   required
                   className="mt-0.5 size-[22px] shrink-0 accent-[var(--brand)]"
                 />
-                This payment reached me before kickoff. Their roster will count again, and the league log will show it.
+                This payment reached me before kickoff. Their roster will count again, and the leaderboard will say it
+                was recorded late.
               </label>
             )}
           </ActionForm>

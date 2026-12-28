@@ -10,6 +10,12 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 - **The site never holds money.** It shows the owner's payment links, and only the owner can record a payment. In a league with a fee, a team with no recorded payment at kickoff is left off the board (`src/lib/payments/eligibility.ts`). Cash sharing apps only (PayPal, Venmo, Zelle, Cash App): LeagueSafe and Stripe are out by the owner's choice. See `docs/PAYMENTS.md`.
 - On screen, the person running a league is the **League Manager**, never the commissioner.
 - Rosters are private until lock, including from the commissioner. `getBoard` returns nothing before then; keep it that way.
+- **Nothing changes after a league starts.** At lock, rosters, teams and every setting freeze for everyone, League Manager included. The app checks first and the `guard_started` triggers have the last word. A recorded payment can't be taken back after lock either, because rosters are public by then. Allowed afterward: announcements, recap notes, recording a payment that arrived in time (shown on the leaderboard), and marking the standings final. There is no roster correction or score adjustment tool, on purpose; `score_adjustments` is only for the site owner fixing a wrong feed by hand.
+- Anyone signed in can create a league (up to 10 a season). `npm run creators -- <email> block` stops one account. One account can run and play in many leagues.
+- People join only through `join_league` in SQL. Removing someone blocks them until the League Manager makes a new link.
+- The site never emails invites. League Managers share the link themselves, so strangers can't use our domain, or the sign-in email allowance, to send mail.
+- Every exported function in `src/app/actions.ts` can be called by anyone with any input. New public forms go through `tooMany` (`src/lib/rate-limit.ts`), and names through `cleanLine`.
+- The homepage list is the `signups` table. `npm run signups` saves it to `.data/signups.csv`, which must never be committed.
 - Roster rules live in two places on purpose: `src/lib/roster/validate.ts` (instant feedback) and `submit_roster` in SQL (the authority). Change them together.
 - Scoring lives in `src/lib/scoring/rules.ts`, which also renders the rules page. Never restate a point value elsewhere.
 - The host is **Blitz Kensington**, chosen by the owner. Never rename him or change his portraits. His name is set in `src/content/host.ts`; code reads it from there.
@@ -18,7 +24,7 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 - Recaps are emailed from the ROUTINE sync (`src/lib/email/send-recaps.ts`): automatic ones after three hours, hand-written ones at once, 8 AM to 9 PM Eastern, never more than 72 hours late. `claim_recap_emails` in SQL is what stops double sends; keep every send behind it. Emails stay words and lists: no tables, no pictures. The owner asked for that.
 - The opt-out link carries `entries.email_token`. Opening it must change nothing, because mail scanners open links. Never show a token to anyone but its owner.
 - Stadiums and odds come free with ESPN's schedule, which drops a game's odds at kickoff, so `syncGames` keeps the last ones. Odds are display only and may never fail a sync.
-- The owner chose Claude as the recap writer, with no outside AI company. Use the `overtime-recap` skill. A scheduled task on the owner's Mac, `overtime-leagues-recaps`, does it on Monday and Tuesday mornings in January and February; `npm run recap:due` tells it what is waiting.
+- The owner chose Claude as the recap writer, with no outside AI company. Use the `overtime-recap` skill. A scheduled task on the owner's Mac, `overtime-leagues-recaps`, does it on Monday and Tuesday mornings in January and February; `npm run recap:due` tells it what is waiting, and lists only leagues that someone marked with `npm run creators -- <email> recaps` runs or plays in. Strangers' leagues keep the automatic recap, so nobody can queue up AI work or feed it text.
 - Trophies appear on the leaderboard only once the Super Bowl is final.
 - In a shutout Sleeper leaves `pts_allow` out and sends only `pts_allow_0`. `parseStats` fills in the zero; without it a defense loses its 10 points.
 - Season stats in the roster builder use the league's own scoring (`src/lib/scoring/season.ts`). A defense's season is paid per game from how many games landed in each points-allowed band, never from the season total.
@@ -30,7 +36,7 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 
 ## Commands
 
-`npm run dev` (port 3100) · `npm test` · `npm run typecheck` · `npm run lint` · `npm run test:e2e` (production build against a local Supabase stand-in; also checks every page at five widths) · `npm run verify:rls` · `npm run sync` · `npm run seed:demo` · `npm run recap:gather` and `npm run recap:save` (see the `overtime-recap` skill)
+`npm run dev` (port 3100) · `npm test` · `npm run typecheck` · `npm run lint` · `npm run test:e2e` (production build against a local Supabase stand-in; also checks every page at five widths) · `npm run verify:rls` · `npm run sync` · `npm run seed:demo` · `npm run signups` · `npm run recap:gather` and `npm run recap:save` (see the `overtime-recap` skill)
 
 ## Hosting
 

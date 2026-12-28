@@ -25,6 +25,8 @@ export interface RecapContext {
 
 const f = (n: number) => n.toFixed(1)
 const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+/** Counts whole characters, because half an emoji is text the database refuses. */
+const cut = (s: string, max: number) => [...s].slice(0, max).join('')
 const list = (a: string[]) => (a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')} and ${a.at(-1)}`)
 const Word = (n: number) =>
   ['Zero', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'][n] ??
@@ -413,7 +415,7 @@ export function generateRecap(board: BoardRow[], round: number, ctx: RecapContex
           `${of(hot)} dropped a piano on this league, ${of(cold)} was standing under it, and ${HOST.first} saw the whole thing.`,
           `One team scored ${f(hot.rounds[i])}, one scored ${f(cold.rounds[i])}, and they were ordering off the same menu.`,
         ])
-  return { title: title.slice(0, 90), summary: summary.slice(0, 300), body }
+  return { title: cut(title, 90), summary: cut(summary, 300), body }
 }
 
 export const ordinal = (n: number) => {

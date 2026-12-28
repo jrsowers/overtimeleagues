@@ -3,7 +3,7 @@
  * you like: the database hands out each person one time (claim_recap_emails).
  */
 import { readBody } from '@/lib/recap/blocks'
-import { ok, type Db } from '@/lib/sync/run'
+import { inBatches, ok, readAll, type Db } from '@/lib/sync/run'
 import { recapEmail } from './recap-email'
 import { sendEmail } from './resend'
 
@@ -31,10 +31,16 @@ export async function sendRecapEmails(db: Db, now = new Date(), send = sendEmail
   const years = (ok(await db.from('seasons').select('year').eq('is_replay', false), 'seasons') ?? []).map(
       (s) => s.year,
     ),
-    leagues = ok(await db.from('leagues').select('id, slug, name').in('year', years), 'leagues') ?? []
+    leagues = await readAll(
+      (a, b) => db.from('leagues').select('id, slug, name').in('year', years).order('id').range(a, b),
+      'leagues',
+    )
   if (!leagues.length) return 0
   const ids = leagues.map((l) => l.id),
-    recaps = ok(await db.from('recaps').select('*').in('league_id', ids), 'recaps') ?? []
+    recaps = await inBatches(
+      ids,
+      async (some) => ok(await db.from('recaps').select('*').in('league_id', some), 'recaps') ?? [],
+    )
   let sent = 0
   for (const r of recaps.filter((x) => emailDue(x, now))) {
     const league = leagues.find((l) => l.id === r.league_id)!,

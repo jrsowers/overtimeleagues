@@ -16,6 +16,10 @@ const TABLES = [
   'recaps',
   'audit_log',
   'sync_runs',
+  'recap_emails',
+  'signups',
+  'rate_limits',
+  'removed_members',
 ]
 async function main() {
   let bad = 0
@@ -30,7 +34,11 @@ async function main() {
     }
   }
   for (const [fn, args] of [
-    ['submit_roster', { p_entry: nil, p_actor: nil, p_slots: [], p_override: false }],
+    ['submit_roster', { p_entry: nil, p_actor: nil, p_slots: [] }],
+    ['join_league', { p_code: 'x', p_user: nil, p_manager: 'x', p_team: 'x' }],
+    ['allow_try', { p_key: 'x', p_limit: 1, p_seconds: 1 }],
+    ['league_started', { p_league: nil }],
+    ['claim_recap_emails', { p_recap: nil, p_limit: 1 }],
     ['league_lock_at', { p_league: nil }],
     ['trigger_sync', {}],
   ] as const) {
@@ -40,7 +48,7 @@ async function main() {
       console.log(`OPEN   ${fn}(): ${error?.code ?? 'allowed'}`)
     }
   }
-  console.log(bad ? `${bad} problem(s)` : `closed: ${TABLES.length} tables and 3 functions`)
+  console.log(bad ? `${bad} problem(s)` : `closed: ${TABLES.length} tables and 7 functions`)
   process.exit(bad ? 1 : 0)
 }
 main()

@@ -41,8 +41,7 @@ export interface BuilderTeam {
 interface Props {
   slug: string
   year: number
-  mode: 'live' | 'practice' | 'override'
-  entryId?: string
+  mode: 'live' | 'practice'
   teams: BuilderTeam[]
   pool: BuilderPlayer[]
   draft: Pick[]
@@ -69,7 +68,6 @@ export function RosterBuilder({
   slug,
   year,
   mode,
-  entryId,
   teams,
   pool,
   draft,
@@ -167,7 +165,7 @@ export function RosterBuilder({
     waiting.current = null
     window.clearTimeout(timer.current)
     await queue.current
-    const r = await saveRoster(slug, picks, true, mode === 'override' ? entryId : undefined).catch(() => ({
+    const r = await saveRoster(slug, picks, true).catch(() => ({
       ok: false,
       error: 'We couldn’t reach the server. Your roster was not submitted.',
     }))
@@ -243,9 +241,6 @@ export function RosterBuilder({
               {lockAt && `You can change it until ${fmtDateTime(lockAt)}.`}
             </Notice>
           ))}
-        {mode === 'override' && status === 'done' && (
-          <Notice tone="good">Roster corrected. The change is in the league log.</Notice>
-        )}
       </div>
 
       <section aria-label="Playoff teams" className="mb-6">
@@ -559,11 +554,9 @@ export function RosterBuilder({
               ? 'Submitting…'
               : mode === 'practice'
                 ? 'Check my score'
-                : mode === 'override'
-                  ? 'Save correction'
-                  : submitted
-                    ? 'Submit changes'
-                    : 'Submit roster'}
+                : submitted
+                  ? 'Submit changes'
+                  : 'Submit roster'}
           </button>
         </div>
       </div>

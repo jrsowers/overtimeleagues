@@ -33,6 +33,7 @@ async function Board({ slug }: { slug: string }) {
   const v = await getLeague(slug),
     [rows, sync] = await Promise.all([getBoard(slug), getLastSync()])
   const live = anyLive(v.games),
+    late = v.entries.filter((e) => e.submitted && e.paidLate),
     barred = v.entries.filter((e) => e.submitted && !e.eligible),
     champs = rows.filter((r) => r.rank === 1),
     demo = slug === 'demo'
@@ -89,6 +90,12 @@ async function Board({ slug }: { slug: string }) {
           wasn’t recorded before kickoff.
         </p>
       )}
+      {late.length > 0 && (
+        <p className="mt-3 text-[14px] text-muted">
+          <strong className="text-text">Payment recorded after kickoff:</strong>{' '}
+          {late.map((e) => e.team_name).join(', ')}. The League Manager confirmed it arrived in time.
+        </p>
+      )}
     </>
   )
 }
@@ -119,6 +126,14 @@ async function Lobby({ slug }: { slug: string }) {
       </PageHeader>
       <Announcement text={v.league.announcement} />
       <div className="mb-8 space-y-2.5">
+        {v.isCommissioner && (
+          <Notice>
+            <strong>You’re the League Manager.</strong> You can invite people and change any setting until rosters lock.{' '}
+            <Link className="tap-target inline-flex items-center font-semibold underline" href={`/l/${slug}/settings`}>
+              Invite people
+            </Link>
+          </Notice>
+        )}
         <PaymentNotice slug={slug} v={v} />
         {v.mine ? (
           v.open ? (
@@ -153,7 +168,7 @@ async function Lobby({ slug }: { slug: string }) {
           )
         ) : v.isCommissioner ? (
           <Notice>
-            You run this league but don’t have a team.{' '}
+            You don’t have a team in this league yet.{' '}
             <Link
               className="tap-target inline-flex items-center font-semibold underline"
               href={`/join/${v.league.invite_code}`}

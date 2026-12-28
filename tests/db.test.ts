@@ -4,8 +4,8 @@ import { legalRoster, testDb } from './support/db'
 
 let db: PGlite, league: string, entry: string, owner: string, player: string
 const q = async <T = Record<string, unknown>>(sql: string, p: unknown[] = []) => (await db.query<T>(sql, p)).rows
-const submit = (picks: unknown, actor = player, override = false) =>
-  db.query('select submit_roster($1, $2, $3, $4)', [entry, actor, JSON.stringify(picks), override])
+const submit = (picks: unknown, actor = player) =>
+  db.query('select submit_roster($1, $2, $3)', [entry, actor, JSON.stringify(picks)])
 const swap = (i: number, id: string) => legalRoster().map((p, k) => (k === i ? { ...p, player_id: id } : p))
 
 beforeAll(async () => {
@@ -52,26 +52,114 @@ describe('submit_roster', () => {
   it('only takes a roster from the person who owns it', async () => {
     await expect(submit(legalRoster(), owner)).rejects.toThrow('NOT_ALLOWED')
     await expect(submit(legalRoster(), null as unknown as string)).rejects.toThrow('NOT_ALLOWED')
-    await expect(submit(legalRoster(), player, true)).rejects.toThrow('NOT_ALLOWED')
   })
   it('accepts a legal roster, and replaces it on resubmission', async () => {
     await submit(legalRoster())
     await submit(legalRoster())
     expect(await q('select * from entry_players')).toHaveLength(16)
   })
-  it('closes an hour before kickoff, except for a commissioner correction', async () => {
+  it('closes an hour before kickoff, for everyone', async () => {
     await db.exec(`update seasons set first_kickoff = now() + interval '61 minutes'`)
     await submit(legalRoster())
     await db.exec(`update seasons set first_kickoff = now() + interval '59 minutes'`)
     await expect(submit(legalRoster())).rejects.toThrow('LOCKED')
-    await submit(legalRoster(), owner, true)
-    expect(await q(`select * from audit_log where action = 'roster.override'`)).toHaveLength(1)
+    await expect(submit(legalRoster(), owner)).rejects.toThrow('NOT_ALLOWED')
   })
   it('refuses while the field is not set, and after the league is final', async () => {
     await db.exec(`update seasons set teams_set_at = null, first_kickoff = now() + interval '9 days'`)
     await expect(submit(legalRoster())).rejects.toThrow('NOT_OPEN')
     await db.exec(`update seasons set teams_set_at = now(); update leagues set finalized_at = now()`)
     await expect(submit(legalRoster())).rejects.toThrow('LEAGUE_FINAL')
+  })
+})
+describe('once a league starts', () => {
+  const start = () =>
+    db.exec(`update leagues set finalized_at = null; update seasons set teams_set_at = now(), first_kickoff = now()`)
+  it('nothing about it can change, even with full access to the tables', async () => {
+    await start()
+    for (const change of [
+      `name = 'Mine now'`,
+      `entry_fee_cents = 5000`,
+      `prize_split = '{100}'`,
+      `lock_at = now() + interval '1 day'`,
+      `lock_at = null, max_teams = 50`,
+      `joining_open = false`,
+      `payment_methods = '[{"type":"venmo","value":"someone-else"}]'`,
+      `payment_note = 'Pay me instead'`,
+    ])
+      await expect(db.query(`update leagues set ${change}`), change).rejects.toThrow('LOCKED')
+    await expect(db.query('delete from leagues')).rejects.toThrow('LOCKED')
+    await expect(db.query('delete from entries')).rejects.toThrow('LOCKED')
+    await expect(db.query(`delete from entry_players where slot = 'QB1'`)).rejects.toThrow('LOCKED')
+    await expect(db.query(`update entry_players set player_id = player_id`)).rejects.toThrow('LOCKED')
+    await expect(
+      db.query(`insert into entries (league_id, manager_name, team_name) values ($1, 'L', 'Latecomer')`, [league]),
+    ).rejects.toThrow('LOCKED')
+  })
+  it('a payment can be added late but never taken back, and names stay put', async () => {
+    await db.exec('update entries set paid = true')
+    await expect(db.query('update entries set paid = false')).rejects.toThrow('LOCKED')
+    await expect(db.query(`update entries set team_name = 'Other'`)).rejects.toThrow('LOCKED')
+    await expect(db.query('update entries set submitted_at = null')).rejects.toThrow('LOCKED')
+    await db.exec('update entries set recap_emails = false, user_id = user_id')
+  })
+  it('messages, payments and the final whistle still work', async () => {
+    await db.exec(
+      `update leagues set announcement = 'Good luck', finalized_at = now(); update entries set paid = true; update leagues set finalized_at = null`,
+    )
+  })
+  it('an earlier deadline counts, and a finished season can still be reloaded', async () => {
+    await db.exec(`update seasons set first_kickoff = now() + interval '5 days'`)
+    await db.exec(`update leagues set lock_at = clock_timestamp() + interval '50 milliseconds'`)
+    await new Promise((r) => setTimeout(r, 80))
+    await expect(db.query('update leagues set lock_at = null')).rejects.toThrow('LOCKED')
+    await db.exec(
+      `update seasons set is_replay = true; update leagues set lock_at = null; update seasons set is_replay = false`,
+    )
+  })
+})
+describe('join_league', () => {
+  const join = async (email: string, team: string, code = 'x') => {
+    const [{ id }] = await q<{ id: string }>(
+      `insert into auth.users (email) values ($1) on conflict (email) do update set email = excluded.email returning id`,
+      [email],
+    )
+    await db.query('insert into profiles (id) values ($1) on conflict do nothing', [id])
+    await db.query('select join_league($1, $2, $3, $4)', [code, id, 'Some One', team])
+    return id
+  }
+  it('lets people in once, and turns away bad links, copied names and a full league', async () => {
+    await expect(join('a@example.test', 'A', 'wrong')).rejects.toThrow('NO_INVITE')
+    await expect(join('a@example.test', 'p')).rejects.toThrow('entries_team_name_ci')
+    await db.exec('update leagues set max_teams = 2')
+    await join('a@example.test', 'A')
+    await join('a@example.test', 'A again')
+    expect(await q('select * from entries')).toHaveLength(2)
+    await expect(join('b@example.test', 'B')).rejects.toThrow('FULL')
+    await db.exec('update leagues set max_teams = null, joining_open = false')
+    await expect(join('b@example.test', 'B')).rejects.toThrow('PAUSED')
+    await db.exec('update leagues set joining_open = true')
+  })
+  it('keeps out someone who was removed, and everyone after the start', async () => {
+    const [{ user_id }] = await q<{ user_id: string }>(`delete from entries where team_name = 'A' returning user_id`)
+    await db.query('insert into removed_members (league_id, user_id) values ($1, $2)', [league, user_id])
+    await expect(join('a@example.test', 'A')).rejects.toThrow('REMOVED')
+    await db.exec('update seasons set first_kickoff = now()')
+    await expect(join('b@example.test', 'B')).rejects.toThrow('LOCKED')
+    await db.exec(`update seasons set first_kickoff = now() + interval '5 days'`)
+  })
+  it('a league can be deleted before it starts, with everything in it', async () => {
+    await db.exec('begin; delete from leagues')
+    expect(await q('select * from entry_players')).toHaveLength(0)
+    await db.exec('rollback')
+  })
+})
+describe('allow_try', () => {
+  it('counts tries, stops at the limit and starts over', async () => {
+    const go = async (key = 'k') => (await q<{ ok: boolean }>(`select allow_try($1, 2, 60) ok`, [key]))[0].ok
+    expect([await go(), await go(), await go(), await go('other')]).toEqual([true, true, false, true])
+    await db.exec(`update rate_limits set resets_at = now()`)
+    expect(await go()).toBe(true)
   })
 })
 describe('browser keys', () => {
@@ -85,6 +173,8 @@ describe('browser keys', () => {
           'permission denied',
         )
       await expect(submit(legalRoster())).rejects.toThrow('permission denied')
+      await expect(db.query(`select join_league('x', null, 'x', 'x')`)).rejects.toThrow('permission denied')
+      await expect(db.query(`select allow_try('x', 1, 1)`)).rejects.toThrow('permission denied')
       await db.exec('reset role')
     }
   })

@@ -7,7 +7,7 @@ import type { Database } from '@/types/supabase'
 import type { JsonValue } from '@/types/json'
 import { confirmedField, fetchOdds, fetchRound, fetchSeeds, type Game } from '@/lib/providers/espn'
 import { fetchPlayers, fetchRoundStats, fetchSeasonStats } from '@/lib/providers/sleeper'
-import { ROUNDS } from '@/lib/season/config'
+import { LOCK_LEAD_MS, ROUNDS } from '@/lib/season/config'
 import { scorePlayer } from '@/lib/scoring/rules'
 import { scoreSeason } from '@/lib/scoring/season'
 import type { Position } from '@/lib/season/config'
@@ -38,6 +38,13 @@ export async function readAll<T>(
     out.push(...rows)
     if (rows.length < 1000) return out
   }
+}
+
+/** Long id lists overflow the web address they travel in, so ask in batches and gather the answers. */
+export async function inBatches<T>(ids: string[], read: (ids: string[]) => Promise<T[]>): Promise<T[]> {
+  const out: T[] = []
+  for (let i = 0; i < ids.length; i += 100) out.push(...(await read(ids.slice(i, i + 100))))
+  return out
 }
 
 export async function syncGames(db: Db, year: number): Promise<Game[]> {
@@ -97,7 +104,12 @@ export async function syncField(db: Db, year: number, games: Game[]) {
     teams = true
   }
   // ESPN posts midnight placeholders until kickoff times are announced; a lock built on one would close rosters early.
-  const started = wildCard.some((g) => g.state !== 'pre')
+  // Rosters go public at the lock, so a game postponed after that must not reopen them.
+  const lockPassed =
+      season.teams_set_at !== null &&
+      season.first_kickoff !== null &&
+      Date.now() >= new Date(season.first_kickoff).getTime() - LOCK_LEAD_MS,
+    started = lockPassed || wildCard.some((g) => g.state !== 'pre')
   const firstKickoff = started
     ? season.first_kickoff
     : wildCard.length === 6 && wildCard.every((g) => g.timeConfirmed)

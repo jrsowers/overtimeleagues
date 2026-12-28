@@ -4,3 +4,5 @@ export const CLOSED = {
   paused: 'The League Manager has closed this league to new teams.',
   full: 'This league is full.',
 }
+/** Said to a League Manager who tries to change a setting too late. */
+export const STARTED = 'The league has started, so its settings are locked.'
