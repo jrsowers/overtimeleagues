@@ -1,4 +1,4 @@
-import { mascotColor } from '@/lib/mascots'
+import { mascotColors } from '@/lib/mascots'
 import type { Move } from '@/lib/shuffle/choreograph'
 
 /** A helmet with a face in it. The eyes and mouth carry the whole performance. */
@@ -83,7 +83,7 @@ export const Mascot = ({ n, className = '' }: { n: number; className?: string })
     <g
       transform="translate(0 41)"
       fill="none"
-      stroke={mascotColor(n)}
+      stroke={mascotColors(n).legs}
       strokeWidth="5.5"
       strokeLinecap="round"
       strokeLinejoin="round"
@@ -92,6 +92,6 @@ export const Mascot = ({ n, className = '' }: { n: number; className?: string })
         <path key={d} d={d} />
       ))}
     </g>
-    <Helmet color={mascotColor(n)} move="idle" />
+    <Helmet color={mascotColors(n).helmet} move="idle" />
   </svg>
 )

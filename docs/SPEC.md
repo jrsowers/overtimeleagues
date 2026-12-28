@@ -30,7 +30,7 @@
 - Every column sorts both ways. By total, the order is the real standings, tiebreakers included.
 - **Bold** marks a round's top three scores. Everyone level with third place is bold too, and a zero never is (`topThreeCut`).
 - **Players Left** is how many of a team's 16 still have an NFL team in the playoffs, right now. It drops as soon as a game goes final.
-- Each team wears one of 25 helmet colors, dealt in the order teams joined, on the leaderboard and in the scramble (`src/lib/mascots.ts`). The 26th team starts the colors over. No league goes past 50 teams.
+- Each team wears its own pair of helmet and leg colors, dealt from 25 colors in the order teams joined, on the leaderboard and in the scramble (`src/lib/mascots.ts`). The first 25 match head to toe; after that the helmets come around again on other legs, so no two of the 50 look alike. No league goes past 50 teams.
 - Injury statuses show in the roster builder and on rosters as Sleeper reports them (`src/lib/season/injury.ts`).
 
 ## Starting a league

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { dealMascots, MASCOT_COLORS, mascotColor } from '@/lib/mascots'
+import { MAX_TEAMS } from '@/lib/limits'
+import { dealMascots, MASCOT_COLORS, mascotColors } from '@/lib/mascots'
 import { sortRows, topThreeCut, type LeaderRow } from '@/lib/scoring/leaderboard'
 
 const row = (id: string, total: number, remaining: number, round1 = 0): LeaderRow => ({
@@ -48,11 +49,12 @@ describe('sorting the leaderboard', () => {
 describe('mascots', () => {
   const entries = (n: number) =>
     Array.from({ length: n }, (_, i) => ({ id: `e${i}`, created_at: new Date(2026, 0, 1, 0, i).toISOString() }))
-  it('gives 25 teams 25 colors, then starts over', () => {
+  it('gives every team in a full league its own helmet and legs', () => {
     expect(new Set(MASCOT_COLORS).size).toBe(25)
-    const worn = [...dealMascots(entries(26)).values()].map(mascotColor)
-    expect(new Set(worn.slice(0, 25)).size).toBe(25)
-    expect(worn[25]).toBe(worn[0])
+    const looks = [...dealMascots(entries(MAX_TEAMS)).values()].map(mascotColors)
+    expect(new Set(looks.map((l) => l.helmet + l.legs)).size).toBe(MAX_TEAMS)
+    expect(looks.slice(0, 25).every((l) => l.helmet === l.legs)).toBe(true)
+    expect(looks.slice(25).some((l) => l.helmet === l.legs)).toBe(false)
   })
   it('does not change when the teams arrive in another order', () => {
     expect(dealMascots(entries(12).reverse()).get('e3')).toBe(3)

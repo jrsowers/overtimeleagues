@@ -5,7 +5,7 @@ import { Gridiron } from '@/components/ui/gridiron'
 import { MascotFace, MascotLegs } from '@/components/ui/mascot'
 import { HOST } from '@/content/host'
 import type { Scramble } from '@/lib/shuffle/choreograph'
-import { mascotColor } from '@/lib/mascots'
+import { MASCOT_COLORS, mascotColors } from '@/lib/mascots'
 import { useClock } from '@/lib/use-clock'
 
 const HIDING = ['Don’t look at me', 'I’m not here', 'Please, I have kids']
@@ -66,8 +66,8 @@ export function StandingsScramble({
                         className={`relative flex h-full items-center gap-2.5 rounded-lg pl-1.5 pr-3 shadow-[0_3px_0_rgba(0,0,0,.35)] ${a.mine ? 'bg-[#ffdcc2] ring-[3px] ring-[#f47321]' : 'bg-[#f5f8fd]'} text-[#14100c]`}
                       >
                         <span className="relative flex h-full shrink-0 items-center">
-                          <MascotLegs color={mascotColor(a.mascot)} />
-                          <MascotFace color={mascotColor(a.mascot)} move={move} />
+                          <MascotLegs color={mascotColors(a.mascot).legs} />
+                          <MascotFace color={mascotColors(a.mascot).helmet} move={move} />
                         </span>
                         {whistle && (
                           <span className="scramble-pop display w-7 shrink-0 text-center text-[24px] tnum">{a.to}</span>
@@ -149,7 +149,7 @@ const Confetti = () => (
         style={
           {
             left: `${(i * 37) % 100}%`,
-            background: mascotColor(i % 10),
+            background: MASCOT_COLORS[i % 10],
             '--t': `${1700 + ((i * 271) % 1300)}ms`,
             '--d': `${(i * 89) % 900}ms`,
             '--spin': `${360 + ((i * 97) % 720)}deg`,

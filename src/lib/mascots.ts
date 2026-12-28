@@ -1,6 +1,6 @@
 /**
- * Every team keeps one helmet color for the season, on the leaderboard and in the
- * scramble. Colors are dealt in the order teams joined and repeat only after 25.
+ * Every team keeps one look for the season, on the leaderboard and in the scramble: a helmet
+ * color and a leg color, dealt in the order teams joined. No two teams in a league match.
  */
 export const MASCOT_COLORS = [
   '#f47321', // orange
@@ -30,7 +30,15 @@ export const MASCOT_COLORS = [
   '#967896', // mauve
 ] as const
 
-export const mascotColor = (n: number) => MASCOT_COLORS[n % MASCOT_COLORS.length]
+/**
+ * The first 25 teams match from head to toe. After that the helmets come around again on other
+ * legs, two colors along each time, which keeps every helmet well apart from its legs.
+ */
+export const mascotColors = (n: number) => {
+  const size = MASCOT_COLORS.length,
+    lap = Math.floor(n / size)
+  return { helmet: MASCOT_COLORS[n % size], legs: MASCOT_COLORS[(n + lap * 2) % size] }
+}
 
 /** Each entry's place in the joining order. Pass every entry, eligible or not, so nobody's color depends on who paid. */
 export const dealMascots = (entries: { id: string; created_at: string }[]) =>

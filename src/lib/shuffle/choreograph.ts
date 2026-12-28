@@ -9,7 +9,7 @@ import type { BoardRow } from '@/lib/scoring/board'
 export interface ScrambleRow {
   id: string
   name: string
-  /** Keeps a team in the same helmet it wears on the leaderboard. */ mascot: number
+  /** Keeps a team in the same colors it wears on the leaderboard. */ mascot: number
   from: number
   to: number
   mine: boolean

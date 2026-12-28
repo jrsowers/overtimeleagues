@@ -15,7 +15,7 @@ export interface BoardEntry {
   id: string
   team_name: string
   manager_name: string
-  /** Place in the joining order, which decides the helmet color. */ mascot?: number
+  /** Place in the joining order, which decides the character's colors. */ mascot?: number
 }
 export interface BoardInput {
   entries: BoardEntry[]

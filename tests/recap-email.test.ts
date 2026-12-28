@@ -152,7 +152,9 @@ describe('a message from the League Manager', () => {
     expect(a.subject).toBe('You’re approved to start an Overtime League!')
     expect(a.text).toContain('sign in with this email address (al@example.test) to get your settings dialed in')
     expect(a.html).toContain('<a href="https://example.test/dashboard"')
-    expect(a.html).toMatch(/<strong>James Sowers<\/strong><br><em><a href="https:\/\/example\.test"/)
+    expect(a.html).toMatch(
+      /<strong>James Sowers<\/strong>, <em>Founder<\/em><br><a href="https:\/\/example\.test"[^>]*>Overtime Leagues<\/a>/,
+    )
     expect(a.html).not.toContain('<i>')
   })
   const r = {

@@ -5,7 +5,8 @@ import { esc, type Mail } from './recap-email'
 
 const FROM = 'Overtime Leagues <updates@overtimeleagues.com>'
 const FOUNDER = 'James Sowers',
-  ROLE = 'Founder of Overtime Leagues'
+  ROLE = 'Founder',
+  COMPANY = 'Overtime Leagues'
 const label = (k: string) => (k.endsWith('?') ? k : `${k}:`)
 const P = (inner: string) => `<p style="margin:0 0 18px">${inner}</p>`
 interface Note {
@@ -38,7 +39,7 @@ ${paragraphs.map((p) => P(esc(p).replace(/\n/g, '<br>'))).join('\n')}
 ${facts.length ? P(facts.map(([k, v]) => `<strong>${esc(label(k))}</strong> ${esc(v).replace(/\n/g, '<br>')}`).join('<br>')) : ''}
 ${links.map((l) => P(`<a href="${esc(l.href)}" style="color:#1c478f;font-weight:600">${esc(l.text)}</a>`)).join('\n')}
 ${after ? P(esc(after)) : ''}
-${signed ? P(`<strong>${FOUNDER}</strong><br><em><a href="${esc(signed)}" style="color:#1c478f">${ROLE}</a></em>`) : ''}
+${signed ? P(`<strong>${FOUNDER}</strong>, <em>${ROLE}</em><br><a href="${esc(signed)}" style="color:#1c478f">${COMPANY}</a>`) : ''}
 ${footer ? `<p style="margin:36px 0 0;font-size:13px;line-height:1.5;color:#576374">${esc(footer)}${stop ? ` <a href="${esc(stop.page)}" style="color:#576374">Stop emails from this league</a>.` : ''}</p>` : ''}
 </div></body></html>`,
     text: [
@@ -47,7 +48,7 @@ ${footer ? `<p style="margin:36px 0 0;font-size:13px;line-height:1.5;color:#5763
       ...(facts.length ? [facts.map(([k, v]) => `${label(k)} ${v}`).join('\n')] : []),
       ...links.map((l) => `${l.text}:\n${l.href}`),
       ...(after ? [after] : []),
-      ...(signed ? [`${FOUNDER}\n${ROLE}\n${signed}`] : []),
+      ...(signed ? [`${FOUNDER}, ${ROLE}\n${COMPANY}: ${signed}`] : []),
       ...(footer ? [`---\n${footer}${stop ? `\nStop emails from this league: ${stop.page}` : ''}`] : []),
     ].join('\n\n'),
     headers: stop
