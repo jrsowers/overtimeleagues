@@ -90,7 +90,6 @@ test('the homepage leads to starting a league or signing in', async ({ browser }
     [0, 'Start A League', '/start'],
     [1, 'Start A League', '/start'],
     [0, 'Sign In', '/login'],
-    [0, 'View Your League', '/login'],
   ] as const) {
     await p.goto('/')
     await p.getByRole('link', { name }).nth(i).click()
@@ -112,6 +111,7 @@ test('the intro video downloads only when someone asks for it, and closing it st
       box = p.getByRole('dialog', { name: 'How It Works' }),
       video = box.locator('video')
     await expect(button).toBeVisible()
+    await button.screenshot({ path: `test-results/video-button-${width}.png` })
     await p.waitForLoadState('networkidle')
     expect(asked).toEqual([])
     await button.click()
@@ -261,7 +261,6 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await admin.goto('/')
   await expect(admin.getByText('The season ends.')).toBeVisible()
   await expect(admin.getByRole('link', { name: 'Sign In' })).toHaveCount(0)
-  await expect(admin.getByRole('link', { name: 'View Your League' })).toHaveAttribute('href', '/dashboard')
   await admin.getByRole('link', { name: 'Your Dashboard' }).click()
   await expect(admin).toHaveURL(/\/dashboard$/)
   await p.goto('/dashboard')

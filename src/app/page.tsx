@@ -57,14 +57,8 @@ export default async function Home() {
             <Link href="/start" className="btn btn-accent !min-h-13 !px-7 !text-[17px]">
               Start A League
             </Link>
-            <Link
-              href={viewer ? '/dashboard' : '/login'}
-              className="btn !min-h-13 border border-white/45 !bg-transparent !px-7 !text-[17px] !text-white hover:!bg-white/10"
-            >
-              View Your League
-            </Link>
+            <IntroVideo className="!min-h-13 whitespace-nowrap border border-white/45 !bg-transparent !px-4 sm:!px-6 !text-[17px] !text-white hover:!bg-white/10" />
           </div>
-          <IntroVideo className="mt-3 !min-h-13 w-full !bg-transparent !px-3 !text-[16px] !text-white hover:!bg-white/10 sm:mt-4 sm:-ml-3 sm:w-auto" />
         </div>
         {/* White in dark mode too: it sits on the navy field, not on the page. */}
         <ol className="divide-y divide-[#dde3ec] rounded-xl bg-white px-6 text-[#14100c] sm:px-8">
