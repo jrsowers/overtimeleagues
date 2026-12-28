@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { Logo } from '@/components/brand/logo'
+import { IntroVideo } from '@/components/intro-video'
 import { Gridiron } from '@/components/ui/gridiron'
 import { getViewer } from '@/lib/data/access'
 
@@ -63,6 +64,7 @@ export default async function Home() {
               View Your League
             </Link>
           </div>
+          <IntroVideo className="mt-3 !min-h-13 w-full !bg-transparent !px-3 !text-[16px] !text-white hover:!bg-white/10 sm:mt-4 sm:-ml-3 sm:w-auto" />
         </div>
         {/* White in dark mode too: it sits on the navy field, not on the page. */}
         <ol className="divide-y divide-[#dde3ec] rounded-xl bg-white px-6 text-[#14100c] sm:px-8">

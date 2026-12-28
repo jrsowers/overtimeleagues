@@ -97,6 +97,42 @@ test('the homepage leads to starting a league or signing in', async ({ browser }
     await expect(p).toHaveURL(new RegExp(`${to}$`))
   }
 })
+test('the intro video downloads only when someone asks for it, and closing it stops it', async ({ browser }) => {
+  for (const [shape, width, height] of [
+    ['wide', 1440, 900],
+    ['tall', 390, 844],
+    ['tall', 320, 568],
+    ['wide', 844, 390],
+  ] as const) {
+    const p = await (await browser.newContext({ viewport: { width, height } })).newPage(),
+      asked: string[] = []
+    p.on('request', (r) => r.url().includes('/video/') && asked.push(r.url()))
+    await p.goto('/')
+    const button = p.getByRole('button', { name: 'Watch How It Works' }),
+      box = p.getByRole('dialog', { name: 'How It Works' }),
+      video = box.locator('video')
+    await expect(button).toBeVisible()
+    await p.waitForLoadState('networkidle')
+    expect(asked).toEqual([])
+    await button.click()
+    await expect(video).toHaveAttribute('src', `/video/how-it-works-${shape}.mp4`)
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.2)
+    // The file itself is served as a video, in parts, so people can skip ahead.
+    const part = await p.request.get(`/video/how-it-works-${shape}.mp4`, { headers: { range: 'bytes=0-99' } })
+    expect([part.status(), part.headers()['content-type']]).toEqual([206, 'video/mp4'])
+    // Everything fits on the screen at once.
+    for (const part of [video, box.getByRole('link', { name: 'Start A League' }), box.getByRole('button')])
+      await expect(part).toBeInViewport({ ratio: 1 })
+    await p.screenshot({ path: `test-results/video-${width}.png` })
+    await box.getByRole('button', { name: 'Close' }).click()
+    await expect(p.locator('video')).toHaveCount(0)
+    await expect(button).toBeFocused()
+    await button.click()
+    await p.keyboard.press('Escape')
+    await expect(p.locator('video')).toHaveCount(0)
+    await p.context().close()
+  }
+})
 test('starting a league takes a request, and only the Super Admin can approve it', async ({ browser }) => {
   owner = await person(browser, 'owner@example.test')
   // The old address still works.
