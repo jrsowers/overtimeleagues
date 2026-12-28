@@ -226,7 +226,7 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await expect(admin.getByText('The season ends.')).toBeVisible()
   await expect(admin.getByRole('link', { name: 'Sign In' })).toHaveCount(0)
   await expect(admin.getByRole('link', { name: 'View Your League' })).toHaveAttribute('href', '/dashboard')
-  await admin.getByRole('link', { name: 'My Dashboard' }).click()
+  await admin.getByRole('link', { name: 'Your Dashboard' }).click()
   await expect(admin).toHaveURL(/\/dashboard$/)
   await p.goto('/dashboard')
   await expect(p).toHaveURL(/\/login\?next=%2Fdashboard$/)
@@ -384,7 +384,7 @@ test('until the seeds are locked in, everyone waits and can try the demo league'
   await player.waitForURL('http://demo.localhost:3101/')
   // Only the builder works. The rest of the menu is there to see, and goes nowhere.
   const menu = player.getByRole('navigation', { name: 'Primary' })
-  await expect(menu.getByRole('link', { name: 'My Roster' })).toHaveAttribute('aria-current', 'page')
+  await expect(menu.getByRole('link', { name: 'Your Roster' })).toHaveAttribute('aria-current', 'page')
   for (const label of ['Leaderboard', 'Weekly Recaps', 'Rules & Scoring', 'League Settings']) {
     await expect(menu.getByText(label)).toBeVisible()
     await expect(menu.getByRole('link', { name: label })).toHaveCount(0)
@@ -396,7 +396,7 @@ test('until the seeds are locked in, everyone waits and can try the demo league'
   )
   await player.getByRole('button', { name: 'Check my score' }).click()
   await expect(player.getByText('That’s a legal roster.')).toBeVisible()
-  await player.locator('a:visible', { hasText: 'My leagues' }).click()
+  await player.locator('a:visible', { hasText: 'Your Dashboard' }).click()
   await player.waitForURL('http://localhost:3101/dashboard')
   // Each site sends the other's pages home.
   for (const [from, to] of [
@@ -435,6 +435,20 @@ test('one account moves between leagues without signing in again', async () => {
   await player.getByRole('button', { name: 'Test League. Switch league' }).click()
   await expect(player.getByText('You’re not in any other leagues.')).toBeVisible()
   expect((await player.goto(second))?.status()).toBe(404)
+})
+test('feedback comes with a name and address, and is never lost quietly', async () => {
+  await player.goto(league)
+  await player.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: 'Send Feedback' }).click()
+  await player.waitForURL('**/feedback')
+  await expect(player.getByLabel('Your Name')).toHaveValue('Pat Example')
+  await expect(player.getByLabel('Your Email Address')).toHaveValue('player@example.test')
+  await player.getByLabel('Your Feedback').fill('More kickers, please')
+  await player.getByRole('button', { name: 'Send Feedback' }).click()
+  // Email is off in these tests, so this is what a failure looks like: it says so and keeps their words.
+  await expect(
+    player.getByText('Your feedback didn’t send. Email it to team@overtimeleagues.com instead.'),
+  ).toBeVisible()
+  await expect(player.getByLabel('Your Feedback')).toHaveValue('More kickers, please')
 })
 test('the Super Admin can step into any league', async () => {
   await admin.goto(`${league}/settings`)
@@ -673,7 +687,7 @@ test('pages before lock fit every screen', async ({ browser }) => {
   )
   // Two at a time: the stand-in database answers one question at a time, and more than this times out.
   await Promise.all([
-    audit(browser, guest, ['/', '/login', '/start', `/request/${review_token}?do=approve`]),
+    audit(browser, guest, ['/', '/login', '/start', '/feedback', `/request/${review_token}?do=approve`]),
     audit(browser, owner, ['/start', `${league}/settings`]),
   ])
   await Promise.all([
@@ -687,7 +701,7 @@ test('pages before lock fit every screen', async ({ browser }) => {
       `${league}/recaps`,
       `${league}/rules`,
     ]),
-    audit(browser, admin, ['/admin', '/dashboard', '/start']),
+    audit(browser, admin, ['/admin', '/dashboard', '/start', '/feedback']),
   ])
   await audit(browser, freeloader, [`${league}/pay`, `${league}/roster`, league])
 })
@@ -877,7 +891,7 @@ test('sign-in links wait for a tap, and bad ones or off-site returns go nowhere'
     `/auth/confirm?token_hash=${encodeURIComponent('valid-token-hash-for:link@example.test')}&next=${encodeURIComponent('/.//evil.example')}`,
   )
   await p.getByRole('button', { name: 'Finish signing in' }).click()
-  await expect(p.getByRole('heading', { name: 'My leagues' })).toBeVisible()
+  await expect(p.getByRole('heading', { name: 'Your Leagues' })).toBeVisible()
   expect(new URL(p.url()).host).toBe('localhost:3101')
 })
 test('the stock email link signs in the browser that asked, and no other', async ({ browser }) => {

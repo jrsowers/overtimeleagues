@@ -275,7 +275,7 @@ export function RosterBuilder({
             onClick={() => setView(v)}
             className={`tap-target rounded-md text-[14px] font-semibold ${view === v ? 'bg-surface' : 'text-muted'}`}
           >
-            {v === 'players' ? 'Players' : `My roster ${check.filled}/${ROSTER_SIZE}`}
+            {v === 'players' ? 'Players' : `Your roster ${check.filled}/${ROSTER_SIZE}`}
           </button>
         ))}
       </div>
@@ -428,9 +428,9 @@ export function RosterBuilder({
           )}
         </section>
 
-        <section aria-label="My roster" className={`lg:sticky lg:top-5 ${view === 'roster' ? '' : 'max-lg:hidden'}`}>
+        <section aria-label="Your roster" className={`lg:sticky lg:top-5 ${view === 'roster' ? '' : 'max-lg:hidden'}`}>
           <div className="mb-2 flex min-h-11 items-center justify-between gap-3">
-            <h2 className="display text-2xl">My Roster</h2>
+            <h2 className="display text-2xl">Your Roster</h2>
             {cleared?.length && !picks.length ? (
               <button
                 type="button"

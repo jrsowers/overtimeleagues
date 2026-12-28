@@ -3,7 +3,14 @@ import type { PGlite } from '@electric-sql/pglite'
 import { testDb } from './support/db'
 import { DEMO_RECAPS } from '@/content/demo-recaps'
 import { recapEmail } from '@/lib/email/recap-email'
-import { approvedEmail, deniedEmail, receivedEmail, requestEmail, updateEmail } from '@/lib/email/note-email'
+import {
+  approvedEmail,
+  deniedEmail,
+  feedbackEmail,
+  receivedEmail,
+  requestEmail,
+  updateEmail,
+} from '@/lib/email/note-email'
 import { sendEmail } from '@/lib/email/resend'
 import { civilHour, emailDue } from '@/lib/email/send-recaps'
 import { BlockSchema, type RecapBlock } from '@/lib/recap/blocks'
@@ -225,6 +232,15 @@ describe('a message from the League Manager', () => {
     expect(c.html).not.toMatch(/<b>|evil\.test">/)
     const free = receivedEmail('https://example.test', { ...r, money: 'free', team_name: null })
     expect(free.text).not.toMatch(/Entry Fee|Prize Pool|Can Pay|Team Name/)
+  })
+  it('passes feedback on with a way to answer it, and nothing they typed becomes code', () => {
+    const f = feedbackEmail({ name: 'Al <b>', email: 'al@example.test', body: 'One\ntwo <script>', signed_in: false })
+    expect(f.subject).toBe('Feedback From Al <b>')
+    expect(f.reply_to).toBe('al@example.test')
+    expect(f.from).toContain('updates@')
+    expect(f.html).toContain('One<br>two &lt;script&gt;')
+    expect(f.html).not.toMatch(/<script|<b>/)
+    expect(f.text).toContain('al@example.test (not confirmed)')
   })
   it('turns someone down in the owner’s words, and says how to try again', () => {
     const d = deniedEmail('https://example.test', { name: 'Al Example' })

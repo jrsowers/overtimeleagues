@@ -16,7 +16,7 @@
 
 ## Season timeline
 
-1. **Before the field is set:** people can start leagues, invite others and join, but not build a roster. The dashboard, league page and My Roster say so in the owner's words (`SeedsNotice`) and link to the demo league, where the builder works with last year's playoffs and saves nothing.
+1. **Before the field is set:** people can start leagues, invite others and join, but not build a roster. The dashboard, league page and Your Roster say so in the owner's words (`SeedsNotice`) and link to the demo league, where the builder works with last year's playoffs and saves nothing.
 2. **Field set:** when ESPN's seeds and its published Wild Card matchups name the same 14 teams, the sync loads teams and players and the roster builder opens.
 3. **Lock:** an hour before first kickoff. No lock exists until ESPN confirms real kickoff times, because it shows midnight placeholders first.
 4. **Each round:** live scores, a one-time intro on the first visit (from the second round it continues into the standings scramble), and a recap about eight hours after the last game.
@@ -46,7 +46,7 @@
 
 ## Pages
 
-- People can send feedback and ideas to `team@overtimeleagues.com`, linked from the dashboard and every league's menu (`src/content/contact.ts`). Replies to recaps, and to messages the Super Admin sends, go there too.
+- Anyone can send feedback at `/feedback`, linked from the dashboard and every league's menu. It's emailed to `team@overtimeleagues.com` (at most twenty a day across the site) with the sender's address as the reply address, and isn't stored. Replies to recaps, and to messages the Super Admin sends, go there too.
 - **The demo** is one page: The Replay League's roster builder, with the previous year's playoffs. It needs no account and saves nothing. `NEXT_PUBLIC_DEMO_URL` is its address (`src/lib/demo.ts`). The other menu items show greyed out with a lock and do nothing; the owner wants people to practice there, not explore. Every `/l/demo` address leads to it, and anything else on that site goes to the main one. With no address set, as in development, the whole replay is at `/l/demo`. Each year, once the season is over, reload it with `npm run seed:demo` after changing its year.
 - The homepage is public and the same for everyone, with buttons to start a league and to sign in. A signed-in person's leagues are at `/dashboard`.
 

@@ -22,7 +22,7 @@ export default async function Page() {
       narrow={false}
       action={
         <Link href="/dashboard" className="tap-target inline-flex items-center px-2 text-[14px] text-rail-text/80">
-          My leagues
+          Your Dashboard
         </Link>
       }
     >

@@ -18,7 +18,15 @@ import {
 } from '@/lib/data/access'
 import { HEARD, PAY_BY, payLabels } from '@/lib/league-request'
 import { requireSuperAdmin } from '@/lib/data/admin'
-import { approvedEmail, deniedEmail, receivedEmail, requestEmail, type Request } from '@/lib/email/note-email'
+import { TEAM_EMAIL } from '@/content/contact'
+import {
+  approvedEmail,
+  deniedEmail,
+  feedbackEmail,
+  receivedEmail,
+  requestEmail,
+  type Request,
+} from '@/lib/email/note-email'
 import { sendEmail } from '@/lib/email/resend'
 import { claimUpdateEmails, sendUpdateEmails } from '@/lib/email/send-updates'
 import {
@@ -325,6 +333,51 @@ export async function setHandRecaps(form: FormData) {
     .update({ hand_recaps: form.get('on') === 'yes' })
     .eq('id', id.data)
   revalidatePath('/admin')
+}
+
+// ---- Feedback ---------------------------------------------------------------
+/** Anyone can write in, signed in or not. It's emailed to us and kept nowhere else, so a failure has to say so. */
+export async function sendFeedback(_: FormState, form: FormData): Promise<FormState> {
+  const p = z
+    .object({
+      name: z
+        .string()
+        .min(1, 'Enter your name.')
+        .max(40, 'Keep names under 40 characters.')
+        .refine(readable, 'Enter your name.'),
+      email: Email,
+      body: z
+        .string()
+        .trim()
+        .min(1, 'Write your feedback first.')
+        .max(5000, 'Keep it under 5,000 characters.')
+        .refine(readable, 'Write your feedback first.'),
+    })
+    .safeParse({
+      name: cleanLine(form.get('name')),
+      email: String(form.get('email') ?? '')
+        .trim()
+        .toLowerCase(),
+      body: String(form.get('body') ?? '').replace(/\r\n/g, '\n'),
+    })
+  if (!p.success) return { error: first(p.error) }
+  const instead = `Email it to ${TEAM_EMAIL} instead.`
+  // It shares the daily allowance with sign-in emails, so the whole site gets twenty.
+  if ((await tooMany('feedback', 5, HOUR)) || (await tooMany('feedback-day', 20, DAY, 'site')))
+    return { error: `We can’t take more feedback here right now. ${instead}` }
+  const viewer = await getViewer(),
+    sent = process.env.RESEND_API_KEY
+      ? await sendEmail(
+          TEAM_EMAIL,
+          feedbackEmail({ ...p.data, signed_in: viewer?.email.toLowerCase() === p.data.email }),
+          `feedback/${randomUUID()}`,
+        )
+      : { ok: false as const, error: 'email is off' }
+  if (!sent.ok) {
+    console.error('feedback:', sent.error)
+    return { error: `Your feedback didn’t send. ${instead}` }
+  }
+  return { notice: 'sent' }
 }
 
 // ---- Sign in ----------------------------------------------------------------

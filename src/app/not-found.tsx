@@ -9,7 +9,7 @@ export default function NotFound() {
         again.
       </p>
       <Link href="/" className="btn mt-6">
-        Go to my leagues
+        Go To Your Dashboard
       </Link>
     </PlainShell>
   )

@@ -25,7 +25,7 @@ export default async function Home() {
         <nav aria-label="Main" className="flex items-center gap-1 sm:gap-4">
           {viewer ? (
             <Link href="/dashboard" className={quiet}>
-              My Dashboard
+              Your Dashboard
             </Link>
           ) : (
             <>

@@ -168,6 +168,20 @@ I hope this doesn’t come across the wrong way. We’re just trying to make sur
     after: 'Hope to see your name in my inbox again soon!',
     signed: site,
   })
+/** What someone wrote at /feedback, for the owner. A reply goes to the address they gave. */
+export const feedbackEmail = (f: { name: string; email: string; body: string; signed_in: boolean }): Mail => ({
+  ...note({
+    subject: `Feedback From ${f.name}`,
+    text: f.body,
+    facts: [
+      ['From', f.name],
+      ['Email Address', `${f.email}${f.signed_in ? '' : ' (not confirmed)'}`],
+    ],
+    links: [],
+    footer: 'Sent from the form at overtimeleagues.com/feedback. Reply to this email to answer them.',
+  }),
+  reply_to: f.email,
+})
 /** Everything on the form, and links to answer it. No Reply-To: a reply would quote those links to the applicant. */
 export const requestEmail = (site: string, r: Request, token: string) =>
   note({

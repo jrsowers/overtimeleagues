@@ -145,7 +145,7 @@ async function Lobby({ slug }: { slug: string }) {
                   className="tap-target inline-flex items-center font-semibold underline"
                   href={`/l/${slug}/roster`}
                 >
-                  Review my roster
+                  Review your roster
                 </Link>
               </Notice>
             ) : (
@@ -155,7 +155,7 @@ async function Lobby({ slug }: { slug: string }) {
                   className="tap-target inline-flex items-center font-semibold underline"
                   href={`/l/${slug}/roster`}
                 >
-                  Build my roster
+                  Build your roster
                 </Link>
               </Notice>
             )

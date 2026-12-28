@@ -7,9 +7,8 @@ import { Submit } from '@/components/ui/form'
 import { PlainShell } from '@/components/ui/page'
 import { Card, EmptyState, Tag } from '@/components/ui/primitives'
 import { getMyLeagues, getOpenSeason, mayCreate, requireViewer } from '@/lib/data/access'
-import { FEEDBACK_HREF, TEAM_EMAIL } from '@/content/contact'
 import { DEMO_HREF } from '@/lib/demo'
-export const metadata: Metadata = { title: 'My leagues' }
+export const metadata: Metadata = { title: 'Your Leagues' }
 
 export default async function Page() {
   const viewer = await requireViewer('/dashboard')
@@ -20,12 +19,12 @@ export default async function Page() {
       narrow={false}
       action={
         <form action={signOut}>
-          <Submit className="tap-target px-2 text-[14px] text-rail-text/80 hover:text-rail-text">Sign out</Submit>
+          <Submit className="tap-target px-2 text-[14px] text-rail-text/80 hover:text-rail-text">Sign Out</Submit>
         </form>
       }
     >
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-        <h1 className="display text-[44px]">My leagues</h1>
+        <h1 className="display text-[44px]">Your Leagues</h1>
         <div className="flex flex-wrap gap-3">
           {viewer.isSuperAdmin && (
             <Link className="btn btn-quiet" href="/admin">
@@ -87,10 +86,10 @@ export default async function Page() {
         </p>
       )}
       <p className="mt-8 text-[14.5px] text-muted">
-        Have feedback or an idea? Send it to{' '}
-        <a className="tap-target inline-flex items-center text-brand underline" href={FEEDBACK_HREF}>
-          {TEAM_EMAIL}
-        </a>
+        Have feedback or an idea?{' '}
+        <Link className="tap-target inline-flex items-center text-brand underline" href="/feedback">
+          Send Feedback
+        </Link>
       </p>
     </PlainShell>
   )

@@ -9,7 +9,7 @@ import { getBoard, getLeague, getMyPicks, getPool, getRoundTotals } from '@/lib/
 import { DEMO_HREF } from '@/lib/demo'
 import type { Pick } from '@/lib/roster/validate'
 import type { BuilderPlayer } from '@/components/roster/roster-builder'
-export const metadata: Metadata = { title: 'My Roster' }
+export const metadata: Metadata = { title: 'Your Roster' }
 
 export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
   const { slug } = await params,
@@ -40,7 +40,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
   if (!v.mine)
     return (
       <>
-        <PageHeader eyebrow={v.league.name} title="My Roster" />
+        <PageHeader eyebrow={v.league.name} title="Your Roster" />
         <Notice>
           You don’t have a team in this league.
           {v.isCommissioner && !v.locked && (
@@ -61,7 +61,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
     const [pool, submitted] = await Promise.all([getPool(year), v.mine.submitted_at ? getMyPicks(v.mine.id) : null])
     return (
       <>
-        <PageHeader eyebrow={v.mine.team_name} title="My Roster">
+        <PageHeader eyebrow={v.mine.team_name} title="Your Roster">
           Pick 16 players, with at least one from each of the 14 playoff teams and no more than two from any.
         </PageHeader>
         <div className="mb-2.5 empty:hidden">
@@ -89,7 +89,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
     return <TeamRoster slug={slug} entryId={v.mine.id} />
   return (
     <>
-      <PageHeader eyebrow={v.mine.team_name} title="My Roster" />
+      <PageHeader eyebrow={v.mine.team_name} title="Your Roster" />
       {!v.locked && (
         <div className="mb-2.5">
           <SeedsNotice />

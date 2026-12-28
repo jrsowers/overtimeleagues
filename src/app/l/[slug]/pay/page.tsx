@@ -64,7 +64,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/pay'>) {
         )}
         {paid ? (
           <Link href={`/l/${slug}/roster`} className="btn">
-            Go to my roster
+            Go to your roster
           </Link>
         ) : late ? (
           <Notice tone="error">

@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react'
 import { Lock, Menu, X } from 'lucide-react'
 import { Logo } from '@/components/brand/logo'
 import { signOut } from '@/app/actions'
-import { FEEDBACK_HREF } from '@/content/contact'
 import { DEMO_HREF, DEMO_PAGE, DEMO_SITE, DEMO_SLUG } from '@/lib/demo'
 import { LeagueSwitcher, type SwitchLeague } from './league-switcher'
 import { leagueNav } from './nav-items'
@@ -146,26 +145,26 @@ function Items({ slug, leagueName, settings, blitz, signedIn, leagues, pathname 
         })}
       </ul>
       <div className="mt-6 border-t border-white/8 px-2 py-3">
-        <a href={FEEDBACK_HREF} className={quiet}>
-          Send feedback
-        </a>
+        <Link href={`${outOf(slug)}/feedback`} className={quiet}>
+          Send Feedback
+        </Link>
         {signedIn ? (
           <>
             <Link href="/dashboard" className={quiet}>
-              All my leagues
+              Your Dashboard
             </Link>
             <form action={signOut}>
-              <button className={quiet}>Sign out</button>
+              <button className={quiet}>Sign Out</button>
             </form>
           </>
         ) : outOf(slug) ? (
           // Signing in happens on the main site, so this one can't tell whether they already have.
           <>
             <a href={`${outOf(slug)}/dashboard`} className={quiet}>
-              My leagues
+              Your Dashboard
             </a>
             <a href={`${outOf(slug)}/start`} className={quiet}>
-              Start a league
+              Start A League
             </a>
           </>
         ) : (
