@@ -19,7 +19,7 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 - People join only through `join_league` in SQL. Removing someone blocks them until the League Manager makes a new link.
 - The site never emails invites. League Managers share the link themselves, so strangers can't use our domain, or the sign-in email allowance, to send mail.
 - Every exported function in `src/app/actions.ts` can be called by anyone with any input. New public forms go through `tooMany` (`src/lib/rate-limit.ts`), and names through `cleanLine`.
-- The homepage list is the `signups` table. The Super Admin downloads it from `/admin`. Never commit it.
+- The `signups` table is left over from the homepage email form, which the owner removed. Nothing reads or writes it.
 - Roster rules live in two places on purpose: `src/lib/roster/validate.ts` (instant feedback) and `submit_roster` in SQL (the authority). Change them together.
 - Scoring lives in `src/lib/scoring/rules.ts`, which also renders the rules page. Never restate a point value elsewhere.
 - The host is **Blitz Kensington**, chosen by the owner. Never rename him or change his portraits. His name is set in `src/content/host.ts`; code reads it from there.

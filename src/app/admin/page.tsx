@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: 'Super Admin', robots: { index: false
 const UPDATES = { auto: 'Automatic updates only', manual: 'Manual updates only', both: 'Both kinds of updates' }
 
 export default async function Page() {
-  const { year, requests, leagues, signups } = await getAdminData(),
+  const { year, requests, leagues } = await getAdminData(),
     of = (status: string) => requests.filter((r) => r.status === status),
     waiting = of('pending'),
     runs = (email: string) => leagues.filter((l) => l.manager_email?.toLowerCase() === email).length
@@ -135,19 +135,6 @@ export default async function Page() {
             </ul>
           </section>
         )}
-
-        <section>
-          <SectionHeader title="Homepage email list" />
-          <p className="mb-4 text-[15px]">
-            {signups} {signups === 1 ? 'person has' : 'people have'} asked to hear when leagues open.
-          </p>
-          {signups > 0 && (
-            // A plain link: this downloads a file, so there is no page to move to.
-            <a href="/admin/signups" className="btn">
-              Download the list
-            </a>
-          )}
-        </section>
       </div>
     </PlainShell>
   )

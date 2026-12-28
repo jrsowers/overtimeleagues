@@ -6,9 +6,7 @@
 
 2. **Keep the Mac awake on recap mornings.** The scheduled task `overtime-leagues-recaps` writes each recap at about 7 AM Eastern the morning after a round ends, and checks again at about 8. It only runs while the Claude app is open and the Mac is awake and online. In 2027 those mornings should be January 19, January 25, February 1 and February 15. If it misses one, the automatic recap is emailed instead, about 11 hours after the last game.
 
-3. **Decide what to send the homepage list.** Download it from the Super Admin page. The site doesn't email it.
-
-4. **Watch the email limit in the week of January 10.** Every new person needs one sign-in email, and the free plan sends 100 a day. If more than about 80 people could join in one day, upgrade Resend first. An upgrade also closes the one nuisance I couldn't fix for free: someone determined, on several internet connections, could use up the day's sign-in emails.
+3. **Watch the email limit in the week of January 10.** Every new person needs one sign-in email, and the free plan sends 100 a day. If more than about 80 people could join in one day, upgrade Resend first. An upgrade also closes the one nuisance I couldn't fix for free: someone determined, on several internet connections, could use up the day's sign-in emails.
 
 ## Decisions I made that you can change
 

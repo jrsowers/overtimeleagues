@@ -42,7 +42,7 @@
 
 ## Pages
 
-- The homepage is public and the same for everyone. A signed-in person's leagues are at `/dashboard`.
+- The homepage is public and the same for everyone, with buttons to start a league and to sign in. A signed-in person's leagues are at `/dashboard`.
 
 ## League updates
 
@@ -93,5 +93,5 @@ Sleeper stays the source. The sync runs once a minute, so most of ESPN's 20-seco
 - Outsiders get the same "not found" page for a private league as for one that does not exist.
 - When a league starts, triggers in the database refuse any change to its rosters, teams or settings.
 - Joining happens in one database step, so a league can't overfill and a removed person can't reuse the link.
-- Sign-in emails, codes, the homepage list and league creation are limited per visitor. Visitors are stored as a keyed hash, never an address.
+- Sign-in emails, codes, league requests and league creation are limited per visitor. Visitors are stored as a keyed hash, never an address.
 - The session cookie can't be read by scripts, and the site only runs its own scripts.

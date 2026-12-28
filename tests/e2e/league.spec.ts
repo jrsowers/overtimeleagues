@@ -81,28 +81,21 @@ test.describe.configure({ mode: 'serial' })
 let admin: Page, owner: Page, player: Page, freeloader: Page, league: string, second: string, invite: string
 const roster = legalRoster()
 
-test('the homepage saves a name and email once, and says so', async ({ browser }) => {
+test('the homepage leads to starting a league or signing in', async ({ browser }) => {
   const p = await (await browser.newContext()).newPage()
-  const join = async (name: string, email: string) => {
-    await p.goto('/')
-    await p.getByLabel('Name').fill(name)
-    await p.getByLabel('Email').fill(email)
-    await p.getByRole('button', { name: 'Notify me' }).click()
-  }
-  await join('Fan One', 'Fan@Example.test')
-  await expect(p.getByText('You’re on the list.')).toBeVisible()
-  await join('Someone Else', 'fan@example.test')
-  await expect(p.getByText('You’re on the list.')).toBeVisible()
-  expect(await sql('select name, email from signups')).toEqual([{ name: 'Fan One', email: 'fan@example.test' }])
-  await expect(p.getByRole('link', { name: 'See a league in action' })).toHaveCount(0)
-  // A script fills in every box, including the one people never see.
   await p.goto('/')
-  await p.getByLabel('Name').fill('Bot')
-  await p.getByLabel('Email').fill('bot@example.test')
-  await p.locator('input[name=website]').evaluate((e: HTMLInputElement) => (e.value = 'https://spam.example'))
-  await p.getByRole('button', { name: 'Notify me' }).click()
-  await expect(p.getByText('You’re on the list.')).toBeVisible()
-  expect(await sql('select * from signups')).toHaveLength(1)
+  await expect(p.getByRole('textbox')).toHaveCount(0)
+  await expect(p.getByRole('link', { name: 'Start A League' })).toHaveCount(2)
+  for (const [i, name, to] of [
+    [0, 'Start A League', '/start'],
+    [1, 'Start A League', '/start'],
+    [0, 'Sign In', '/login'],
+    [0, 'View Your League', '/login'],
+  ] as const) {
+    await p.goto('/')
+    await p.getByRole('link', { name }).nth(i).click()
+    await expect(p).toHaveURL(new RegExp(`${to}$`))
+  }
 })
 test('starting a league takes a request, and only the Super Admin can approve it', async ({ browser }) => {
   owner = await person(browser, 'owner@example.test')
@@ -111,7 +104,7 @@ test('starting a league takes a request, and only the Super Admin can approve it
   const p = await (await browser.newContext()).newPage(),
     ask = async (email: string, link: string) => {
       await p.goto('/')
-      await p.getByRole('link', { name: 'Request to start an Overtime League' }).click()
+      await p.getByRole('link', { name: 'Start A League' }).last().click()
       await p.getByLabel('Your name').fill('Olly <b>Example</b>')
       await p.getByLabel('Email').fill(email)
       await p.getByLabel('A link that shows who you are').fill(link)
@@ -152,7 +145,6 @@ test('starting a league takes a request, and only the Super Admin can approve it
 
   // The page doesn't exist for anyone else, signed in or not.
   expect((await owner.goto('/admin'))?.status()).toBe(404)
-  expect((await owner.goto('/admin/signups'))?.status()).toBe(404)
   await p.goto('/admin')
   await expect(p).toHaveURL(/\/login/)
   admin = await person(browser, 'admin@example.test')
@@ -162,8 +154,9 @@ test('starting a league takes a request, and only the Super Admin can approve it
   // The homepage is the same signed in or out. Leagues live on the dashboard.
   await admin.goto('/')
   await expect(admin.getByText('The season ends.')).toBeVisible()
-  await expect(admin.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
-  await admin.getByRole('link', { name: 'My dashboard' }).click()
+  await expect(admin.getByRole('link', { name: 'Sign In' })).toHaveCount(0)
+  await expect(admin.getByRole('link', { name: 'View Your League' })).toHaveAttribute('href', '/dashboard')
+  await admin.getByRole('link', { name: 'My Dashboard' }).click()
   await expect(admin).toHaveURL(/\/dashboard$/)
   await p.goto('/dashboard')
   await expect(p).toHaveURL(/\/login\?next=%2Fdashboard$/)
@@ -180,8 +173,6 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await expect(admin.getByRole('heading', { name: 'Approved to run leagues (1)' })).toBeVisible()
   // Email is switched off in these tests, and the page says so rather than pretending.
   await expect(admin.getByText('Email didn’t send', { exact: true })).toHaveCount(2)
-  const list = await admin.context().request.get('/admin/signups')
-  expect(await list.text()).toContain('"Fan One","fan@example.test"')
   // Turned down once, they can ask again.
   await ask('nobody@example.test', 'example.com/me')
   await expect(p.getByText('Your request is in.')).toBeVisible()

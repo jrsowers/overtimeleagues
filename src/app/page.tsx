@@ -1,6 +1,5 @@
 import Link from 'next/link'
 import { Logo } from '@/components/brand/logo'
-import { SignupForm } from '@/components/signup-form'
 import { Gridiron } from '@/components/ui/gridiron'
 import { getViewer } from '@/lib/data/access'
 
@@ -15,18 +14,30 @@ const STEPS = [
 
 /** The same page for everyone. Signed-in people get a way to their leagues, which live at /dashboard. */
 export default async function Home() {
-  const viewer = await getViewer()
+  const viewer = await getViewer(),
+    quiet = 'tap-target inline-flex items-center whitespace-nowrap px-2 text-[14.5px] font-medium hover:underline'
   return (
     <main className="relative flex min-h-dvh flex-col overflow-hidden bg-[#0c1a35] text-[#f5f8fd]">
       <Gridiron faint />
-      <header className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 pt-6 sm:px-8">
-        <Logo height={44} />
-        <Link
-          href={viewer ? '/dashboard' : '/login'}
-          className="tap-target inline-flex items-center px-2 text-[14.5px] font-medium hover:underline"
-        >
-          {viewer ? 'My dashboard' : 'Sign in'}
-        </Link>
+      <header className="relative mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 pt-6 sm:gap-4 sm:px-8">
+        <Logo className="h-9 w-auto shrink-0 sm:h-11" />
+        <nav aria-label="Main" className="flex items-center gap-1 sm:gap-4">
+          {viewer ? (
+            <Link href="/dashboard" className={quiet}>
+              My Dashboard
+            </Link>
+          ) : (
+            <>
+              <Link href="/login" className={quiet}>
+                Sign In
+              </Link>
+              {/* The smallest phones have no room for it, and the same button is just below. */}
+              <Link href="/start" className="btn btn-accent !hidden whitespace-nowrap !px-3.5 min-[390px]:!inline-flex">
+                Start A League
+              </Link>
+            </>
+          )}
+        </nav>
       </header>
       <div className="relative mx-auto grid w-full max-w-7xl flex-1 items-center gap-12 px-4 py-12 sm:px-8 lg:grid-cols-[1.3fr_1fr] lg:gap-16">
         <div>
@@ -37,16 +48,17 @@ export default async function Home() {
             Overtime Leagues are fantasy football for the NFL postseason. Build one roster, then ride it all the way to
             the Super Bowl...if you’re lucky.
           </p>
-          <SignupForm />
-          <p className="mt-6 text-[16px] text-[#c9d6ee]">
-            Want to run your own league?{' '}
-            <Link
-              href="/start"
-              className="tap-target inline-flex items-center font-semibold text-white underline underline-offset-4"
-            >
-              Request to start an Overtime League
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:gap-4">
+            <Link href="/start" className="btn btn-accent !min-h-13 !px-7 !text-[17px]">
+              Start A League
             </Link>
-          </p>
+            <Link
+              href={viewer ? '/dashboard' : '/login'}
+              className="btn !min-h-13 border border-white/45 !bg-transparent !px-7 !text-[17px] !text-white hover:!bg-white/10"
+            >
+              View Your League
+            </Link>
+          </div>
         </div>
         {/* White in dark mode too: it sits on the navy field, not on the page. */}
         <ol className="divide-y divide-[#dde3ec] rounded-xl bg-white px-6 text-[#14100c] sm:px-8">

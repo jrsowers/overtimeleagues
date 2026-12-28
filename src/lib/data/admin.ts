@@ -24,12 +24,6 @@ export async function requireSuperAdmin() {
   if (!viewer.isSuperAdmin) notFound()
   return viewer
 }
-export const readSignups = () =>
-  readAll(
-    (a, b) =>
-      serviceClient().from('signups').select('name, email, created_at').order('created_at').order('email').range(a, b),
-    'signups',
-  )
 export async function getAdminData() {
   await requireSuperAdmin()
   const db = serviceClient(),
@@ -43,18 +37,16 @@ export async function getAdminData() {
         .maybeSingle(),
       'season',
     ),
-    [requests, leagues, signups] = await Promise.all([
+    [requests, leagues] = await Promise.all([
       readAll(
         (a, b) => db.from('league_requests').select('*').order('created_at').order('email').range(a, b),
         'requests',
       ),
       season ? db.rpc('admin_leagues', { p_year: season.year }) : null,
-      db.from('signups').select('email', { count: 'exact', head: true }),
     ])
   return {
     year: season?.year ?? null,
     requests,
     leagues: ((leagues && ok(leagues, 'admin leagues')) ?? []) as unknown as AdminLeague[],
-    signups: signups.count ?? 0,
   }
 }

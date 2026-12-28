@@ -52,32 +52,12 @@ const readEmail = (form: FormData) =>
       .toLowerCase(),
   )
 
-// ---- Homepage list ----------------------------------------------------------
+// ---- Asking to start a league -----------------------------------------------
 const PersonName = z
   .string()
   .min(1, 'Enter your name.')
   .max(60, 'Keep your name under 60 characters.')
   .refine(readable, 'Enter your name.')
-/** Says the same thing whether or not the address was already on the list. */
-export async function joinList(_: FormState, form: FormData): Promise<FormState> {
-  // A box people never see. Only a script fills it in.
-  if (form.get('website')) return { notice: 'saved' }
-  const name = PersonName.safeParse(cleanLine(form.get('name'))),
-    email = readEmail(form)
-  if (!name.success) return { error: first(name.error) }
-  if (!email.success) return { error: first(email.error) }
-  if (await tooMany('list', 20, HOUR)) return { error: SLOW_DOWN }
-  const { error } = await serviceClient()
-    .from('signups')
-    .upsert({ email: email.data, name: name.data }, { onConflict: 'email', ignoreDuplicates: true })
-  if (error) {
-    console.error('signup:', error.message)
-    return { error: 'That didn’t go through. Try again in a moment.' }
-  }
-  return { notice: 'saved' }
-}
-
-// ---- Asking to start a league -----------------------------------------------
 /** A web address people can open. "instagram.com/me" is fine; a script or a bare word is not. */
 const ProofLink = z.string().transform((raw, ctx) => {
   const bad = (message: string) => {
