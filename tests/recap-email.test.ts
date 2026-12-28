@@ -156,7 +156,7 @@ describe('a message from the League Manager', () => {
     ]) {
       expect(e.from).toBe('James Sowers <james@overtimeleagues.com>')
       expect(e.reply_to).toBeUndefined()
-      expect(e.text).toMatch(/James Sowers, Founder\n[^\n]+\n\nP\.S\. .*feedback.*any time/)
+      expect(e.text).toMatch(/James Sowers, Founder\n[^\n]+\n\nP\.S\. — Have feedback.*any time/)
     }
     // The owner's copy holds the links that answer the request, so a reply must reach nobody.
     const own = requestEmail('https://example.test', r, 'tok')

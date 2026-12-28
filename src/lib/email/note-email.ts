@@ -9,7 +9,7 @@ const FOUNDER = 'James Sowers',
   ROLE = 'Founder',
   COMPANY = 'Overtime Leagues'
 const PS =
-  'P.S. Have feedback or an idea for Overtime Leagues? Send it directly to me at any time. Just reply to this email.'
+  'P.S. — Have feedback or an idea for Overtime Leagues? Send it directly to me at any time. Just reply to this email.'
 const label = (k: string) => (k.endsWith('?') ? k : `${k}:`)
 const P = (inner: string) => `<p style="margin:0 0 18px">${inner}</p>`
 interface Note {
