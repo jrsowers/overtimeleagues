@@ -34,7 +34,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/pay'>) {
     fee = money(cents),
     by = demo ? 'kickoff' : kickoffText(v.season.first_kickoff, v.season.teams_set_at),
     methods = v.previewSettings ? SAMPLE : readMethods(v.league.payment_methods),
-    note = `${v.mine?.team_name ?? 'Your team'}, ${v.league.name}`,
+    note = `League Dues for ${v.league.name}. Team Name: ${v.mine?.team_name ?? 'Your team'}`,
     paid = !demo && v.mine!.paid,
     late = !demo && v.paymentsClosed && !paid
   return (

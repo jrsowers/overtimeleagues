@@ -10,6 +10,7 @@ import {
   saveNote,
   sendMessage,
 } from '@/app/actions'
+import { AddTeam } from '@/components/league/add-team'
 import { InviteShare } from '@/components/league/invite-share'
 import { Intro, ManagerPage, SlugField } from '@/components/league/manager-page'
 import { PaymentCell } from '@/components/payments/payment-cell'
@@ -29,11 +30,13 @@ const ACTIONS: Record<string, string> = {
   'payment.unmarked': 'Payment removed',
   'team.removed': 'Team removed',
   'invite.reset': 'Invite link replaced',
+  'invite.sent': 'Invite emailed',
   'league.updated': 'League details changed',
-  'league.updates': 'League updates setting changed',
+  'league.updates': 'Weekly updates setting changed',
   'message.sent': 'Message sent to the league',
   'league.announcement': 'Announcement changed',
-  'league.money': 'Entry fee, payment or prizes changed',
+  'league.money': 'Entry fee or prizes changed',
+  'league.payments': 'Payment details changed',
   'league.joining': 'Joining rules changed',
   'score.adjusted': 'Score adjusted',
   'score.adjustment.removed': 'Score adjustment removed',
@@ -71,14 +74,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/tools'>) {
           <SectionHeader title="Invite People" />
           <Intro>
             Send this link to anyone you want in the league. They sign in with their email, name their team and they’re
-            in. It works until rosters lock, unless you stop new teams from joining in{' '}
-            <Link
-              href={`/l/${slug}/settings`}
-              className="tap-target inline-flex items-center font-semibold text-brand underline"
-            >
-              League Settings
-            </Link>
-            .
+            in. It works until your league is full or rosters lock.
           </Intro>
           <div className="flex flex-wrap items-start gap-3">
             <code className="min-w-0 flex-1 basis-64 break-all rounded-md border border-border bg-surface px-3 py-3 text-[13px]">
@@ -125,6 +121,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/tools'>) {
               {owing > 0 && ` ${owing} still ${owing === 1 ? 'owes' : 'owe'} ${money(fee)}.`}
             </Intro>
           ))}
+        {!v.locked && <AddTeam slug={slug} />}
         <ul>
           {v.entries.map((e) => (
             <li key={e.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border py-2.5">
@@ -164,8 +161,8 @@ export default async function Page({ params }: PageProps<'/l/[slug]/tools'>) {
           <Intro>Messages are turned off for your account. Your league keeps running as normal.</Intro>
         ) : v.updates === 'auto' ? (
           <Intro>
-            This league only gets automatic updates, so messages are off. To write your own, choose “Both” or “Only
-            mine” in{' '}
+            This league only gets automatic updates, so messages are off. To write your own, choose “Manual Updates” or
+            “Both” in{' '}
             <Link
               href={`/l/${slug}/settings`}
               className="tap-target inline-flex items-center font-semibold text-brand underline"
@@ -178,7 +175,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/tools'>) {
           <>
             <Intro>
               Goes by email to {data.reach.on} {data.reach.on === 1 ? 'person' : 'people'} with a team, and stays on the{' '}
-              {v.updates === 'manual' ? 'League Updates' : 'Weekly Recaps'} page.
+              {v.updates === 'manual' ? 'Weekly Updates' : 'Weekly Recaps'} page.
               {data.reach.off > 0 &&
                 ` ${data.reach.off} ${data.reach.off === 1 ? 'person has' : 'people have'} turned league emails off, so they’ll only see it there.`}{' '}
               {v.asSuperAdmin

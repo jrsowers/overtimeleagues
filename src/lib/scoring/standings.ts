@@ -42,17 +42,23 @@ export function rankEntries(entries: EntryScore[]): Standing[] {
   })
 }
 
-/** Percent for each place. Unless the league picked its own: up to $200 the winner takes it all; above that, 60/30/10. */
+/** Percent for each place. Every league saves its own when it's made; without one, up to $200 the winner takes it all; above that, 60/30/10. */
 export const prizeSplit = (potCents: number, own?: number[] | null) =>
   own?.length ? own : potCents <= 20_000 ? [100] : [60, 30, 10]
-/** The splits a commissioner can choose from. The empty one is the house rule. */
-export const PRIZE_SPLITS: { value: string; label: string }[] = [
-  { value: '', label: 'Automatic: winner takes all up to $200, then 60 / 30 / 10' },
-  { value: '100', label: 'Winner takes all' },
-  { value: '70,30', label: 'Top two: 70 / 30' },
-  { value: '60,30,10', label: 'Top three: 60 / 30 / 10' },
-  { value: '50,30,20', label: 'Top three: 50 / 30 / 20' },
-  { value: '45,25,15,10,5', label: 'Top five: 45 / 25 / 15 / 10 / 5' },
+/** The only splits a League Manager can choose from, by the owner's choice. */
+export const PRIZE_SPLITS = [
+  { value: '100', label: 'Winner Takes All' },
+  { value: '60,30,10', label: 'Top Three Finishers' },
+  { value: '45,25,15,10,5', label: 'Top Five Finishers' },
+]
+export const readSplit = (value: string) => value.split(',').map(Number)
+/** What each place wins, first to last, when nobody ties. */
+export const prizesFor = (potCents: number, split: number[]) => [
+  ...payouts(
+    split.map((_, i) => ({ id: String(i), rank: i + 1 })),
+    potCents,
+    split,
+  ).values(),
 ]
 
 /** Tied entries pool the prizes for the places they cover and share them evenly. Odd cents go to the earliest listed. */

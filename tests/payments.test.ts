@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fromEasternInput, toEasternInput } from '@/lib/format'
+import { dollarsInput, fromEasternInput, readDollars, toEasternInput } from '@/lib/format'
 import { isEligible, paymentsClosed } from '@/lib/payments/eligibility'
 import { methodNames, methodOf, METHODS, paidWith, parseMethods, readMethods } from '@/lib/payments/methods'
 
@@ -18,6 +18,16 @@ describe('paid by kickoff', () => {
   it('never applies to a free league, or before the schedule is real', () => {
     expect(isEligible({ entry_fee_cents: 0 }, season, { paid: false }, after)).toBe(true)
     expect(paymentsClosed({ ...season, teams_set_at: null }, after)).toBe(false)
+  })
+})
+describe('an entry fee as people type it', () => {
+  it('reads dollars and cents, and refuses anything else', () => {
+    expect(['$10.00', '10', ' $1,000 ', '7.5', '.50', '', '0'].map(readDollars)).toEqual([
+      1000, 1000, 100_000, 750, 50, 0, 0,
+    ])
+    for (const bad of ['ten', '-5', '1.234', '1e3', '10 dollars', '$'.repeat(3) + 'x', 'NaN'])
+      expect(readDollars(bad), bad).toBeNull()
+    expect(dollarsInput(1000)).toBe('$10.00')
   })
 })
 describe('payment methods', () => {

@@ -168,6 +168,28 @@ I hope this doesn’t come across the wrong way. We’re just trying to make sur
     after: 'Hope to see your name in my inbox again soon!',
     signed: site,
   })
+/** One invite to a league, asked for by its League Manager. It goes to someone who may never have heard of us. */
+export const inviteEmail = (i: {
+  site: string
+  code: string
+  league: string
+  fee_cents: number
+  /** Null when the Super Admin sent it. */ manager: string | null
+  reply_to: string | null
+}): Mail => ({
+  ...note({
+    subject: i.manager ? `${i.manager} invited you to join ${i.league}` : `You’re invited to join ${i.league}`,
+    text: `Hey there,
+
+${i.manager ? `${i.manager} invited you` : 'You’re invited'} to play in ${i.league}, a fantasy football league for the NFL playoffs.
+
+Pick 16 players once, with at least one from each of the 14 playoff teams. There’s no draft and nothing to manage after that. Whoever has the most points after the Super Bowl wins.`,
+    facts: [['Entry Fee', i.fee_cents ? `${money(i.fee_cents)} per team, paid to your League Manager` : 'Free']],
+    links: [{ href: `${i.site}/join/${i.code}`, text: 'Join The League' }],
+    footer: `You’re getting this because ${i.manager ?? 'someone'} entered your email address at overtimeleagues.com. If you don’t know them or don’t want to play, you can ignore this email.`,
+  }),
+  reply_to: i.reply_to ?? TEAM_EMAIL,
+})
 /** What someone wrote at /feedback, for the owner. A reply goes to the address they gave. */
 export const feedbackEmail = (f: { name: string; email: string; body: string; signed_in: boolean }): Mail => ({
   ...note({

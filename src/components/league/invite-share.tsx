@@ -5,8 +5,8 @@ import { CopyButton } from '@/components/ui/form'
 
 const never = () => () => {}
 /**
- * Invites go out from the League Manager's own phone or email, so friends know who
- * is asking and nobody can use this site to mail strangers.
+ * These go out from the League Manager's own phone or email, so friends know who is asking.
+ * `AddTeam` is the other way, a few emails a day from the site.
  */
 export function InviteShare({ link, league }: { link: string; league: string }) {
   const canShare = useSyncExternalStore(

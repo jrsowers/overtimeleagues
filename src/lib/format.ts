@@ -21,6 +21,16 @@ export const money = (cents: number) =>
     minimumFractionDigits: cents % 100 ? 2 : 0,
   }).format(cents / 100)
 
+/** "$10.00", always with cents, for a box people type in. */
+export const dollarsInput = (cents: number) =>
+  new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(cents / 100)
+/** Cents from "$10.00", "10" or "1,000". Blank is zero, and anything else is null. */
+export function readDollars(raw: string): number | null {
+  const s = raw.replace(/[$,\s]/g, '')
+  if (!s) return 0
+  return /^\d{1,7}(\.\d{0,2})?$|^\.\d{1,2}$/.test(s) ? Math.round(Number(s) * 100) : null
+}
+
 /** A `datetime-local` value and back, read as Eastern time like every other time on the site. */
 export function toEasternInput(iso: string) {
   const p = Object.fromEntries(

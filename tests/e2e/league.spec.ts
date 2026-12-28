@@ -341,8 +341,43 @@ test('an approved person creates leagues and plays in them, five at most', async
     'League Name',
     'Who Can Join',
     'Entry Fee And Prizes',
-    'League Updates',
+    'How Players Pay You',
+    'Weekly Updates',
   ])
+  // The prizes follow the fee, for as many teams as the league allows.
+  const fee = owner.getByLabel('Entry Fee For Each Team'),
+    prizes = owner.getByLabel('How Prizes Get Paid Out')
+  await expect(fee).toHaveValue('$10.00')
+  await expect(prizes.locator('option')).toHaveText([
+    'Winner Takes All: $200',
+    'Top Three Finishers: $120 / $60 / $20',
+    'Top Five Finishers: $90 / $50 / $30 / $20 / $10',
+  ])
+  await fee.fill('5')
+  await expect(prizes.locator('option').nth(1)).toHaveText('Top Three Finishers: $60 / $30 / $10')
+  await fee.fill('ten')
+  await owner.getByRole('button', { name: 'Save Fee And Prizes' }).click()
+  await expect(owner.getByText('Enter the entry fee in dollars and cents')).toBeVisible()
+  await fee.fill('10')
+  await prizes.selectOption({ index: 1 })
+  await owner.getByRole('button', { name: 'Save Fee And Prizes' }).click()
+  await expect(owner.getByText('Entry fee and prizes saved.')).toBeVisible()
+  await expect(fee).toHaveValue('$10.00')
+  const max = owner.getByLabel('Maximum Number Of Teams Allowed')
+  await expect(max).toHaveValue('20')
+  await expect(max.locator('option')).toHaveText(['10', '15', '20', '25', '30', '35', '40', '45', '50'])
+  await max.selectOption('25')
+  await owner.locator('form', { has: max }).getByRole('button', { name: 'Save' }).click()
+  await expect(owner.getByText('These amounts are for a full league of 25 teams.')).toBeVisible()
+  expect(
+    await sql(`select max_teams, entry_fee_cents, prize_split, joining_open from leagues where name = 'Test League'`),
+  ).toEqual([{ max_teams: 25, entry_fee_cents: 1000, prize_split: [60, 30, 10], joining_open: true }])
+  // A league made for 12 teams keeps that number until its manager picks another.
+  await owner.goto(`${second}/settings`)
+  await expect(owner.getByLabel('Maximum Number Of Teams Allowed')).toHaveValue(
+    String((await sql(`select max_teams from leagues where name = 'Second League'`))[0].max_teams),
+  )
+  await owner.goto(`${league}/settings`)
   await expect(owner.getByLabel(/Earlier roster deadline/)).toHaveCount(0)
   await sql(`update seasons set teams_set_at = now() where year = 2026`)
 })
@@ -528,18 +563,51 @@ test('the League Manager messages everyone, and chooses which updates the league
   const choose = async (label: RegExp) => {
     await owner.goto(`${league}/settings`)
     await owner.getByLabel(label).check()
-    await owner.getByRole('button', { name: 'Save updates' }).click()
+    await owner.getByRole('button', { name: 'Save Weekly Updates' }).click()
     await expect(owner.getByText('Saved.')).toBeVisible()
   }
-  await choose(/^Only automatic/)
+  await choose(/^Automatic Updates/)
   await owner.goto(`${league}/tools`)
   await expect(owner.getByText('This league only gets automatic updates')).toBeVisible()
   await expect(owner.getByRole('button', { name: 'Send to everyone' })).toHaveCount(0)
-  await choose(/^Only mine/)
+  await choose(/^Manual Updates/)
   await player.reload()
-  await expect(player.getByRole('heading', { name: 'League Updates' })).toBeVisible()
+  await expect(player.getByRole('heading', { name: 'Weekly Updates' })).toBeVisible()
   await expect(player.getByText('Blitz')).toHaveCount(0)
   await choose(/^Both/)
+})
+test('a League Manager emails an invite, but only to a real address in a league with room', async () => {
+  await owner.goto(`${league}/tools`)
+  await owner.getByRole('button', { name: 'Add New Team' }).click()
+  const box = owner.getByLabel('Their Email Address'),
+    send = owner.getByRole('button', { name: 'Send Invite' })
+  await box.fill('friend@example.test')
+  await send.click()
+  // Email is off in these tests, so this is what a failure looks like: it says so and keeps the address.
+  await expect(owner.getByText('That invite didn’t send. Copy your invite link')).toBeVisible()
+  await expect(box).toHaveValue('friend@example.test')
+  await owner.screenshot({ path: 'test-results/add-team.png' })
+  await sql(`update leagues set max_teams = 2 where name = 'Test League'`)
+  await send.click()
+  await expect(owner.getByText('Your league is full at 2 teams.')).toBeVisible()
+  await sql(`update leagues set max_teams = 25 where name = 'Test League'`)
+  await sql(`update league_requests set status = 'declined' where email = 'owner@example.test'`)
+  await send.click()
+  await expect(owner.getByText('Emailed invites are turned off for your account.')).toBeVisible()
+  await sql(`update league_requests set status = 'approved' where email = 'owner@example.test'`)
+})
+test('anyone can see an example of a weekly update', async ({ browser }) => {
+  await sql(
+    `insert into recaps (league_id, round, title, summary, body) select id, 2, 'Made-up headline', 'Summary', '[{"type":"paragraph","text":"Made-up news."}]' from leagues where slug = 'demo'`,
+  )
+  await owner.goto(`${league}/settings`)
+  const opened = owner.context().waitForEvent('page')
+  await owner.getByRole('link', { name: /See An Example/ }).click()
+  const tab = await opened
+  await expect(tab.getByRole('heading', { name: 'Made-up headline' })).toBeVisible()
+  await expect(tab.getByText('This is an example.')).toBeVisible()
+  await tab.close()
+  await audit(browser, await (await browser.newContext()).newPage(), ['/example-update'])
 })
 test('someone who was removed cannot use the same link to come back', async ({ browser }) => {
   const crasher = await person(browser, 'crasher@example.test', invite),
@@ -571,11 +639,11 @@ test('the owner lists ways to pay, a player follows one, and only the owner can 
   await owner.goto(`${league}/settings`)
   await owner.getByLabel('Venmo username').fill('https://venmo.com/test-owner')
   await owner.getByLabel('Cash App $cashtag').fill('https://evil.example/join/1')
-  await owner.getByRole('button', { name: 'Save fee and prizes' }).click()
+  await owner.getByRole('button', { name: 'Save Payment Details' }).click()
   await expect(owner.getByText('That doesn’t look like a $cashtag.')).toBeVisible()
   await owner.getByLabel('Cash App $cashtag').fill('https://cash.app/$testowner')
-  await owner.getByRole('button', { name: 'Save fee and prizes' }).click()
-  await expect(owner.getByText('Entry fee and prizes saved.')).toBeVisible()
+  await owner.getByRole('button', { name: 'Save Payment Details' }).click()
+  await expect(owner.getByText('Payment details saved.')).toBeVisible()
   await owner.screenshot({ path: 'test-results/settings.png', fullPage: true })
 
   // Whoever opens the invite now is told what it costs and how to pay it.
@@ -590,7 +658,7 @@ test('the owner lists ways to pay, a player follows one, and only the owner can 
   )
   await expect(player.getByRole('link', { name: 'Pay $10 with Venmo' })).toHaveAttribute(
     'href',
-    /^https:\/\/venmo\.com\/test-owner\?txn=pay&amount=10\.00&note=Pat%20Attack/,
+    /^https:\/\/venmo\.com\/test-owner\?txn=pay&amount=10\.00&note=League%20Dues%20for%20Test%20League\.%20Team%20Name%3A%20Pat%20Attack$/,
   )
   await player.getByLabel('How did you pay?').selectOption('Venmo')
   await player.getByRole('button', { name: 'I’ve paid' }).click()
@@ -829,21 +897,21 @@ test('once the league starts, nobody can change a roster or a setting', async ()
   await owner.goto(`${league}/settings`)
   await expect(owner.getByText('The league has started, so its settings are locked.')).toBeVisible()
   await owner.screenshot({ path: 'test-results/settings-locked.png', fullPage: true })
-  for (const b of ['Save fee and prizes', 'Save details'])
+  for (const b of ['Save Fee And Prizes', 'Save Payment Details', 'Save League Name'])
     await expect(owner.getByRole('button', { name: b })).toBeDisabled()
   await owner.goto(`${league}/tools`)
   await expect(owner.getByText('The league has started, so its teams are locked.')).toBeVisible()
-  for (const gone of ['Remove', 'Correct roster', 'Add adjustment', 'New link', 'Delete for good'])
+  for (const gone of ['Remove', 'Correct roster', 'Add adjustment', 'New link', 'Add New Team', 'Delete for good'])
     await expect(owner.getByRole('button', { name: gone, exact: true })).toHaveCount(0)
   expect((await owner.goto(`${league}/settings/roster/${id}`))?.status()).toBe(404)
   // Someone who knows their way around a browser switches the form back on. The server still says no.
   await owner.goto(`${league}/settings`)
   await owner.evaluate(() => document.querySelectorAll('fieldset').forEach((f) => (f.disabled = false)))
   await owner.getByLabel('League name').fill('Rigged League')
-  await owner.getByRole('button', { name: 'Save details' }).click()
+  await owner.getByRole('button', { name: 'Save League Name' }).click()
   await expect(owner.getByText('so its settings are locked.')).toHaveCount(2)
-  await owner.getByLabel('Entry fee per team').fill('500')
-  await owner.getByRole('button', { name: 'Save fee and prizes' }).click()
+  await owner.getByLabel('Entry Fee For Each Team').fill('500')
+  await owner.getByRole('button', { name: 'Save Fee And Prizes' }).click()
   await expect(owner.getByText('so its settings are locked.')).toHaveCount(3)
   expect(await saved()).toBe(before)
   // Talking is still allowed.

@@ -19,7 +19,7 @@ Postseason fantasy football. Read `docs/SPEC.md` for the rules and `docs/OPEN-QU
 - **League Managers can message their league** (`sendMessage`, `src/lib/email/send-updates.ts`): plain text, 3 a day per league, and at most 60 message emails a day across the site (`DAILY_MESSAGE_EMAILS`) so sign-in emails survive on the free Resend plan. Keep every send behind `claim_update_emails`, which holds the limit and shares it between leagues. Never show League Managers a participant's address; replies go to the manager.
 - `leagues.updates` is `auto`, `manual` or `both`, and can change at any time, even after lock. Manual leagues get no recaps on the site or by email.
 - People join only through `join_league` in SQL. Removing someone blocks them until the League Manager makes a new link.
-- The site never emails invites. League Managers share the link themselves, so strangers can't use our domain, or the sign-in email allowance, to send mail.
+- League Managers share the invite link themselves, or email it to one address at a time with Add New Team (`sendInvite`; the owner asked for it). It's the only way a manager can make the site write to a stranger, so keep the approval check and the caps in `src/lib/limits.ts`: they protect our domain and the sign-in email allowance. Never store the address.
 - Every exported function in `src/app/actions.ts` can be called by anyone with any input. New public forms go through `tooMany` (`src/lib/rate-limit.ts`), and names through `cleanLine`.
 - The `signups` table is left over from the homepage email form, which the owner removed. Nothing reads or writes it.
 - Roster rules live in two places on purpose: `src/lib/roster/validate.ts` (instant feedback) and `submit_roster` in SQL (the authority). Change them together.

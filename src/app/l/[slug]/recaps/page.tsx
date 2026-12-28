@@ -11,7 +11,7 @@ import { getLeague, getRecaps, getUpdates } from '@/lib/data/access'
 import { fmtDate, fmtDateTime } from '@/lib/format'
 export async function generateMetadata({ params }: PageProps<'/l/[slug]/recaps'>): Promise<Metadata> {
   const v = await getLeague((await params).slug)
-  return { title: v.updates === 'manual' ? 'League Updates' : 'Weekly Recaps' }
+  return { title: v.updates === 'manual' ? 'Weekly Updates' : 'Weekly Recaps' }
 }
 export default async function Page({ params }: PageProps<'/l/[slug]/recaps'>) {
   const { slug } = await params,
@@ -40,7 +40,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/recaps'>) {
           </div>
         </header>
       ) : (
-        <PageHeader eyebrow={v.league.name} title="League Updates">
+        <PageHeader eyebrow={v.league.name} title="Weekly Updates">
           Messages from your League Manager, newest first.
         </PageHeader>
       )}

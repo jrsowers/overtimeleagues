@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { payouts, PRIZE_SPLITS, rankEntries, type EntryScore } from '@/lib/scoring/standings'
+import { payouts, PRIZE_SPLITS, prizesFor, rankEntries, readSplit, type EntryScore } from '@/lib/scoring/standings'
 const e = (id: string, rounds: number[], superBowlActive = 0): EntryScore => ({
   id,
   rounds: rounds as EntryScore['rounds'],
@@ -32,8 +32,16 @@ describe('payouts', () => {
   it('uses the split the owner chose, whatever the pot', () => {
     expect([...payouts(s(1, 2, 3), 10_000, [70, 30]).values()]).toEqual([7_000, 3_000])
     expect([...payouts(s(1, 2, 3), 30_000, [100]).values()]).toEqual([30_000])
-    for (const { value } of PRIZE_SPLITS.filter((x) => x.value))
-      expect(value.split(',').reduce((t, n) => t + Number(n), 0)).toBe(100)
+    for (const { value } of PRIZE_SPLITS) expect(readSplit(value).reduce((t, n) => t + n, 0)).toBe(100)
+  })
+  it('shows what each choice pays, down to the last cent', () => {
+    expect(PRIZE_SPLITS.map((s) => prizesFor(10_000, readSplit(s.value)))).toEqual([
+      [10_000],
+      [6_000, 3_000, 1_000],
+      [4_500, 2_500, 1_500, 1_000, 500],
+    ])
+    for (const { value } of PRIZE_SPLITS)
+      expect(prizesFor(12_345, readSplit(value)).reduce((a, b) => a + b)).toBe(12_345)
   })
   it('pools prizes across tied places and never loses a cent', () => {
     expect([...payouts(s(1, 1, 3), 30_000).values()]).toEqual([13_500, 13_500, 3_000])

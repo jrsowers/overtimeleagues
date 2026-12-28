@@ -10,24 +10,24 @@
 
 ## Decisions I made that you can change
 
-| Decision                       | What I chose                                                                                | Where                                    |
-| ------------------------------ | ------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| Interceptions and lost fumbles | −2 each                                                                                     | `src/lib/scoring/rules.ts`               |
-| Field goals                    | 3 under 40 yards, 4 from 40–49, 5 from 50–59, 6 from 60+                                    | same                                     |
-| Missed kicks                   | −1 for an extra point, −1 for a field goal under 40                                         | same                                     |
-| Defense                        | +1 forced fumble and +2 blocked kick, on top of last year's values                          | same                                     |
-| Who can create leagues         | People you approve at `/admin`                                                              | `createLeague` in `src/app/actions.ts`   |
-| Five-league caps               | Five run and five played, counted separately, and they apply to you too                     | `guard_caps` in the newest migration     |
-| League messages                | 3 a day per league, 60 emails a day across the site                                         | `src/lib/email/send-updates.ts`          |
-| New leagues' updates           | Both automatic recaps and the League Manager's own messages                                 | `leagues.updates`                        |
-| Full names                     | Joining asks for a first and last name, up to 40 characters                                 | `joinLeague` in `src/app/actions.ts`     |
-| Entries                        | One per person per league                                                                   | `entries` table                          |
-| Recaps                         | Blitz Kensington. Automatic from templates, or hand-written with the `overtime-recap` skill | `src/lib/recap/`                         |
-| League emails                  | On for everyone who joins, with a one-click way to stop                                     | `src/lib/email/send-recaps.ts`           |
-| Paid in time, recorded late    | The owner can still record it after kickoff, and it is logged                               | `recordPayment` in `src/app/actions.ts`  |
-| Prize split                    | Last year's: all to the winner up to $200, then 60/30/10                                    | `src/lib/scoring/standings.ts`           |
-| Fixing mistakes after lock     | Not possible for League Managers: no roster corrections and no score changes                | `guard_started` in the newest migration  |
-| Invites                        | Shared from the League Manager’s own phone or email, never sent by the site                 | `src/components/league/invite-share.tsx` |
+| Decision                       | What I chose                                                                                     | Where                                   |
+| ------------------------------ | ------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Interceptions and lost fumbles | −2 each                                                                                          | `src/lib/scoring/rules.ts`              |
+| Field goals                    | 3 under 40 yards, 4 from 40–49, 5 from 50–59, 6 from 60+                                         | same                                    |
+| Missed kicks                   | −1 for an extra point, −1 for a field goal under 40                                              | same                                    |
+| Defense                        | +1 forced fumble and +2 blocked kick, on top of last year's values                               | same                                    |
+| Who can create leagues         | People you approve at `/admin`                                                                   | `createLeague` in `src/app/actions.ts`  |
+| Five-league caps               | Five run and five played, counted separately, and they apply to you too                          | `guard_caps` in the newest migration    |
+| League messages                | 3 a day per league, 60 emails a day across the site                                              | `src/lib/email/send-updates.ts`         |
+| New leagues' updates           | Both automatic recaps and the League Manager's own messages                                      | `leagues.updates`                       |
+| Full names                     | Joining asks for a first and last name, up to 40 characters                                      | `joinLeague` in `src/app/actions.ts`    |
+| Entries                        | One per person per league                                                                        | `entries` table                         |
+| Recaps                         | Blitz Kensington. Automatic from templates, or hand-written with the `overtime-recap` skill      | `src/lib/recap/`                        |
+| League emails                  | On for everyone who joins, with a one-click way to stop                                          | `src/lib/email/send-recaps.ts`          |
+| Paid in time, recorded late    | The owner can still record it after kickoff, and it is logged                                    | `recordPayment` in `src/app/actions.ts` |
+| Prize split                    | Winner takes all, top three (60/30/10) or top five (45/25/15/10/5)                               | `src/lib/scoring/standings.ts`          |
+| Fixing mistakes after lock     | Not possible for League Managers: no roster corrections and no score changes                     | `guard_started` in the newest migration |
+| Invites                        | Shared from the League Manager’s own phone or email, or emailed one at a time from Manager Tools | `src/components/league/add-team.tsx`    |
 
 ## Worth knowing
 

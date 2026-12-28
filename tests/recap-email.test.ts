@@ -7,6 +7,7 @@ import {
   approvedEmail,
   deniedEmail,
   feedbackEmail,
+  inviteEmail,
   receivedEmail,
   requestEmail,
   updateEmail,
@@ -232,6 +233,27 @@ describe('a message from the League Manager', () => {
     expect(c.html).not.toMatch(/<b>|evil\.test">/)
     const free = receivedEmail('https://example.test', { ...r, money: 'free', team_name: null })
     expect(free.text).not.toMatch(/Entry Fee|Prize Pool|Can Pay|Team Name/)
+  })
+  it('invites one person, says who asked, and sends replies to them', () => {
+    const i = {
+        site: 'https://example.test',
+        code: 'abc123',
+        league: 'Cup <i>',
+        fee_cents: 1000,
+        manager: 'Al <b>',
+        reply_to: 'al@example.test',
+      },
+      m = inviteEmail(i)
+    expect(m.subject).toBe('Al <b> invited you to join Cup <i>')
+    expect(m.reply_to).toBe('al@example.test')
+    expect(m.html).not.toMatch(/<b>|<i>/)
+    expect(m.text).toContain('Entry Fee: $10 per team')
+    expect(m.text).toContain('https://example.test/join/abc123')
+    expect(m.text).toContain('Al <b> entered your email address')
+    const ours = inviteEmail({ ...i, manager: null, reply_to: null, fee_cents: 0 })
+    expect(ours.subject).toBe('You’re invited to join Cup <i>')
+    expect(ours.reply_to).toBe('team@overtimeleagues.com')
+    expect(ours.text).toContain('Entry Fee: Free')
   })
   it('passes feedback on with a way to answer it, and nothing they typed becomes code', () => {
     const f = feedbackEmail({ name: 'Al <b>', email: 'al@example.test', body: 'One\ntwo <script>', signed_in: false })

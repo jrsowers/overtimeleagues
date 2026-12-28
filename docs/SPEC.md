@@ -2,14 +2,14 @@
 
 ## The game
 
-- A league covers one NFL postseason. Someone the Super Admin has approved creates one and becomes its League Manager, with or without a team of their own. One person can run five leagues a season and play in five. People join with an invite link and build one roster each.
+- A league covers one NFL postseason. Someone the Super Admin has approved creates one and becomes its League Manager, with or without a team of their own. One person can run five leagues a season and play in five. People join with an invite link, which their League Manager shares or emails to them, and build one roster each.
 - One account can run and play in any number of leagues, and moves between them from the league name in the menu.
 - **Roster:** 2 QB, 4 RB, 4 WR, 2 TE, 2 K, 2 team defenses. At least one player from each of the 14 playoff teams, at most two from any.
 - No draft. Any number of teams can pick the same player. No trades, waivers or replacements.
 - Rosters lock one hour before the first Wild Card kickoff. Until then they can change freely and nobody else can see them. After that nobody can change them, the League Manager included.
 - Points add up over four rounds. Highest total after the Super Bowl wins.
 - **Ties:** highest Super Bowl score, then most players who took the field in the Super Bowl, then split the prize.
-- **Prizes:** winner takes all up to $200; above that, 60/30/10. The owner can choose another split.
+- **Prizes:** the League Manager picks Winner Takes All, Top Three Finishers (60/30/10) or Top Five Finishers (45/25/15/10/5). A new league starts on winner takes all if its expected pot is $200 or less, and top three above that. League Settings shows the amounts for a full league.
 - **No payment, no points.** In a league with a fee, a team counts only if the owner has recorded its payment by the first kickoff. Players must accept this to join, and see it on the payment page and above their roster. An owner who was paid in time but recorded it late can still add it, and the leaderboard says so.
 - The site shows every way to pay in one place but never handles money. See `PAYMENTS.md`.
 - Scoring values: `src/lib/scoring/rules.ts`, shown at `/rules`.
@@ -53,10 +53,12 @@
 ## Running a league
 
 - **Manager Tools** (`/l/[slug]/tools`) is for the day to day: Invite People, Teams And Payments, Message The League, Announcement, Recap Notes, League Log, closing the league and deleting it.
-- **League Settings** (`/l/[slug]/settings`) holds only League Name (with the earlier roster deadline, once there is one to set), Who Can Join, Entry Fee And Prizes, and League Updates. The owner chose those four.
+- **League Settings** (`/l/[slug]/settings`) holds only League Name (with the earlier roster deadline, once there is one to set), Who Can Join (a maximum from 10 to 50, by fives), Entry Fee And Prizes, How Players Pay You, and Weekly Updates. The owner chose these. A league keeps the exact number of teams from its request until its manager picks another. There is no switch to stop people joining: the link works until the league is full or rosters lock, and a new link replaces an old one.
+- **Add New Team**, in Manager Tools, emails one person the invite link, with replies going to the League Manager. A person gets two a day at most, a manager can send twenty, and the site thirty, because they share the daily email allowance with sign-in emails.
+- `/example-update` shows the demo league's Divisional recap, linked from Weekly Updates in League Settings.
 - Only that league's manager and the Super Admin see either one. The demo's menu shows League Settings locked, and leaves Manager Tools out.
 
-## League updates
+## Weekly updates
 
 - Each League Manager chooses automatic recaps only, their own messages only, or both (the default). It can change at any time.
 - A message has a subject and plain text. It stays on the league's updates page and is emailed to everyone with a team who hasn't turned league emails off. Three a day per league. Past the site's daily email limit, leagues take turns and the rest go out over the next days, up to seven.

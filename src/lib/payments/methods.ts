@@ -5,8 +5,8 @@
  * somewhere unexpected.
  *
  * Cash sharing apps only, by the owner's choice: no LeagueSafe and no Stripe.
- * Venmo and PayPal restrict entry fees with prizes without prior approval, so
- * the League Manager is told that where they add one. Sources: docs/PAYMENTS.md.
+ * Venmo and PayPal restrict entry fees with prizes without prior approval. The
+ * owner chose not to say so in League Settings. Sources: docs/PAYMENTS.md.
  */
 import { z } from 'zod'
 

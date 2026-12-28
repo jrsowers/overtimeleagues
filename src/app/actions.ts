@@ -23,6 +23,7 @@ import {
   approvedEmail,
   deniedEmail,
   feedbackEmail,
+  inviteEmail,
   receivedEmail,
   requestEmail,
   type Request,
@@ -32,12 +33,16 @@ import { claimUpdateEmails, sendUpdateEmails } from '@/lib/email/send-updates'
 import {
   AT_JOIN_CAP,
   AT_RUN_CAP,
+  INVITES_PER_ADDRESS,
+  INVITES_PER_PERSON,
+  INVITES_PER_SITE,
   MAX_JOINED,
   MAX_RUN,
   MAX_TEAMS,
   MIN_TEAMS,
   MESSAGES_PER_LEAGUE,
   MESSAGES_PER_PERSON,
+  TEAM_LIMITS,
 } from '@/lib/limits'
 import { saveRecapEmails } from '@/lib/data/recap-emails'
 import { cleanLine, readable } from '@/lib/clean-text'
@@ -47,9 +52,9 @@ import { serviceClient, sessionClient } from '@/lib/supabase/server'
 import { checkRoster, type PoolPlayer } from '@/lib/roster/validate'
 import { SLOTS } from '@/lib/season/config'
 import { safeNext } from '@/lib/safe-next'
-import { fmtDateTime, fromEasternInput } from '@/lib/format'
+import { fmtDateTime, fromEasternInput, readDollars } from '@/lib/format'
 import { parseMethods, RECORDED_AS } from '@/lib/payments/methods'
-import { PRIZE_SPLITS } from '@/lib/scoring/standings'
+import { PRIZE_SPLITS, prizeSplit, readSplit } from '@/lib/scoring/standings'
 import type { JsonValue } from '@/types/json'
 
 export interface FormState {
@@ -523,6 +528,7 @@ async function openLeague(
       invite_code: invite,
       max_teams: d.teams,
       entry_fee_cents: d.fee_cents,
+      prize_split: prizeSplit(d.fee_cents * d.teams),
       // Players see how they can pay before the League Manager has added a single username.
       payment_note: d.pay_by.length ? `Ways to pay: ${payLabels(d.pay_by, d.pay_other)}.` : null,
       hand_recaps: handRecaps,
@@ -850,52 +856,98 @@ export async function saveAnnouncement(_: FormState, form: FormData): Promise<Fo
 export async function updateMoney(_: FormState, form: FormData): Promise<FormState> {
   const c = await commish(form)
   if (c.v.locked) return { error: STARTED }
-  const p = z
-    .object({
-      fee: z.coerce.number().min(0).max(1000, 'Entry fees top out at $1,000.'),
-      split: z.enum(PRIZE_SPLITS.map((x) => x.value)),
-      note: z.string().trim().max(300, 'Keep the payment note under 300 characters.'),
-    })
-    .safeParse({ fee: form.get('fee') || 0, split: form.get('split') ?? '', note: form.get('note') ?? '' })
-  if (!p.success) return { error: first(p.error) }
-  const m = parseMethods((t) => form.get(t))
-  if ('error' in m) return m
+  const fee = readDollars(String(form.get('fee') ?? '')),
+    split = z.enum(PRIZE_SPLITS.map((x) => x.value)).safeParse(form.get('split'))
+  if (fee === null) return { error: 'Enter the entry fee in dollars and cents, like $10.00.' }
+  if (fee > 100_000) return { error: 'Entry fees top out at $1,000.' }
+  if (!split.success) return { error: 'Choose how prizes get paid out.' }
   const { error } = await c.db
     .from('leagues')
-    .update({
-      payment_note: p.data.note || null,
-      payment_methods: m.methods,
-      entry_fee_cents: Math.round(p.data.fee * 100),
-      prize_split: p.data.split ? p.data.split.split(',').map(Number) : null,
-    })
+    .update({ entry_fee_cents: fee, prize_split: readSplit(split.data) })
     .eq('id', c.v.league.id)
   if (error) return { error: 'Those settings were not saved.' }
   await c.log('league.money')
   c.done()
   return { notice: 'Entry fee and prizes saved.' }
 }
-export async function updateJoining(_: FormState, form: FormData): Promise<FormState> {
-  const c = await commish(form),
-    max = String(form.get('max') ?? '').trim()
+export async function updatePayments(_: FormState, form: FormData): Promise<FormState> {
+  const c = await commish(form)
   if (c.v.locked) return { error: STARTED }
-  const p = z
-    .number(`Enter a number of teams, or leave it blank to allow ${MAX_TEAMS}.`)
-    .int()
-    .min(2, 'A league needs room for at least 2 teams.')
-    .max(MAX_TEAMS, `Leagues top out at ${MAX_TEAMS} teams.`)
-    .nullable()
-    .safeParse(max ? Number(max) : null)
-  if (!p.success) return { error: first(p.error) }
-  if (p.data !== null && p.data < c.v.entries.length)
-    return { error: `You already have ${c.v.entries.length} teams. Set the limit at or above that.` }
+  const note = z
+      .string()
+      .trim()
+      .max(300, 'Keep the payment note under 300 characters.')
+      .safeParse(form.get('note') ?? ''),
+    m = parseMethods((t) => form.get(t))
+  if (!note.success) return { error: first(note.error) }
+  if ('error' in m) return m
   const { error } = await c.db
     .from('leagues')
-    .update({ joining_open: form.get('open') === 'on', max_teams: p.data })
+    .update({ payment_note: note.data || null, payment_methods: m.methods })
     .eq('id', c.v.league.id)
+  if (error) return { error: 'Your payment details were not saved.' }
+  await c.log('league.payments')
+  c.done()
+  return { notice: 'Payment details saved.' }
+}
+/** The invite link always works until the league is full or rosters lock, so saving here also reopens a paused league. */
+export async function updateJoining(_: FormState, form: FormData): Promise<FormState> {
+  const c = await commish(form),
+    max = Number(form.get('max'))
+  if (c.v.locked) return { error: STARTED }
+  // A league can keep the exact number from its request, even though the list goes by fives.
+  if (!TEAM_LIMITS.includes(max) && max !== c.v.league.max_teams) return { error: 'Choose a number from the list.' }
+  if (max < c.v.entries.length)
+    return { error: `You already have ${c.v.entries.length} teams. Choose a number at or above that.` }
+  const { error } = await c.db.from('leagues').update({ joining_open: true, max_teams: max }).eq('id', c.v.league.id)
   if (error) return { error: 'Those settings were not saved.' }
   await c.log('league.joining')
   c.done()
   return { notice: 'Saved.' }
+}
+/**
+ * Emails one person the invite link. This is the only way a League Manager can make the site
+ * write to a stranger, so it takes an approved manager and is capped by address, person and site.
+ */
+export async function sendInvite(_: FormState, form: FormData): Promise<FormState> {
+  const c = await commish(form),
+    site = process.env.NEXT_PUBLIC_APP_URL,
+    instead = 'Copy your invite link and send it to them yourself instead.'
+  if (!(await mayCreate(c.viewer))) return { error: `Emailed invites are turned off for your account. ${instead}` }
+  const league = await getInvite(c.v.league.invite_code)
+  if (!league) return { error: 'Reload the page and try again.' }
+  if (league.closed === 'full')
+    return { error: `Your league is full at ${league.teams} teams. Raise the maximum in League Settings first.` }
+  if (league.closed) return { error: CLOSED[league.closed] }
+  const email = readEmail(form)
+  if (!email.success) return { error: first(email.error) }
+  if (!process.env.RESEND_API_KEY || !site) return { error: `That invite didn’t send. ${instead}` }
+  if (await tooMany('invite-to', INVITES_PER_ADDRESS, DAY, email.data))
+    return { error: `They’ve already been emailed today. ${instead}` }
+  if (await tooMany('invite-by', INVITES_PER_PERSON, DAY, c.viewer.id))
+    return { error: `You can email ${INVITES_PER_PERSON} invites a day. ${instead}` }
+  if (await tooMany('invite-day', INVITES_PER_SITE, DAY, 'site'))
+    return { error: `We’ve sent all the invites we can today. ${instead}` }
+  const sent = await sendEmail(
+    email.data,
+    inviteEmail({
+      site,
+      code: c.v.league.invite_code,
+      league: c.v.league.name,
+      fee_cents: c.v.league.entry_fee_cents,
+      // The Super Admin invites as the site, and keeps their own address out of it.
+      manager: c.v.asSuperAdmin ? null : (c.v.mine?.manager_name ?? c.viewer.name),
+      reply_to: c.v.asSuperAdmin ? null : c.viewer.email || null,
+    }),
+    `invite/${randomUUID()}`,
+  )
+  if (!sent.ok) {
+    console.error('invite:', sent.error)
+    return { error: `That invite didn’t send. ${instead}` }
+  }
+  await c.log('invite.sent')
+  c.done()
+  return { notice: `Invite sent to ${email.data}.` }
 }
 /** Only before lock, and only after typing the name. Teams, drafts and the log go with it. */
 export async function deleteLeague(_: FormState, form: FormData): Promise<FormState> {
