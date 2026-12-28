@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { Menu, X } from 'lucide-react'
 import { Logo } from '@/components/brand/logo'
 import { signOut } from '@/app/actions'
+import { FEEDBACK_HREF } from '@/content/contact'
 import { DEMO_SITE, DEMO_SLUG } from '@/lib/demo'
 import { LeagueSwitcher, type SwitchLeague } from './league-switcher'
 import { leagueNav } from './nav-items'
@@ -125,6 +126,9 @@ function Items({ slug, leagueName, settings, blitz, signedIn, leagues, pathname 
         })}
       </ul>
       <div className="mt-6 border-t border-white/8 px-2 py-3">
+        <a href={FEEDBACK_HREF} className={quiet}>
+          Send feedback
+        </a>
         {signedIn ? (
           <>
             <Link href="/dashboard" className={quiet}>

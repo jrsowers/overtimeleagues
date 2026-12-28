@@ -1,4 +1,5 @@
 /** Short emails: a heading, plain paragraphs and a link or two. Everything typed by a person is escaped. */
+import { FOUNDER_EMAIL, TEAM_EMAIL } from '@/content/contact'
 import { money } from '@/lib/format'
 import { MONEY, payLabels, type Money } from '@/lib/league-request'
 import { esc, type Mail } from './recap-email'
@@ -7,6 +8,8 @@ const FROM = 'Overtime Leagues <updates@overtimeleagues.com>'
 const FOUNDER = 'James Sowers',
   ROLE = 'Founder',
   COMPANY = 'Overtime Leagues'
+const PS =
+  'P.S. Have feedback or an idea for Overtime Leagues? Send it directly to me at any time. Just reply to this email.'
 const label = (k: string) => (k.endsWith('?') ? k : `${k}:`)
 const P = (inner: string) => `<p style="margin:0 0 18px">${inner}</p>`
 interface Note {
@@ -16,7 +19,7 @@ interface Note {
   /** A labeled list under the text. */ facts?: [label: string, value: string][]
   links: { href: string; text: string }[]
   /** A last line under the links. */ after?: string
-  /** Signs off as the founder, linked to this homepage. */ signed?: string
+  /** From the founder's own address, signed and linked to this homepage, with a P.S. asking for feedback. */ signed?: string
   footer?: string
 }
 function note(
@@ -28,7 +31,7 @@ function note(
     .map((p) => p.trim())
     .filter(Boolean)
   return {
-    from: FROM,
+    from: signed ? `${FOUNDER} <${FOUNDER_EMAIL}>` : FROM,
     subject,
     html: `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${esc(subject)}</title></head>
@@ -39,7 +42,7 @@ ${paragraphs.map((p) => P(esc(p).replace(/\n/g, '<br>'))).join('\n')}
 ${facts.length ? P(facts.map(([k, v]) => `<strong>${esc(label(k))}</strong> ${esc(v).replace(/\n/g, '<br>')}`).join('<br>')) : ''}
 ${links.map((l) => P(`<a href="${esc(l.href)}" style="color:#1c478f;font-weight:600">${esc(l.text)}</a>`)).join('\n')}
 ${after ? P(esc(after)) : ''}
-${signed ? P(`<strong>${FOUNDER}</strong>, <em>${ROLE}</em><br><a href="${esc(signed)}" style="color:#1c478f">${COMPANY}</a>`) : ''}
+${signed ? P(`<strong>${FOUNDER}</strong>, <em>${ROLE}</em><br><a href="${esc(signed)}" style="color:#1c478f">${COMPANY}</a>`) + P(esc(PS)) : ''}
 ${footer ? `<p style="margin:36px 0 0;font-size:13px;line-height:1.5;color:#576374">${esc(footer)}${stop ? ` <a href="${esc(stop.page)}" style="color:#576374">Stop emails from this league</a>.` : ''}</p>` : ''}
 </div></body></html>`,
     text: [
@@ -48,7 +51,7 @@ ${footer ? `<p style="margin:36px 0 0;font-size:13px;line-height:1.5;color:#5763
       ...(facts.length ? [facts.map(([k, v]) => `${label(k)} ${v}`).join('\n')] : []),
       ...links.map((l) => `${l.text}:\n${l.href}`),
       ...(after ? [after] : []),
-      ...(signed ? [`${FOUNDER}, ${ROLE}\n${COMPANY}: ${signed}`] : []),
+      ...(signed ? [`${FOUNDER}, ${ROLE}\n${COMPANY}: ${signed}`, PS] : []),
       ...(footer ? [`---\n${footer}${stop ? `\nStop emails from this league: ${stop.page}` : ''}`] : []),
     ].join('\n\n'),
     headers: stop
@@ -80,7 +83,7 @@ export function updateEmail(i: {
       },
       { page: `${i.site}/email/${i.token}`, post: `${i.site}/api/email/stop/${i.token}` },
     ),
-    ...(i.update.reply_to ? { reply_to: i.update.reply_to } : {}),
+    reply_to: i.update.reply_to ?? TEAM_EMAIL,
   }
 }
 const hello = (name: string) => `Hey ${name.trim().split(/\s+/)[0]},`
@@ -135,7 +138,7 @@ Here’s everything you submitted:`,
     footer:
       'You’re getting this because this address was used to request a league at overtimeleagues.com. If that wasn’t you, you can ignore this email.',
   })
-// The owner wrote the next two word for word. Don't reword them.
+// The owner wrote the next two word for word. Don't reword them. The P.S. was the owner's idea too.
 export const approvedEmail = (site: string, r: { name: string; email: string }) =>
   note({
     subject: 'You’re approved to start an Overtime League!',

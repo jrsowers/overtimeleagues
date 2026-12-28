@@ -37,6 +37,7 @@
 
 - Anyone can ask at `/start`. The form covers who they are (name, email, an example of credibility, how they heard) and the league (name, 4 to 50 teams, free, paid or unsure, expected fee, ways to pay, and their team if they're playing). They check every answer before it's sent.
 - They're emailed a copy of their answers right away (at most twenty a day across the site, since anyone can type any address).
+- Emails about an application come from James at `james@overtimeleagues.com`, with a P.S. asking for feedback. Replies reach the owner's inbox through ImprovMX.
 - Approval creates the league from those answers, with the number of teams as its limit. It waits for the person's first sign-in if they have no account yet. An unsure league starts with the fee they gave, or free if they gave none.
 - Someone already approved uses the same page to create another league straight away.
 - The Super Admin is emailed the whole request, with links to approve or deny it without signing in. The same choice is at `/admin`. Approval belongs to the email address.
@@ -45,6 +46,7 @@
 
 ## Pages
 
+- People can send feedback and ideas to `team@overtimeleagues.com`, linked from the dashboard and every league's menu (`src/content/contact.ts`). Replies to recaps, and to messages the Super Admin sends, go there too.
 - **The demo, The Replay League,** always shows the previous year's playoffs and needs no account. `NEXT_PUBLIC_DEMO_URL` gives it its own address (`src/lib/demo.ts`): that site serves only the demo and sends everything else to the main one, and the main site sends `/l/demo` there. Sign-ins aren't shared between the two. Each year, once the season is over, reload it with `npm run seed:demo` after changing its year.
 - The homepage is public and the same for everyone, with buttons to start a league and to sign in. A signed-in person's leagues are at `/dashboard`.
 

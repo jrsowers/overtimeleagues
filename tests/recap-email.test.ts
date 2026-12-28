@@ -147,6 +147,23 @@ describe('a message from the League Manager', () => {
     expect(m.text).toContain('https://example.test/email/tok')
     expect(m.headers['List-Unsubscribe']).toBe('<https://example.test/api/email/stop/tok>')
   })
+  it('comes from the founder when it is about an application, and asks for feedback', () => {
+    const who = { name: 'Al Example', email: 'al@example.test' }
+    for (const e of [
+      approvedEmail('https://example.test', who),
+      deniedEmail('https://example.test', who),
+      receivedEmail('https://example.test', r),
+    ]) {
+      expect(e.from).toBe('James Sowers <james@overtimeleagues.com>')
+      expect(e.reply_to).toBeUndefined()
+      expect(e.text).toMatch(/James Sowers, Founder\n[^\n]+\n\nP\.S\. .*feedback.*any time/)
+    }
+    // The owner's copy holds the links that answer the request, so a reply must reach nobody.
+    const own = requestEmail('https://example.test', r, 'tok')
+    expect(own.from).toContain('updates@')
+    expect(own.reply_to).toBeUndefined()
+    expect(own.text).not.toContain('P.S.')
+  })
   it('uses the owner’s words for an approval, signed and linked', () => {
     const a = approvedEmail('https://example.test', { name: '<i>Al</i> Example', email: 'al@example.test' })
     expect(a.subject).toBe('You’re approved to start an Overtime League!')

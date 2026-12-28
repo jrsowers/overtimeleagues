@@ -2,6 +2,7 @@
  * A recap as an email: words, headings and lists, with no tables and no pictures,
  * so it reads the same in every mail app. The full standings stay on the leaderboard.
  */
+import { TEAM_EMAIL } from '@/content/contact'
 import { HOST } from '@/content/host'
 import type { RecapBlock } from '@/lib/recap/blocks'
 import { literal, plain, spans } from '@/lib/recap/rich'
@@ -142,6 +143,7 @@ ${P(link(board, 'Open the full leaderboard'))}
   return {
     // The headline alone, so it reads like news. The round is in the byline.
     subject: recap.title,
+    reply_to: TEAM_EMAIL,
     html,
     text,
     headers: {

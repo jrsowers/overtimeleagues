@@ -7,6 +7,7 @@ import { Submit } from '@/components/ui/form'
 import { PlainShell } from '@/components/ui/page'
 import { Card, EmptyState, Tag } from '@/components/ui/primitives'
 import { getMyLeagues, getOpenSeason, mayCreate, requireViewer } from '@/lib/data/access'
+import { FEEDBACK_HREF, TEAM_EMAIL } from '@/content/contact'
 import { demoHref } from '@/lib/demo'
 export const metadata: Metadata = { title: 'My leagues' }
 
@@ -85,6 +86,12 @@ export default async function Page() {
           </a>
         </p>
       )}
+      <p className="mt-8 text-[14.5px] text-muted">
+        Have feedback or an idea? Send it to{' '}
+        <a className="tap-target inline-flex items-center text-brand underline" href={FEEDBACK_HREF}>
+          {TEAM_EMAIL}
+        </a>
+      </p>
     </PlainShell>
   )
 }
