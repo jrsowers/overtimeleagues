@@ -137,6 +137,8 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await owner.goto('/start')
   await expect(owner.getByText('Your request is in.')).toBeVisible()
   // Only the address's proven owner can correct a request that is waiting.
+  const key = () => sql(`select review_token from league_requests where email = 'owner@example.test'`),
+    [first] = await key()
   await owner.getByText('Send it again with different details').click()
   await owner.getByLabel('Your name').fill('Olly <b>Example</b>')
   await owner.getByLabel('A link that shows who you are').fill('instagram.com/olly.example')
@@ -146,6 +148,7 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await expect
     .poll(() => sql(`select link, signed_in from league_requests where email = 'owner@example.test'`))
     .toEqual([{ link: 'https://instagram.com/olly.example', signed_in: true }])
+  expect((await key())[0].review_token).not.toBe(first.review_token)
 
   // The page doesn't exist for anyone else, signed in or not.
   expect((await owner.goto('/admin'))?.status()).toBe(404)
@@ -156,7 +159,14 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await sql(
     `update profiles set is_super_admin = true where id = (select id from auth.users where email = 'admin@example.test')`,
   )
+  // The homepage is the same signed in or out. Leagues live on the dashboard.
   await admin.goto('/')
+  await expect(admin.getByText('The season ends.')).toBeVisible()
+  await expect(admin.getByRole('link', { name: 'Sign in' })).toHaveCount(0)
+  await admin.getByRole('link', { name: 'My dashboard' }).click()
+  await expect(admin).toHaveURL(/\/dashboard$/)
+  await p.goto('/dashboard')
+  await expect(p).toHaveURL(/\/login\?next=%2Fdashboard$/)
   await admin.getByRole('link', { name: 'Super Admin' }).click()
   await expect(admin.getByRole('heading', { name: 'Waiting for you (2)' })).toBeVisible()
   await admin.screenshot({ path: 'test-results/admin.png', fullPage: true })
@@ -164,23 +174,41 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await expect(
     card('owner@example.test').getByRole('link', { name: 'https://instagram.com/olly.example' }),
   ).toHaveAttribute('rel', /noopener/)
-  await card('nobody@example.test').getByRole('button', { name: 'Decline' }).click()
+  await card('nobody@example.test').getByRole('button', { name: 'Deny' }).click()
   await card('owner@example.test').getByRole('button', { name: 'Approve' }).click()
   await expect(admin.getByRole('heading', { name: 'Waiting for you (0)' })).toBeVisible()
   await expect(admin.getByRole('heading', { name: 'Approved to run leagues (1)' })).toBeVisible()
   // Email is switched off in these tests, and the page says so rather than pretending.
-  await expect(admin.getByText('Email didn’t send', { exact: true })).toBeVisible()
+  await expect(admin.getByText('Email didn’t send', { exact: true })).toHaveCount(2)
   const list = await admin.context().request.get('/admin/signups')
   expect(await list.text()).toContain('"Fan One","fan@example.test"')
   // Turned down once, they can ask again.
   await ask('nobody@example.test', 'example.com/me')
   await expect(p.getByText('Your request is in.')).toBeVisible()
-  expect(await sql(`select status from league_requests where email = 'nobody@example.test'`)).toEqual([
-    { status: 'pending' },
-  ])
+  // The links in the Super Admin's email work with no sign-in, but opening one decides nothing.
+  const waiting = () => sql(`select status, review_token from league_requests where email = 'nobody@example.test'`),
+    [{ status, review_token }] = await waiting()
+  expect(status).toBe('pending')
+  await p.goto(`/request/${review_token}?do=deny`)
+  await expect(p.getByRole('button', { name: 'Deny Request' })).toBeVisible()
+  await p.goto(`/request/${review_token}?do=approve`)
+  await expect(p.getByText('https://example.com/me')).toBeVisible()
+  expect((await waiting())[0].status).toBe('pending')
+  await p.screenshot({ path: 'test-results/review.png', fullPage: true })
+  const late = await p.context().newPage()
+  await late.goto(`/request/${review_token}?do=deny`)
+  await p.getByRole('button', { name: 'Approve Request' }).click()
+  await expect(p.getByRole('heading', { name: 'Approved' })).toBeVisible()
+  expect((await waiting())[0].status).toBe('approved')
+  // Once it is answered, the other link can't undo it.
+  await late.getByRole('button', { name: 'Deny Request' }).click()
+  await expect(late.getByRole('heading', { name: 'Approved' })).toBeVisible()
+  expect((await waiting())[0].status).toBe('approved')
+  await p.goto('/request/00000000-0000-4000-8000-000000000000?do=approve')
+  await expect(p.getByText('This link no longer works.')).toBeVisible()
 })
 test('an approved person creates leagues and plays in them, five at most', async () => {
-  await owner.goto('/')
+  await owner.goto('/dashboard')
   await owner.getByRole('link', { name: 'Create a league' }).click()
   await owner.getByLabel('League name').fill('Second League')
   await owner.getByLabel('Entry fee per team').fill('0')
@@ -480,14 +508,26 @@ test('nobody sees a roster before lock, and outsiders see nothing at all', async
 test('pages before lock fit every screen', async ({ browser }) => {
   test.setTimeout(180_000)
   const guest = await (await browser.newContext()).newPage()
+  const [{ review_token }] = await sql(
+    `insert into league_requests (email, name, link, teams, paid, note) values ('wide@example.test', 'Wide Example', 'https://example.com/${'long'.repeat(20)}', 10, false, 'Friends') returning review_token`,
+  )
   // Two at a time: the stand-in database answers one question at a time, and more than this times out.
   await Promise.all([
-    audit(browser, guest, ['/', '/login', '/start']),
+    audit(browser, guest, ['/', '/login', '/start', `/request/${review_token}?do=approve`]),
     audit(browser, owner, ['/leagues/new', `${league}/settings`]),
   ])
   await Promise.all([
-    audit(browser, player, ['/', '/rules', invite, league, `${league}/roster`, `${league}/recaps`, `${league}/rules`]),
-    audit(browser, admin, ['/admin', '/', '/leagues/new']),
+    audit(browser, player, [
+      '/',
+      '/dashboard',
+      '/rules',
+      invite,
+      league,
+      `${league}/roster`,
+      `${league}/recaps`,
+      `${league}/rules`,
+    ]),
+    audit(browser, admin, ['/admin', '/dashboard', '/leagues/new']),
   ])
   await audit(browser, freeloader, [`${league}/pay`, `${league}/roster`, league])
 })

@@ -36,8 +36,13 @@
 ## Starting a league
 
 - Anyone can ask at `/start`: name, email, a link that shows who they are, how many teams, free or paid, and an optional note.
-- The Super Admin approves or declines at `/admin`. Approval belongs to the email address and is emailed to it. Declining sends nothing, and that person can ask again. Removing someone's approval stops new leagues and messages, and leaves their leagues running.
+- The Super Admin is emailed the whole request, with links to approve or deny it without signing in. The same choice is at `/admin`. Approval belongs to the email address.
+- Either answer is emailed to the person, and someone denied can ask again. Removing someone's approval stops new leagues and messages, and leaves their leagues running.
 - The Super Admin can open any league and do what its League Manager can, under the same locks. Neither sees a roster before lock.
+
+## Pages
+
+- The homepage is public and the same for everyone. A signed-in person's leagues are at `/dashboard`.
 
 ## League updates
 

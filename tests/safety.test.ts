@@ -9,6 +9,9 @@ describe('where a sign-in link may lead', () => {
     expect(safeNext('/l/test/roster?x=1')).toBe('/l/test/roster?x=1')
     expect(safeNext('/join/abc')).toBe('/join/abc')
   })
+  it('lands on the dashboard when no page asked', () => {
+    for (const none of ['/', '', undefined]) expect(safeNext(none)).toBe('/dashboard')
+  })
   it('never leaves it', () => {
     for (const bad of [
       '//evil.example',

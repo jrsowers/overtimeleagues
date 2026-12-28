@@ -3,7 +3,7 @@ import type { PGlite } from '@electric-sql/pglite'
 import { testDb } from './support/db'
 import { DEMO_RECAPS } from '@/content/demo-recaps'
 import { recapEmail } from '@/lib/email/recap-email'
-import { approvedEmail, updateEmail } from '@/lib/email/note-email'
+import { approvedEmail, deniedEmail, requestEmail, updateEmail } from '@/lib/email/note-email'
 import { sendEmail } from '@/lib/email/resend'
 import { civilHour, emailDue } from '@/lib/email/send-recaps'
 import { BlockSchema, type RecapBlock } from '@/lib/recap/blocks'
@@ -151,6 +151,38 @@ describe('a message from the League Manager', () => {
     const a = approvedEmail('https://example.test', { name: '<i>Al</i>', email: 'al@example.test' })
     expect(a.html).toContain('https://example.test/leagues/new')
     expect(a.html).not.toContain('<i>')
+  })
+  it('puts the whole request in front of the Super Admin, with both answers and no Reply-To', () => {
+    const r = {
+        name: 'Al <b>Example</b>',
+        email: 'al@example.test',
+        link: 'https://example.test/?a=1&b="2"',
+        teams: 12,
+        paid: true,
+        note: 'The office\n<a href="https://evil.test">Approve Request</a>',
+        signed_in: false,
+      },
+      m = requestEmail('https://example.test', r, 'tok')
+    expect(m.subject).toBe('New League Request From Al <b>Example</b>')
+    expect(m.reply_to).toBeUndefined()
+    for (const part of [
+      'al@example.test (not confirmed yet)',
+      r.link,
+      'Teams expected: 12',
+      'paid league',
+      'The office',
+    ])
+      expect(m.text).toContain(part)
+    expect([...m.html.matchAll(/href="([^"]*)"/g)].map((x) => x[1])).toEqual([
+      'https://example.test/request/tok?do=approve',
+      'https://example.test/request/tok?do=deny',
+    ])
+    expect(m.html).not.toMatch(/<b>|evil\.test">/)
+  })
+  it('turns someone down kindly, and says how to try again', () => {
+    const d = deniedEmail('https://example.test', { name: 'Al Example' })
+    expect(d.text).toContain('Hi Al,')
+    expect(d.text).toContain('https://example.test/start')
   })
 })
 

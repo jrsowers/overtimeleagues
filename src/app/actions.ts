@@ -1,6 +1,6 @@
 'use server'
 /** All writes. Each action works out who is asking and whether they may, before touching anything. */
-import { randomBytes } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
@@ -17,7 +17,7 @@ import {
   requireViewer,
 } from '@/lib/data/access'
 import { requireSuperAdmin } from '@/lib/data/admin'
-import { approvedEmail, requestEmail } from '@/lib/email/note-email'
+import { approvedEmail, deniedEmail, requestEmail } from '@/lib/email/note-email'
 import { sendEmail } from '@/lib/email/resend'
 import { claimUpdateEmails, sendUpdateEmails } from '@/lib/email/send-updates'
 import { AT_JOIN_CAP, AT_RUN_CAP, MAX_JOINED, MAX_RUN, MESSAGES_PER_LEAGUE, MESSAGES_PER_PERSON } from '@/lib/limits'
@@ -135,28 +135,41 @@ export async function requestLeague(_: FormState, form: FormData): Promise<FormS
   // that is waiting, since a stranger may have sent it. An approved one stays as it is.
   const again = await db
       .from('league_requests')
-      .update({ ...row, status: 'pending', created_at: new Date().toISOString(), decided_at: null, decided_by: null })
+      .update({
+        ...row,
+        status: 'pending',
+        created_at: new Date().toISOString(),
+        decided_at: null,
+        decided_by: null,
+        email_failed: false,
+        // Links in an earlier email described something else, so they stop working.
+        review_token: randomUUID(),
+      })
       .eq('email', row.email)
       .in('status', viewer?.email ? ['declined', 'pending'] : ['declined'])
-      .select('email'),
+      .select('review_token'),
     added = again.data?.length
       ? again
-      : await db.from('league_requests').upsert(row, { onConflict: 'email', ignoreDuplicates: true }).select('email')
+      : await db
+          .from('league_requests')
+          .upsert(row, { onConflict: 'email', ignoreDuplicates: true })
+          .select('review_token')
   if (again.error || added.error) {
     console.error('league request:', (again.error ?? added.error)?.message)
     return failed
   }
-  if (added.data?.length) after(() => tellSuperAdmin(row))
+  const token = added.data?.[0]?.review_token
+  if (token) after(() => tellSuperAdmin(row, token))
   revalidatePath('/admin')
   return { notice: 'saved' }
 }
-/** A nudge, at most ten a day, so a flood of requests can't use up the sign-in emails. */
-async function tellSuperAdmin(r: { email: string; name: string; teams: number; paid: boolean }) {
+/** The whole request, with links to answer it. At most ten a day, so a flood of requests can't use up the sign-in emails. */
+async function tellSuperAdmin(r: Parameters<typeof requestEmail>[1], token: string) {
   const site = process.env.NEXT_PUBLIC_APP_URL
   if (!process.env.RESEND_API_KEY || !site || (await tooMany('request-note', 10, DAY, 'site'))) return
   const { data } = await serviceClient().rpc('super_admin_emails')
   for (const to of (data ?? []) as string[]) {
-    const sent = await sendEmail(to, requestEmail(site, r), `request/${randomBytes(9).toString('hex')}`)
+    const sent = await sendEmail(to, requestEmail(site, r, token), `request/${randomBytes(9).toString('hex')}`)
     if (!sent.ok) console.error('request email:', sent.error)
   }
 }
@@ -165,26 +178,61 @@ async function tellSuperAdmin(r: { email: string; name: string; teams: number; p
 export async function decideRequest(_: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireSuperAdmin(),
     email = readEmail(form),
-    status = z.enum(['approved', 'declined']).safeParse(form.get('status'))
-  if (!email.success || !status.success) return { error: 'Reload the page and try again.' }
+    to = z.enum(['approved', 'declined', 'removed']).safeParse(form.get('status'))
+  if (!email.success || !to.success) return { error: 'Reload the page and try again.' }
   const db = serviceClient(),
+    // Taking an approval back is quiet. Only someone waiting for an answer is emailed one.
+    from = { approved: ['pending', 'declined'], declined: ['pending'], removed: ['approved'] }[to.data],
     { data, error } = await db
       .from('league_requests')
-      .update({ status: status.data, decided_at: new Date().toISOString(), decided_by: viewer.id, notified_at: null })
+      .update({ ...decided(to.data === 'approved'), decided_by: viewer.id })
       .eq('email', email.data)
-      .not('status', 'eq', status.data)
+      .in('status', from)
       .select('name, email')
   if (error) return { error: 'That was not saved. Try again.' }
-  const site = process.env.NEXT_PUBLIC_APP_URL
-  if (status.data === 'approved' && data.length && process.env.RESEND_API_KEY && site) {
-    const sent = await sendEmail(email.data, approvedEmail(site, data[0]), `approved/${randomBytes(9).toString('hex')}`)
-    // The page shows anyone who was approved but never emailed.
-    if (sent.ok)
-      await db.from('league_requests').update({ notified_at: new Date().toISOString() }).eq('email', email.data)
-    else console.error('approval email:', sent.error)
-  }
+  if (data.length && to.data !== 'removed') await answer(data[0], to.data === 'approved')
   revalidatePath('/admin')
   return {}
+}
+/**
+ * The same decision from the links in the Super Admin's email, with no sign-in: the token is
+ * the proof. It works only while that exact request is waiting, so it can't undo anything.
+ */
+export async function reviewRequest(_: FormState, form: FormData): Promise<FormState> {
+  const token = z.uuid().safeParse(form.get('token')),
+    to = z.enum(['approved', 'declined']).safeParse(form.get('status'))
+  if (!token.success || !to.success) return { error: 'Open the link in your email again.' }
+  const { data, error } = await serviceClient()
+    .from('league_requests')
+    .update({ ...decided(to.data === 'approved'), decided_by: null })
+    .eq('review_token', token.data)
+    .eq('status', 'pending')
+    .select('name, email')
+  if (error) return { error: 'That was not saved. Try again.' }
+  if (data.length) await answer(data[0], to.data === 'approved')
+  revalidatePath('/request/[token]', 'page')
+  revalidatePath('/admin')
+  return {}
+}
+const decided = (yes: boolean) => ({
+  status: yes ? 'approved' : 'declined',
+  decided_at: new Date().toISOString(),
+  email_failed: false,
+})
+/** Tells the person. The pages show anyone the email didn't reach. */
+async function answer(r: { name: string; email: string }, yes: boolean) {
+  const site = process.env.NEXT_PUBLIC_APP_URL,
+    sent =
+      process.env.RESEND_API_KEY && site
+        ? await sendEmail(
+            r.email,
+            (yes ? approvedEmail : deniedEmail)(site, r),
+            `answer/${randomBytes(9).toString('hex')}`,
+          )
+        : { ok: false as const, error: 'email is off' }
+  if (sent.ok) return
+  console.error('request answer:', sent.error)
+  await serviceClient().from('league_requests').update({ email_failed: true }).eq('email', r.email)
 }
 /** Which leagues get recaps written by Claude. Their team names are read by it, so only leagues the owner trusts. */
 export async function setHandRecaps(form: FormData) {
@@ -722,7 +770,7 @@ export async function deleteLeague(_: FormState, form: FormData): Promise<FormSt
     return { error: 'Type the league name exactly to delete it.' }
   const { error } = await c.db.from('leagues').delete().eq('id', c.v.league.id)
   if (error) return { error: 'The league was not deleted. Try again.' }
-  redirect('/')
+  redirect('/dashboard')
 }
 export async function saveNote(_: FormState, form: FormData): Promise<FormState> {
   const c = await commish(form),

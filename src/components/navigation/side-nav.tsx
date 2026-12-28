@@ -121,7 +121,7 @@ function Items({ slug, leagueName, settings, blitz, signedIn, leagues, pathname 
       <div className="mt-6 border-t border-white/8 px-2 py-3">
         {signedIn ? (
           <>
-            <Link href="/" className={quiet}>
+            <Link href="/dashboard" className={quiet}>
               All my leagues
             </Link>
             <form action={signOut}>

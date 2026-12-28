@@ -1,4 +1,5 @@
-/** Short emails: a heading, plain paragraphs and one link. Everything typed by a person is escaped. */
+/** Short emails: a heading, plain paragraphs and a link or two. Everything typed by a person is escaped. */
+import { MAX_RUN } from '@/lib/limits'
 import { esc, type Mail } from './recap-email'
 
 const FROM = 'Overtime Leagues <updates@overtimeleagues.com>'
@@ -7,10 +8,14 @@ interface Note {
   subject: string
   heading: string
   /** Blank lines start a new paragraph. */ text: string
-  link: { href: string; text: string }
+  /** A labeled list under the text. */ facts?: [label: string, value: string][]
+  links: { href: string; text: string }[]
   footer: string
 }
-function note({ subject, heading, text, link, footer }: Note, stop?: { page: string; post: string }): Mail {
+function note(
+  { subject, heading, text, facts = [], links, footer }: Note,
+  stop?: { page: string; post: string },
+): Mail {
   const paragraphs = text
     .split(/\n\s*\n/)
     .map((p) => p.trim())
@@ -24,13 +29,15 @@ function note({ subject, heading, text, link, footer }: Note, stop?: { page: str
 <div style="max-width:600px;margin:0 auto;padding:24px 20px;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;font-size:17px;line-height:1.6">
 <h1 style="font-size:26px;line-height:1.25;margin:0 0 16px">${esc(heading)}</h1>
 ${paragraphs.map((p) => P(esc(p).replace(/\n/g, '<br>'))).join('\n')}
-${P(`<a href="${esc(link.href)}" style="color:#1c478f">${esc(link.text)}</a>`)}
+${facts.length ? P(facts.map(([k, v]) => `<strong>${esc(k)}:</strong> ${esc(v).replace(/\n/g, '<br>')}`).join('<br>')) : ''}
+${links.map((l) => P(`<a href="${esc(l.href)}" style="color:#1c478f;font-weight:600">${esc(l.text)}</a>`)).join('\n')}
 <p style="margin:36px 0 0;font-size:13px;line-height:1.5;color:#576374">${esc(footer)}${stop ? ` <a href="${esc(stop.page)}" style="color:#576374">Stop emails from this league</a>.` : ''}</p>
 </div></body></html>`,
     text: [
       heading.toUpperCase(),
       ...paragraphs,
-      `${link.text}:\n${link.href}`,
+      ...(facts.length ? [facts.map(([k, v]) => `${k}: ${v}`).join('\n')] : []),
+      ...links.map((l) => `${l.text}:\n${l.href}`),
       `---\n${footer}${stop ? `\nStop emails from this league: ${stop.page}` : ''}`,
     ].join('\n\n'),
     headers: stop
@@ -57,7 +64,7 @@ export function updateEmail(i: {
         subject: `${i.league.name}: ${i.update.subject}`,
         heading: i.update.subject,
         text: `From ${who} in ${i.league.name}\n\n${i.update.body}`,
-        link: { href: `${i.site}/l/${i.league.slug}/recaps`, text: 'See it on your league page' },
+        links: [{ href: `${i.site}/l/${i.league.slug}/recaps`, text: 'See it on your league page' }],
         footer: `${who[0].toUpperCase()}${who.slice(1)}, wrote this message. You’re getting it because you have a team in ${i.league.name} on Overtime Leagues.`,
       },
       { page: `${i.site}/email/${i.token}`, post: `${i.site}/api/email/stop/${i.token}` },
@@ -65,19 +72,67 @@ export function updateEmail(i: {
     ...(i.update.reply_to ? { reply_to: i.update.reply_to } : {}),
   }
 }
+const hello = (name: string) => `Hi ${name.trim().split(/\s+/)[0]},`
+const ASKED =
+  'You’re getting this because this address was used to request a league at overtimeleagues.com. If that wasn’t you, you can ignore this email.'
 export const approvedEmail = (site: string, r: { name: string; email: string }) =>
   note({
-    subject: 'You can start your Overtime League',
+    subject: 'You’re approved to start an Overtime League',
     heading: 'You’re approved',
-    text: `Hi ${r.name},\n\nYour request to start an Overtime League is approved. Sign in with this email address (${r.email}), then name your league and share the invite link with your players.`,
-    link: { href: `${site}/leagues/new`, text: 'Create your league' },
-    footer: 'You’re getting this because you asked to start a league at overtimeleagues.com.',
+    text: `${hello(r.name)}
+
+You can now start your own Overtime League.
+
+Sign in with this email address (${r.email}), name your league, and share the invite link with your players. Everyone builds one roster, and rosters lock an hour before the first Wild Card kickoff.
+
+You can run up to ${MAX_RUN} leagues this postseason.`,
+    links: [{ href: `${site}/leagues/new`, text: 'Create your league' }],
+    footer: ASKED,
   })
-export const requestEmail = (site: string, r: { name: string; teams: number; paid: boolean }) =>
+export const deniedEmail = (site: string, r: { name: string }) =>
   note({
-    subject: 'New request to start an Overtime League',
-    heading: 'Someone wants to start a league',
-    text: `${r.name} is planning ${r.teams} teams in a ${r.paid ? 'paid' : 'free'} league.`,
-    link: { href: `${site}/admin`, text: 'Review the request' },
-    footer: 'You’re getting this because you’re the Super Admin of Overtime Leagues.',
+    subject: 'About your Overtime League request',
+    heading: 'We can’t approve your league right now',
+    text: `${hello(r.name)}
+
+Thanks for asking to start an Overtime League. We weren’t able to approve your request.
+
+If you’d like to try again, send a new request and tell us a bit more about who’s playing. A link that clearly shows who you are helps most.
+
+You can still play this postseason. All you need is an invite link from someone who’s running a league.`,
+    links: [{ href: `${site}/start`, text: 'Send a new request' }],
+    footer: ASKED,
+  })
+/** Everything on the form, and links to answer it. No Reply-To: a reply would quote those links to the applicant. */
+export const requestEmail = (
+  site: string,
+  r: {
+    name: string
+    email: string
+    link: string
+    teams: number
+    paid: boolean
+    note: string | null
+    signed_in: boolean
+  },
+  token: string,
+) =>
+  note({
+    subject: `New League Request From ${r.name}`,
+    heading: `New league request from ${r.name}`,
+    text: '',
+    facts: [
+      ['Name', r.name],
+      ['Email', `${r.email}${r.signed_in ? '' : ' (not confirmed yet)'}`],
+      ['Link', r.link],
+      ['Teams expected', String(r.teams)],
+      ['Entry fee', r.paid ? 'Yes, a paid league' : 'No, a free league'],
+      ['Who’s playing', r.note ?? 'Left blank'],
+    ],
+    links: [
+      { href: `${site}/request/${token}?do=approve`, text: 'Approve Request' },
+      { href: `${site}/request/${token}?do=deny`, text: 'Deny Request' },
+    ],
+    footer:
+      'Either link opens a page with one button to confirm, and you don’t need to sign in. Don’t forward this email: anyone who has it can answer the request.',
   })

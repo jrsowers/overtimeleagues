@@ -1,16 +1,15 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { ExternalLink } from 'lucide-react'
 import { decideRequest, setHandRecaps } from '@/app/actions'
+import { RequestDetails } from '@/components/league/request-details'
 import { ActionForm, Submit } from '@/components/ui/form'
 import { PlainShell } from '@/components/ui/page'
 import { SectionHeader, Tag } from '@/components/ui/primitives'
 import { getAdminData } from '@/lib/data/admin'
-import { fmtDate, money } from '@/lib/format'
+import { money } from '@/lib/format'
 import { MAX_RUN } from '@/lib/limits'
 export const metadata: Metadata = { title: 'Super Admin', robots: { index: false } }
 
-type Request = Awaited<ReturnType<typeof getAdminData>>['requests'][number]
 const UPDATES = { auto: 'Automatic updates only', manual: 'Manual updates only', both: 'Both kinds of updates' }
 
 export default async function Page() {
@@ -22,7 +21,7 @@ export default async function Page() {
     <PlainShell
       narrow={false}
       action={
-        <Link href="/" className="tap-target inline-flex items-center px-2 text-[14px] text-rail-text/80">
+        <Link href="/dashboard" className="tap-target inline-flex items-center px-2 text-[14px] text-rail-text/80">
           My leagues
         </Link>
       }
@@ -35,17 +34,17 @@ export default async function Page() {
           <ul className="grid gap-4 md:grid-cols-2">
             {waiting.map((r) => (
               <li key={r.email} className="flex flex-col rounded-lg border border-border bg-surface p-5">
-                <Details r={r} />
+                <RequestDetails r={r} />
                 <div className="mt-5 flex flex-wrap items-start gap-3">
                   <Decide email={r.email} status="approved" label="Approve" />
-                  <Decide email={r.email} status="declined" label="Decline" />
+                  <Decide email={r.email} status="declined" label="Deny" />
                 </div>
               </li>
             ))}
           </ul>
           {waiting.length > 0 && (
             <p className="mt-3 text-[13px] text-muted">
-              Approving emails them a link to set up their league. Declining sends nothing.
+              Approving emails them a link to set up their league. Denying emails them too, and they can ask again.
             </p>
           )}
         </section>
@@ -102,31 +101,33 @@ export default async function Page() {
                     <span className="text-[14px] font-normal text-muted">
                       {runs(r.email)} of {MAX_RUN} leagues
                     </span>
-                    {!r.notified_at && <Tag tone="warn">Email didn’t send</Tag>}
+                    {r.email_failed && <Tag tone="warn">Email didn’t send</Tag>}
                   </summary>
                   <div className="pb-2 pt-1">
-                    <Details r={r} bare />
+                    <RequestDetails r={r} bare />
                   </div>
                 </details>
-                <Decide email={r.email} status="declined" label="Remove approval" />
+                <Decide email={r.email} status="removed" label="Remove approval" />
               </li>
             ))}
           </ul>
           <p className="mt-3 text-[13px] text-muted">
             If an approval email didn’t send, let them know yourself. Removing approval stops new leagues and group
-            messages. The leagues they already run carry on. You can always create leagues without a request.
+            messages, and sends nothing. The leagues they already run carry on. You can always create leagues without a
+            request.
           </p>
         </section>
 
         {of('declined').length > 0 && (
           <section>
-            <SectionHeader title={`Declined or removed (${of('declined').length})`} />
+            <SectionHeader title={`Denied or removed (${of('declined').length})`} />
             <ul>
               {of('declined').map((r) => (
                 <li key={r.email} className="flex flex-wrap items-center gap-x-6 gap-y-3 border-b border-border py-3.5">
                   <div className="min-w-0 flex-1 basis-64 break-words">
                     <span className="font-semibold">{r.name}</span>{' '}
-                    <span className="break-all text-[14px] text-muted">{r.email}</span>
+                    <span className="break-all text-[14px] text-muted">{r.email}</span>{' '}
+                    {r.email_failed && <Tag tone="warn">Email didn’t send</Tag>}
                   </div>
                   <Decide email={r.email} status="approved" label="Approve" />
                 </li>
@@ -151,36 +152,19 @@ export default async function Page() {
     </PlainShell>
   )
 }
-function Decide({ email, status, label }: { email: string; status: 'approved' | 'declined'; label: string }) {
+function Decide({
+  email,
+  status,
+  label,
+}: {
+  email: string
+  status: 'approved' | 'declined' | 'removed'
+  label: string
+}) {
   return (
-    <ActionForm action={decideRequest} submit={label} quiet={status === 'declined'} className="space-y-3">
+    <ActionForm action={decideRequest} submit={label} quiet={status !== 'approved'} className="space-y-3">
       <input type="hidden" name="email" value={email} />
       <input type="hidden" name="status" value={status} />
     </ActionForm>
-  )
-}
-/** Typed by strangers, so the link shows its whole address and opens in a tab that knows nothing about this one. */
-function Details({ r, bare }: { r: Request; bare?: boolean }) {
-  return (
-    <div className="flex-1 text-[15px] leading-relaxed">
-      {!bare && <h3 className="break-words text-[18px] font-semibold">{r.name}</h3>}
-      <div className="break-all">{r.email}</div>
-      <a
-        href={r.link}
-        target="_blank"
-        rel="noopener noreferrer nofollow"
-        className="tap-target inline-flex items-center gap-1.5 break-all text-brand underline"
-      >
-        {r.link}
-        <ExternalLink size={15} aria-hidden className="shrink-0" />
-      </a>
-      <div className="mt-1.5 flex flex-wrap gap-2">
-        <Tag>{r.teams} teams</Tag>
-        <Tag tone={r.paid ? 'warn' : 'neutral'}>{r.paid ? 'Paid league' : 'Free league'}</Tag>
-        <Tag>Asked {fmtDate(r.created_at)}</Tag>
-        {!r.signed_in && <Tag>Email not confirmed yet</Tag>}
-      </div>
-      {r.note && <p className="mt-3 whitespace-pre-wrap break-words text-[14.5px]">{r.note}</p>}
-    </div>
   )
 }

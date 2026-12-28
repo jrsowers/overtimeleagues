@@ -580,10 +580,10 @@ export type Database = {
         ]
       }
       league_requests: {
-        Row: { created_at: string; decided_at: string | null; decided_by: string | null; email: string; link: string; name: string; note: string | null; notified_at: string | null; paid: boolean; signed_in: boolean; status: string; teams: number }
+        Row: { created_at: string; decided_at: string | null; decided_by: string | null; email: string; email_failed: boolean; review_token: string; link: string; name: string; note: string | null; paid: boolean; signed_in: boolean; status: string; teams: number }
         ComputedFields: never
-        Insert: { created_at?: string; decided_at?: string | null; decided_by?: string | null; email: string; link: string; name: string; note?: string | null; notified_at?: string | null; paid: boolean; signed_in?: boolean; status?: string; teams: number }
-        Update: { created_at?: string; decided_at?: string | null; decided_by?: string | null; email?: string; link?: string; name?: string; note?: string | null; notified_at?: string | null; paid?: boolean; signed_in?: boolean; status?: string; teams?: number }
+        Insert: { created_at?: string; decided_at?: string | null; decided_by?: string | null; email: string; email_failed?: boolean; review_token?: string; link: string; name: string; note?: string | null; paid: boolean; signed_in?: boolean; status?: string; teams: number }
+        Update: { created_at?: string; decided_at?: string | null; decided_by?: string | null; email?: string; email_failed?: boolean; review_token?: string; link?: string; name?: string; note?: string | null; paid?: boolean; signed_in?: boolean; status?: string; teams?: number }
         Relationships: []
       }
       league_updates: {
