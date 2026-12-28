@@ -42,15 +42,16 @@ async function Board({ slug }: { slug: string }) {
   return (
     <>
       <PageHeader
-        eyebrow={`${v.league.year} playoffs · ${v.over ? (v.league.finalized_at ? 'Final' : 'Awaiting final check') : roundName(v.round)}`}
-        title={v.over && champs.length === 1 ? `${champs[0].team_name} wins` : 'Leaderboard'}
+        eyebrow={`${v.league.year} Overtime League`}
+        title={v.league.name}
         aside={live ? <LiveRefresh /> : undefined}
       >
         {demo
           ? 'Last year’s playoffs, with real player stats and made-up teams, so you can see how a league plays out.'
           : v.over
-            ? `${champs.map((c) => c.team_name).join(' and ')} finished on ${pts(champs[0]?.total)} points.`
-            : `Points update during games.${sync ? ` Last checked ${fmtDateTime(sync)}.` : ''}`}
+            ? champs.length > 0 &&
+              `${champs.map((c) => c.team_name).join(' and ')} ${champs.length > 1 ? 'tied for first' : 'won'} with ${pts(champs[0].total)} points.`
+            : `Current round: ${roundName(v.round)}. Points update during games.${sync ? ` Last checked ${fmtDateTime(sync)}.` : ''}`}
       </PageHeader>
       {demo && (
         <div className="mb-6 flex flex-wrap gap-3">
@@ -111,7 +112,7 @@ async function Lobby({ slug }: { slug: string }) {
   return (
     <>
       <PageHeader
-        eyebrow={`${v.league.year} playoffs`}
+        eyebrow={`${v.league.year} Overtime League`}
         title={v.league.name}
         aside={
           v.lockAt && v.open ? (

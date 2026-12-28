@@ -7,7 +7,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/rules'>) {
   const v = await getLeague((await params).slug)
   return (
     <>
-      <PageHeader eyebrow={v.league.name} title="Rules & Scoring" />
+      <PageHeader eyebrow={`Overtime League: ${v.league.name}`} title="Rules & Scoring" />
       <RulesContent split={v.league.prize_split} />
     </>
   )

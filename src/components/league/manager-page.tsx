@@ -15,13 +15,7 @@ export function ManagerPage({
 }) {
   return (
     <>
-      <PageHeader eyebrow={v.league.name} title={title}>
-        {v.previewSettings
-          ? undefined
-          : v.asSuperAdmin
-            ? 'Only this league’s manager and you, the Super Admin, can see this page.'
-            : 'Only you and the site’s Super Admin can see this page.'}
-      </PageHeader>
+      <PageHeader eyebrow={`Overtime League: ${v.league.name}`} title={title} />
       {v.previewSettings && (
         <div className="mb-8">
           <Notice>

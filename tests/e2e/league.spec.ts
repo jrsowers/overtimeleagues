@@ -900,6 +900,22 @@ test('the leaderboard names everyone, shows the games and sorts both ways', asyn
     await expect(player.getByText('DraftKings')).toHaveCount(0)
   }
 })
+test('page headers name the league or the team', async () => {
+  const top = async (p: Page, path: string, small: string, big: string) => {
+    await p.goto(league + path)
+    await expect(p.locator('main header').first().locator('.eyebrow').first(), path).toHaveText(small)
+    await expect(p.getByRole('heading', { level: 1 }), path).toHaveText(big)
+  }
+  await top(player, '', '2026 Overtime League', 'Test League')
+  await top(player, '/roster', 'Team: Pat Attack', 'Your Roster')
+  await top(player, '/rules', 'Overtime League: Test League', 'Rules & Scoring')
+  await top(owner, '/tools', 'Overtime League: Test League', 'League Manager Tools')
+  await top(owner, '/settings', 'Overtime League: Test League', 'League Settings')
+  await expect(owner.getByText('can see this page')).toHaveCount(0)
+  await expect(
+    owner.getByRole('navigation', { name: 'Primary' }).getByRole('link', { name: /League Settings|Manager Tools/ }),
+  ).toHaveText(['League Settings', 'Manager Tools'])
+})
 test('pages after lock fit every screen', async ({ browser }) => {
   test.setTimeout(180_000)
   const [{ id }] = await sql(`select id from entries where team_name = 'Pat Attack'`)

@@ -20,7 +20,7 @@ import { getCommishData, getLeague, getRecaps } from '@/lib/data/access'
 import { fmtDateTime, money } from '@/lib/format'
 import { roundName } from '@/lib/season/config'
 import { MESSAGES_PER_LEAGUE } from '@/lib/limits'
-export const metadata: Metadata = { title: 'Manager Tools' }
+export const metadata: Metadata = { title: 'League Manager Tools' }
 const ACTIONS: Record<string, string> = {
   'roster.submit': 'Roster submitted',
   'roster.override': 'Roster corrected by League Manager',
@@ -58,7 +58,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/tools'>) {
   return (
     <ManagerPage
       v={v}
-      title="Manager Tools"
+      title="League Manager Tools"
       started={
         <>
           <strong>The league has started, so its teams are locked.</strong> You can still message the league

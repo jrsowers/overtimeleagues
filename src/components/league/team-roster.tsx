@@ -12,7 +12,7 @@ import { scoreLines, type Stats } from '@/lib/scoring/rules'
 
 const qty = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(1))
 /** One team's 16 players, round by round, with the arithmetic behind every score. */
-export async function TeamRoster({ slug, entryId }: { slug: string; entryId: string }) {
+export async function TeamRoster({ slug, entryId, yours }: { slug: string; entryId: string; yours?: boolean }) {
   const v = await getLeague(slug),
     row = (await getBoard(slug)).find((r) => r.id === entryId)
   if (!row) notFound()
@@ -25,7 +25,10 @@ export async function TeamRoster({ slug, entryId }: { slug: string; entryId: str
   ])
   return (
     <>
-      <PageHeader eyebrow={row.manager_name} title={row.team_name} />
+      <PageHeader
+        eyebrow={yours ? `Team: ${row.team_name}` : row.manager_name}
+        title={yours ? 'Your Roster' : row.team_name}
+      />
       <div className="mb-8 grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatTile
           label="Place"
