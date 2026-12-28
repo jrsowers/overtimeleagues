@@ -79,7 +79,7 @@ export function LeagueSwitcher({
           </ul>
           <Link href="/leagues/new" className={`${row} text-[13.5px] font-medium text-rail-text`}>
             <Plus size={16} aria-hidden className="shrink-0" />
-            Create a league
+            Start a league
           </Link>
         </div>
       )}

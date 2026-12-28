@@ -265,6 +265,7 @@ export type Database = {
           created_at: string
           entry_fee_cents: number
           finalized_at: string | null
+          hand_recaps: boolean
           id: string
           invite_code: string
           joining_open: boolean
@@ -276,6 +277,7 @@ export type Database = {
           prize_split: number[] | null
           slug: string
           visibility: string
+          updates: string
           year: number
         }
         ComputedFields: never
@@ -285,6 +287,7 @@ export type Database = {
           created_at?: string
           entry_fee_cents?: number
           finalized_at?: string | null
+          hand_recaps?: boolean
           id?: string
           invite_code: string
           joining_open?: boolean
@@ -295,6 +298,7 @@ export type Database = {
           payment_note?: string | null
           prize_split?: number[] | null
           slug: string
+          updates?: string
           visibility?: string
           year: number
         }
@@ -304,6 +308,7 @@ export type Database = {
           created_at?: string
           entry_fee_cents?: number
           finalized_at?: string | null
+          hand_recaps?: boolean
           id?: string
           invite_code?: string
           joining_open?: boolean
@@ -314,6 +319,7 @@ export type Database = {
           payment_note?: string | null
           prize_split?: number[] | null
           slug?: string
+          updates?: string
           visibility?: string
           year?: number
         }
@@ -462,26 +468,23 @@ export type Database = {
       }
       profiles: {
         Row: {
-          can_create_leagues: boolean
           created_at: string
           display_name: string | null
-          hand_recaps: boolean
           id: string
+          is_super_admin: boolean
         }
         ComputedFields: never
         Insert: {
-          can_create_leagues?: boolean
           created_at?: string
           display_name?: string | null
-          hand_recaps?: boolean
           id: string
+          is_super_admin?: boolean
         }
         Update: {
-          can_create_leagues?: boolean
           created_at?: string
           display_name?: string | null
-          hand_recaps?: boolean
           id?: string
+          is_super_admin?: boolean
         }
         Relationships: []
       }
@@ -575,6 +578,27 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      league_requests: {
+        Row: { created_at: string; decided_at: string | null; decided_by: string | null; email: string; link: string; name: string; note: string | null; notified_at: string | null; paid: boolean; signed_in: boolean; status: string; teams: number }
+        ComputedFields: never
+        Insert: { created_at?: string; decided_at?: string | null; decided_by?: string | null; email: string; link: string; name: string; note?: string | null; notified_at?: string | null; paid: boolean; signed_in?: boolean; status?: string; teams: number }
+        Update: { created_at?: string; decided_at?: string | null; decided_by?: string | null; email?: string; link?: string; name?: string; note?: string | null; notified_at?: string | null; paid?: boolean; signed_in?: boolean; status?: string; teams?: number }
+        Relationships: []
+      }
+      league_updates: {
+        Row: { author_id: string | null; author_name: string | null; body: string; created_at: string; id: string; league_id: string; reply_to: string | null; subject: string }
+        ComputedFields: never
+        Insert: { author_id?: string | null; author_name?: string | null; body: string; created_at?: string; id?: string; league_id: string; reply_to?: string | null; subject: string }
+        Update: { author_id?: string | null; author_name?: string | null; body?: string; created_at?: string; id?: string; league_id?: string; reply_to?: string | null; subject?: string }
+        Relationships: [{ foreignKeyName: 'league_updates_league_id_fkey'; columns: ['league_id']; isOneToOne: false; referencedRelation: 'leagues'; referencedColumns: ['id'] }]
+      }
+      update_emails: {
+        Row: { attempts: number; claimed_at: string; entry_id: string; error: string | null; provider_id: string | null; sent_at: string | null; update_id: string }
+        ComputedFields: never
+        Insert: { attempts?: number; claimed_at?: string; entry_id: string; error?: string | null; provider_id?: string | null; sent_at?: string | null; update_id: string }
+        Update: { attempts?: number; claimed_at?: string; entry_id?: string; error?: string | null; provider_id?: string | null; sent_at?: string | null; update_id?: string }
+        Relationships: []
       }
       signups: {
         Row: { created_at: string; email: string; name: string; notified_at: string | null }
@@ -688,6 +712,9 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_leagues: { Args: { p_year: number }; Returns: Json }
+      claim_update_emails: { Args: { p_cap: number; p_only?: string }; Returns: Json }
+      super_admin_emails: { Args: Record<PropertyKey, never>; Returns: Json }
       allow_try: { Args: { p_key: string; p_limit: number; p_seconds: number }; Returns: boolean }
       join_league: {
         Args: { p_code: string; p_manager: string; p_team: string; p_user: string }

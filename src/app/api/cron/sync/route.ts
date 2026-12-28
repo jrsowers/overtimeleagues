@@ -3,7 +3,8 @@ import { NextResponse } from 'next/server'
 import { serviceClient } from '@/lib/supabase/server'
 import { decideSync } from '@/lib/sync/cadence'
 import { ok, runSync } from '@/lib/sync/run'
-import { sendRecapEmails } from '@/lib/email/send-recaps'
+import { civilHour, sendRecapEmails } from '@/lib/email/send-recaps'
+import { sendUpdateEmails } from '@/lib/email/send-updates'
 import { publishRecaps } from '@/lib/recap/publish'
 import type { GameRow } from '@/lib/season/status'
 
@@ -68,6 +69,14 @@ export async function GET(request: Request) {
           return null
         })
       : null
+  // Anyone a League Manager's message has not reached yet, because the day's emails ran out.
+  const messages =
+    d.action === 'ROUTINE' && civilHour(new Date())
+      ? await sendUpdateEmails(db).catch((e) => {
+          console.error('league messages:', e)
+          return null
+        })
+      : null
   if (!result.ok) console.error('sync errors:', JSON.stringify(result.detail))
-  return NextResponse.json({ ...d, ...result, recaps, emails }, { status: result.ok ? 200 : 500 })
+  return NextResponse.json({ ...d, ...result, recaps, emails, messages }, { status: result.ok ? 200 : 500 })
 }

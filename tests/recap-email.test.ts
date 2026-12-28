@@ -3,6 +3,7 @@ import type { PGlite } from '@electric-sql/pglite'
 import { testDb } from './support/db'
 import { DEMO_RECAPS } from '@/content/demo-recaps'
 import { recapEmail } from '@/lib/email/recap-email'
+import { approvedEmail, updateEmail } from '@/lib/email/note-email'
 import { sendEmail } from '@/lib/email/resend'
 import { civilHour, emailDue } from '@/lib/email/send-recaps'
 import { BlockSchema, type RecapBlock } from '@/lib/recap/blocks'
@@ -120,6 +121,36 @@ describe('talking to Resend', () => {
     expect(await sendEmail('a@example.test', mail(), 'k')).toMatchObject({ ok: false, stop: false })
     reply(200, { id: 'x' })
     expect(await sendEmail('a@example.test', mail(), 'k')).toEqual({ ok: true, id: 'x' })
+  })
+})
+
+describe('a message from the League Manager', () => {
+  const m = updateEmail({
+    site: 'https://example.test',
+    league: { slug: 'lg', name: 'Us & <Them>' },
+    update: {
+      subject: 'Pay <b>up</b>',
+      body: 'One\ntwo\n\n<script>alert(1)</script>',
+      author_name: 'Olly "O" Example',
+      reply_to: 'olly@example.test',
+    },
+    fromManager: true,
+    token: 'tok',
+  })
+  it('says who wrote it, escapes what they typed, and offers a way out', () => {
+    expect(m.subject).toBe('Us & <Them>: Pay <b>up</b>')
+    expect(m.from).toContain('Overtime Leagues')
+    expect(m.reply_to).toBe('olly@example.test')
+    expect(m.html).toContain('One<br>two')
+    expect(m.html).not.toMatch(/<script|<b>/)
+    expect(m.text).toContain('From Olly "O" Example, your League Manager')
+    expect(m.text).toContain('https://example.test/email/tok')
+    expect(m.headers['List-Unsubscribe']).toBe('<https://example.test/api/email/stop/tok>')
+  })
+  it('sends an approved person to the page that creates a league', () => {
+    const a = approvedEmail('https://example.test', { name: '<i>Al</i>', email: 'al@example.test' })
+    expect(a.html).toContain('https://example.test/leagues/new')
+    expect(a.html).not.toContain('<i>')
   })
 })
 

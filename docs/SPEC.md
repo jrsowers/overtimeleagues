@@ -2,7 +2,7 @@
 
 ## The game
 
-- A league covers one NFL postseason. Anyone can create one and becomes its League Manager, with or without a team of their own. People join with an invite link and build one roster each.
+- A league covers one NFL postseason. Someone the Super Admin has approved creates one and becomes its League Manager, with or without a team of their own. One person can run five leagues a season and play in five. People join with an invite link and build one roster each.
 - One account can run and play in any number of leagues, and moves between them from the league name in the menu.
 - **Roster:** 2 QB, 4 RB, 4 WR, 2 TE, 2 K, 2 team defenses. At least one player from each of the 14 playoff teams, at most two from any.
 - No draft. Any number of teams can pick the same player. No trades, waivers or replacements.
@@ -32,6 +32,19 @@
 - **Players Left** is how many of a team's 16 still have an NFL team in the playoffs, right now. It drops as soon as a game goes final.
 - Each team wears one of 25 helmet colors, dealt in the order teams joined, on the leaderboard and in the scramble (`src/lib/mascots.ts`). The 26th team starts the colors over.
 - Injury statuses show in the roster builder and on rosters as Sleeper reports them (`src/lib/season/injury.ts`).
+
+## Starting a league
+
+- Anyone can ask at `/start`: name, email, a link that shows who they are, how many teams, free or paid, and an optional note.
+- The Super Admin approves or declines at `/admin`. Approval belongs to the email address and is emailed to it. Declining sends nothing, and that person can ask again. Removing someone's approval stops new leagues and messages, and leaves their leagues running.
+- The Super Admin can open any league and do what its League Manager can, under the same locks. Neither sees a roster before lock.
+
+## League updates
+
+- Each League Manager chooses automatic recaps only, their own messages only, or both (the default). It can change at any time.
+- A message has a subject and plain text. It stays on the league's updates page and is emailed to everyone with a team who hasn't turned league emails off. Three a day per league. Past the site's daily email limit, leagues take turns and the rest go out over the next days, up to seven.
+- Replies go to the League Manager's own address. League Managers never see participants' addresses.
+- Every participant has a name and an email address, because joining asks for a name and signing in needs an email.
 
 ## Recap emails
 

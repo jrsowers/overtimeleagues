@@ -6,13 +6,13 @@ import { Gridiron } from '@/components/ui/gridiron'
 import { Card, EmptyState, Tag } from '@/components/ui/primitives'
 import { PlainShell } from '@/components/ui/page'
 import { Submit } from '@/components/ui/form'
-import { getMyLeagues, getViewer } from '@/lib/data/access'
+import { getMyLeagues, getViewer, mayCreate } from '@/lib/data/access'
 import { signOut } from './actions'
 
 export default async function Home() {
   const viewer = await getViewer()
   if (!viewer) return <Landing />
-  const leagues = await getMyLeagues(viewer)
+  const [leagues, approved] = await Promise.all([getMyLeagues(viewer), mayCreate(viewer)])
   return (
     <PlainShell
       narrow={false}
@@ -24,17 +24,22 @@ export default async function Home() {
     >
       <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
         <h1 className="display text-[44px]">My leagues</h1>
-        {viewer.canCreate && (
-          <Link className="btn" href="/leagues/new">
-            Create a league
+        <div className="flex flex-wrap gap-3">
+          {viewer.isSuperAdmin && (
+            <Link className="btn btn-quiet" href="/admin">
+              Super Admin
+            </Link>
+          )}
+          <Link className="btn" href={approved ? '/leagues/new' : '/start'}>
+            {approved ? 'Create a league' : 'Request to start a league'}
           </Link>
-        )}
+        </div>
       </div>
       {leagues.length === 0 ? (
         <Card flush>
           <EmptyState
             title="You’re not in a league yet."
-            hint="Create one and invite your friends, or open the invite link your League Manager sent you."
+            hint={`Open the invite link your League Manager sent you, or ${approved ? 'create a league' : 'request to start one'} of your own.`}
           />
         </Card>
       ) : (
@@ -106,6 +111,15 @@ function Landing() {
             the Super Bowl...if you’re lucky.
           </p>
           <SignupForm />
+          <p className="mt-6 text-[16px] text-[#c9d6ee]">
+            Want to run your own league?{' '}
+            <Link
+              href="/start"
+              className="tap-target inline-flex items-center font-semibold text-white underline underline-offset-4"
+            >
+              Request to start an Overtime League
+            </Link>
+          </p>
         </div>
         {/* White in dark mode too: it sits on the navy field, not on the page. */}
         <ol className="divide-y divide-[#dde3ec] rounded-xl bg-white px-6 text-[#14100c] sm:px-8">

@@ -11,6 +11,7 @@ import { isEligible, paymentsClosed } from '@/lib/payments/eligibility'
 import { dealMascots } from '@/lib/mascots'
 import { currentRound, seasonOver } from '@/lib/season/status'
 import { CLOSED } from '@/lib/league-closed'
+import type { Updates } from '@/lib/limits'
 import { loadBoard, loadSeason, type Entry } from './load'
 
 export const getViewer = cache(async () => {
@@ -23,13 +24,28 @@ export const getViewer = cache(async () => {
     id: data.user.id,
     email: data.user.email ?? '',
     name: profile.display_name,
-    canCreate: profile.can_create_leagues,
+    isSuperAdmin: profile.is_super_admin,
   }
 })
 export type Viewer = NonNullable<Awaited<ReturnType<typeof getViewer>>>
 export async function requireViewer(next: string): Promise<Viewer> {
   return (await getViewer()) ?? redirect(`/login?next=${encodeURIComponent(next)}`)
 }
+
+/** Approval belongs to the email address, whether it came before or after the account. */
+export const getMyRequest = cache(async (viewer: Viewer) => {
+  if (!viewer.email) return null
+  const r = ok(
+    await serviceClient()
+      .from('league_requests')
+      .select('status')
+      .eq('email', viewer.email.toLowerCase())
+      .maybeSingle(),
+    'request',
+  )
+  return (r?.status ?? null) as 'pending' | 'approved' | 'declined' | null
+})
+export const mayCreate = async (viewer: Viewer) => viewer.isSuperAdmin || (await getMyRequest(viewer)) === 'approved'
 
 /** League, season and the viewer's standing in it. Outsiders get the same 404 as a league that does not exist. */
 export const getLeague = cache(async (slug: string) => {
@@ -40,7 +56,10 @@ export const getLeague = cache(async (slug: string) => {
   const entries =
     ok(await db.from('entries').select('*').eq('league_id', league.id).order('created_at'), 'entries') ?? []
   const mine = viewer ? (entries.find((e) => e.user_id === viewer.id) ?? null) : null
-  const isCommissioner = Boolean(viewer && league.commissioner_id === viewer.id)
+  // The Super Admin can step in for any League Manager, under the same locks. Rosters stay hidden from both.
+  const runsIt = Boolean(viewer && league.commissioner_id === viewer.id),
+    asSuperAdmin = Boolean(viewer?.isSuperAdmin && !runsIt && league.visibility !== 'public'),
+    isCommissioner = runsIt || asSuperAdmin
   if (league.visibility !== 'public' && !mine && !isCommissioner) {
     if (!viewer) redirect(`/login?next=${encodeURIComponent(`/l/${slug}`)}`)
     notFound()
@@ -61,6 +80,8 @@ export const getLeague = cache(async (slug: string) => {
     viewer,
     mine,
     isCommissioner,
+    asSuperAdmin,
+    updates: league.updates as Updates,
     /** The public demo shows its settings to everyone, switched off. */
     paymentsClosed: paymentsClosed(s.season),
     previewSettings: league.visibility === 'public' && s.season.is_replay && !isCommissioner,
@@ -130,11 +151,26 @@ export async function getMyPicks(entryId: string) {
     ok(await serviceClient().from('entry_players').select('slot, player_id').eq('entry_id', entryId), 'my picks') ?? []
   )
 }
-export async function getRecaps(leagueId: string) {
+/** None in a league that chose manual updates. They are kept, so switching back brings them back. */
+export async function getRecaps(league: { id: string; updates: string }) {
+  if (league.updates === 'manual') return []
   return (
     ok(
-      await serviceClient().from('recaps').select('*').eq('league_id', leagueId).order('round', { ascending: false }),
+      await serviceClient().from('recaps').select('*').eq('league_id', league.id).order('round', { ascending: false }),
       'recaps',
+    ) ?? []
+  )
+}
+export async function getUpdates(leagueId: string) {
+  return (
+    ok(
+      await serviceClient()
+        .from('league_updates')
+        .select('id, subject, body, author_name, created_at')
+        .eq('league_id', leagueId)
+        .order('created_at', { ascending: false })
+        .limit(50),
+      'updates',
     ) ?? []
   )
 }
@@ -231,6 +267,11 @@ export async function getInvite(code: string) {
 }
 export interface CommishData {
   invite: string
+  /** Messages so far. A new one empties the form. */ sent: number
+  /** The last few messages, and how far their emails have got. */
+  messages: { id: string; subject: string; created_at: string; emailed: number; waiting: number }[]
+  /** False once the Super Admin has taken this manager's approval away. */ canMessage: boolean
+  /** Who a group message reaches, and how many have turned league emails off. */ reach: { on: number; off: number }
   log: { id: number; action: string; created_at: string }[]
   payments: {
     id: string
@@ -245,19 +286,59 @@ export async function getCommishData(slug: string): Promise<CommishData> {
   const v = await getLeague(slug)
   if (!v.isCommissioner && !v.previewSettings) notFound()
   const db = serviceClient()
-  const [log, pay] = await Promise.all([
+  const [log, pay, sent] = await Promise.all([
     db
       .from('audit_log')
       .select('id, action, created_at')
       .eq('league_id', v.league.id)
       .order('created_at', { ascending: false })
       .limit(15),
-    db.from('entries').select('id, paid_at, paid_via, paid_note, claimed_at, claimed_via').eq('league_id', v.league.id),
+    db
+      .from('entries')
+      .select('id, paid_at, paid_via, paid_note, claimed_at, claimed_via, user_id, recap_emails, created_at')
+      .eq('league_id', v.league.id),
+    db
+      .from('league_updates')
+      .select('id, subject, created_at', { count: 'exact' })
+      .eq('league_id', v.league.id)
+      .order('created_at', { ascending: false })
+      .limit(3),
   ])
+  const messages = ok(sent, 'messages') ?? [],
+    mail = messages.length
+      ? (ok(
+          await db
+            .from('update_emails')
+            .select('update_id, entry_id, sent_at')
+            .in(
+              'update_id',
+              messages.map((m) => m.id),
+            ),
+          'message emails',
+        ) ?? [])
+      : [],
+    done = new Set(mail.filter((m) => m.sent_at).map((m) => m.update_id + m.entry_id))
+  const teams = ok(pay, 'payments') ?? [],
+    people = teams.filter((e) => e.user_id)
   return {
     invite: v.previewSettings ? 'your-invite-code' : v.league.invite_code,
     log: ok(log, 'log') ?? [],
-    payments: ok(pay, 'payments') ?? [],
+    sent: sent.count ?? 0,
+    canMessage: v.viewer ? await mayCreate(v.viewer) : true,
+    messages: messages.map((m) => ({
+      ...m,
+      emailed: mail.filter((e) => e.update_id === m.id && e.sent_at).length,
+      waiting: people.filter((e) => e.recap_emails && e.created_at <= m.created_at && !done.has(m.id + e.id)).length,
+    })),
+    reach: { on: people.filter((e) => e.recap_emails).length, off: people.filter((e) => !e.recap_emails).length },
+    payments: teams.map((e) => ({
+      id: e.id,
+      paid_at: e.paid_at,
+      paid_via: e.paid_via,
+      paid_note: e.paid_note,
+      claimed_at: e.claimed_at,
+      claimed_via: e.claimed_via,
+    })),
   }
 }
 /** Raw stat lines behind a score. Player stats are public; which team owns the player is checked by the caller. */

@@ -154,6 +154,98 @@ describe('join_league', () => {
     await db.exec('rollback')
   })
 })
+describe('five leagues at most', () => {
+  const person = async (email: string) => {
+      const [{ id }] = await q<{ id: string }>('insert into auth.users (email) values ($1) returning id', [email])
+      await db.query('insert into profiles (id) values ($1)', [id])
+      return id
+    },
+    start = (n: number, who: string | null, year = 2026) =>
+      db.query(
+        `insert into leagues (slug, name, year, commissioner_id, invite_code) values ($1, 'Capped', $2, $3, $1)`,
+        [`cap-${n}`, year, who],
+      )
+  it('runs five and joins five, and each has its own limit', async () => {
+    const boss = await person('boss@example.test'),
+      fan = await person('fan@example.test')
+    for (const n of [1, 2, 3, 4, 5]) await start(n, boss)
+    await expect(start(6, boss)).rejects.toThrow('TOO_MANY_RUN')
+    await start(6, null)
+    const join = (n: number, who: string) =>
+      db.query('select join_league($1, $2, $3, $4)', [`cap-${n}`, who, 'Some One', `Team ${who.slice(0, 8)}`])
+    for (const n of [1, 2, 3, 4, 5]) {
+      await join(n, fan)
+      await join(n, boss)
+    }
+    await expect(join(6, fan)).rejects.toThrow('TOO_MANY_JOINED')
+    // Opening a link to a league you are already in is not a sixth league.
+    await join(5, fan)
+    await db.exec(`delete from leagues where slug = 'cap-1'`)
+    await join(6, fan)
+  })
+  it('needs an account with an email address', async () => {
+    const [{ id }] = await q<{ id: string }>('insert into auth.users (email) values (null) returning id')
+    await db.query('insert into profiles (id) values ($1)', [id])
+    await expect(db.query(`select join_league('cap-2', $1, 'No Mail', 'No Mail')`, [id])).rejects.toThrow('NO_EMAIL')
+    await db.exec(`delete from leagues where slug like 'cap-%'`)
+  })
+})
+describe('claim_update_emails', () => {
+  const claim = async (cap: number) =>
+      (await q<{ c: { entry_id: string; update_id: string }[] }>('select claim_update_emails($1) as c', [cap]))[0].c,
+    league = async (slug: string, teams: number) => {
+      const [{ id }] = await q<{ id: string }>(
+        `insert into leagues (slug, name, year, invite_code) values ($1, 'Mail', 2026, $1) returning id`,
+        [slug],
+      )
+      for (let i = 0; i < teams; i++) await join(slug, `${slug}-${i}@example.test`)
+      return id
+    },
+    join = async (slug: string, email: string) => {
+      const [{ id }] = await q<{ id: string }>(
+          `insert into auth.users (email) values ($1) on conflict do nothing returning id`,
+          [email],
+        ),
+        who = id
+      await db.query('insert into profiles (id) values ($1)', [who])
+      await db.query('select join_league($1, $2, $3, $4)', [slug, who, 'Some One', email.slice(0, 30)])
+      return who
+    },
+    post = (id: string) =>
+      db.query(`insert into league_updates (league_id, subject, body) values ($1, 'Hi', 'Hi')`, [id])
+
+  it('never passes the daily limit, shares it between leagues, and skips people who joined later', async () => {
+    const big = await league('mail-big', 8),
+      small = await league('mail-small', 2)
+    await post(big)
+    await post(small)
+    const late = await join('mail-small', 'late@example.test')
+    // This clock ticks in milliseconds, so make "later" plain.
+    await db.query(`update entries set created_at = now() + interval '1 second' where user_id = $1`, [late])
+    const first = await claim(6),
+      of = async (slug: string) =>
+        (
+          await q<{ id: string }>('select e.id from entries e join leagues l on l.id = e.league_id where slug = $1', [
+            slug,
+          ])
+        ).map((e) => e.id),
+      little = await of('mail-small')
+    expect(first).toHaveLength(6)
+    expect(first.filter((p) => little.includes(p.entry_id))).toHaveLength(2)
+    // Claimed but not yet sent already counts, so a second run at the same moment gets nothing.
+    expect(await claim(6)).toHaveLength(0)
+    await db.exec('update update_emails set sent_at = now()')
+    expect(await claim(6)).toHaveLength(0)
+    // Deleting a league doesn't hand its emails back.
+    await db.exec(`delete from leagues where slug = 'mail-small'`)
+    expect(await claim(6)).toHaveLength(0)
+    await db.exec(`update update_emails set sent_at = now() - interval '25 hours'`)
+    expect(await claim(6)).toHaveLength(4)
+    await db.exec(`update update_emails set sent_at = now() - interval '25 hours'`)
+    expect(await claim(6)).toHaveLength(0)
+    await db.exec(`delete from leagues where slug = 'mail-big'`)
+  })
+})
 describe('allow_try', () => {
   it('counts tries, stops at the limit and starts over', async () => {
     const go = async (key = 'k') => (await q<{ ok: boolean }>(`select allow_try($1, 2, 60) ok`, [key]))[0].ok
@@ -175,6 +267,10 @@ describe('browser keys', () => {
       await expect(submit(legalRoster())).rejects.toThrow('permission denied')
       await expect(db.query(`select join_league('x', null, 'x', 'x')`)).rejects.toThrow('permission denied')
       await expect(db.query(`select allow_try('x', 1, 1)`)).rejects.toThrow('permission denied')
+      await expect(db.query('select admin_leagues(2026)')).rejects.toThrow('permission denied')
+      await expect(db.query('select super_admin_emails()')).rejects.toThrow('permission denied')
+      await expect(db.query('select * from league_requests')).rejects.toThrow('permission denied')
+      await expect(db.query('update profiles set is_super_admin = true')).rejects.toThrow('permission denied')
       await db.exec('reset role')
     }
   })

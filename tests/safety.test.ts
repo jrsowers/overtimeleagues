@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { cleanLine, readable } from '@/lib/clean-text'
 import { parseMethods } from '@/lib/payments/methods'
+import { csv } from '@/lib/csv'
 import { safeNext } from '@/lib/safe-next'
 
 describe('where a sign-in link may lead', () => {
@@ -25,6 +26,11 @@ describe('where a sign-in link may lead', () => {
       expect(new URL(to, 'https://ours.example').origin, String(bad)).toBe('https://ours.example')
       expect(to.startsWith('//'), String(bad)).toBe(false)
     }
+  })
+})
+describe('the downloaded list', () => {
+  it('never lets a name run as a formula', () => {
+    expect(csv([['=HYPERLINK("x")', 'a@example.test', null]])).toBe(`"'=HYPERLINK(""x"")","a@example.test",""\r\n`)
   })
 })
 describe('payment details', () => {

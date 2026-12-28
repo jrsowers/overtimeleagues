@@ -25,8 +25,15 @@ export function Field({
   hint,
   name,
   multiline,
+  rows = 3,
   ...rest
-}: { label: string; hint?: string; name: string; multiline?: boolean } & React.InputHTMLAttributes<HTMLInputElement>) {
+}: {
+  label: string
+  hint?: string
+  name: string
+  multiline?: boolean
+  rows?: number
+} & React.InputHTMLAttributes<HTMLInputElement>) {
   const id = useId(),
     p = { id, name, className: 'field mt-1.5', 'aria-describedby': hint ? `${id}-h` : undefined }
   return (
@@ -37,7 +44,8 @@ export function Field({
       {multiline ? (
         <textarea
           {...p}
-          rows={3}
+          rows={rows}
+          required={rest.required}
           maxLength={rest.maxLength}
           defaultValue={rest.defaultValue}
           placeholder={rest.placeholder}
@@ -62,11 +70,13 @@ export function ActionForm({
   action,
   children,
   submit,
+  quiet,
   className = 'space-y-4',
 }: {
   action: (s: FormState, f: FormData) => Promise<FormState>
   children?: React.ReactNode
   submit: string
+  quiet?: boolean
   className?: string
 }) {
   const [state, run, pending] = useActionState(action, {})
@@ -83,7 +93,7 @@ export function ActionForm({
       {state.error && <Notice tone="error">{state.error}</Notice>}
       {state.notice && !state.error && <Notice tone="good">{state.notice}</Notice>}
       {children}
-      <button className="btn" disabled={pending}>
+      <button className={`btn ${quiet ? 'btn-quiet' : ''}`} disabled={pending}>
         {pending ? 'Working…' : submit}
       </button>
     </form>

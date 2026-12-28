@@ -81,16 +81,18 @@ async function main() {
       const sql =
         op === 'eq'
           ? `${id(k)}::text = ${arg(val)}`
-          : op === 'is'
-            ? `${id(k)} is ${val === 'null' ? 'null' : val === 'true'}`
-            : op === 'in'
-              ? `${id(k)}::text = any(${arg(
-                  val
-                    .slice(1, -1)
-                    .split(',')
-                    .map((x) => x.replace(/^"|"$/g, '')),
-                )})`
-              : null
+          : op === 'gte'
+            ? `${id(k)} >= ${arg(val)}`
+            : op === 'is'
+              ? `${id(k)} is ${val === 'null' ? 'null' : val === 'true'}`
+              : op === 'in'
+                ? `${id(k)}::text = any(${arg(
+                    val
+                      .slice(1, -1)
+                      .split(',')
+                      .map((x) => x.replace(/^"|"$/g, '')),
+                  )})`
+                : null
       if (!sql) throw new Error(`stand-in does not support ${raw}`)
       where.push(not ? `not (${sql})` : sql)
     }

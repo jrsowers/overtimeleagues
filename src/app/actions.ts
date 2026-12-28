@@ -4,8 +4,23 @@ import { randomBytes } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { after } from 'next/server'
 import { z } from 'zod'
-import { getInvite, getLeague, getOpenSeason, getPool, getViewer, requireViewer } from '@/lib/data/access'
+import {
+  getInvite,
+  getLeague,
+  getMyLeagues,
+  getOpenSeason,
+  getPool,
+  getViewer,
+  mayCreate,
+  requireViewer,
+} from '@/lib/data/access'
+import { requireSuperAdmin } from '@/lib/data/admin'
+import { approvedEmail, requestEmail } from '@/lib/email/note-email'
+import { sendEmail } from '@/lib/email/resend'
+import { claimUpdateEmails, sendUpdateEmails } from '@/lib/email/send-updates'
+import { AT_JOIN_CAP, AT_RUN_CAP, MAX_JOINED, MAX_RUN, MESSAGES_PER_LEAGUE, MESSAGES_PER_PERSON } from '@/lib/limits'
 import { saveRecapEmails } from '@/lib/data/recap-emails'
 import { cleanLine, readable } from '@/lib/clean-text'
 import { CLOSED, STARTED } from '@/lib/league-closed'
@@ -38,16 +53,16 @@ const readEmail = (form: FormData) =>
   )
 
 // ---- Homepage list ----------------------------------------------------------
+const PersonName = z
+  .string()
+  .min(1, 'Enter your name.')
+  .max(60, 'Keep your name under 60 characters.')
+  .refine(readable, 'Enter your name.')
 /** Says the same thing whether or not the address was already on the list. */
 export async function joinList(_: FormState, form: FormData): Promise<FormState> {
   // A box people never see. Only a script fills it in.
   if (form.get('website')) return { notice: 'saved' }
-  const name = z
-      .string()
-      .min(1, 'Enter your name.')
-      .max(60, 'Keep your name under 60 characters.')
-      .refine(readable, 'Enter your name.')
-      .safeParse(cleanLine(form.get('name'))),
+  const name = PersonName.safeParse(cleanLine(form.get('name'))),
     email = readEmail(form)
   if (!name.success) return { error: first(name.error) }
   if (!email.success) return { error: first(email.error) }
@@ -60,6 +75,127 @@ export async function joinList(_: FormState, form: FormData): Promise<FormState>
     return { error: 'That didn’t go through. Try again in a moment.' }
   }
   return { notice: 'saved' }
+}
+
+// ---- Asking to start a league -----------------------------------------------
+/** A web address people can open. "instagram.com/me" is fine; a script or a bare word is not. */
+const ProofLink = z.string().transform((raw, ctx) => {
+  const bad = (message: string) => {
+      ctx.addIssue({ code: 'custom', message })
+      return z.NEVER
+    },
+    typed = raw.trim()
+  if (!typed) return bad('Add a link to a social profile or website.')
+  if (typed.length > 280) return bad('That link is too long.')
+  const url = URL.parse(/^[a-z][a-z0-9+.-]*:/i.test(typed) ? typed : `https://${typed}`)
+  if (!url || !/^https?:$/.test(url.protocol) || !/^[^.]+(\.[^.]+)+$/.test(url.hostname) || url.username)
+    return bad('Paste the full address of the page, like instagram.com/yourname.')
+  return url.href.length > 300 ? bad('That link is too long.') : url.href
+})
+/** Anyone can ask. Nothing happens until the Super Admin says yes, and the answer goes to the address given here. */
+export async function requestLeague(_: FormState, form: FormData): Promise<FormState> {
+  if (form.get('website')) return { notice: 'saved' }
+  const viewer = await getViewer(),
+    email = viewer?.email ? { success: true as const, data: viewer.email.toLowerCase() } : readEmail(form),
+    p = z
+      .object({
+        name: PersonName,
+        link: ProofLink,
+        teams: z
+          .number('Enter how many teams you expect.')
+          .int('Enter how many teams you expect.')
+          .min(2, 'A league needs at least 2 teams.')
+          .max(200, 'Leagues top out at 200 teams.'),
+        money: z.enum(['free', 'paid'], 'Choose a free or paid league.'),
+        note: z.string().trim().max(500, 'Keep it under 500 characters.'),
+      })
+      .safeParse({
+        name: cleanLine(form.get('name')),
+        link: String(form.get('link') ?? ''),
+        teams: Number(form.get('teams') || NaN),
+        money: form.get('money'),
+        // Browsers count a line break as one character and send it as two.
+        note: String(form.get('note') ?? '').replace(/\r\n/g, '\n'),
+      })
+  if (!email.success) return { error: first(email.error) }
+  if (!p.success) return { error: first(p.error) }
+  if (await tooMany('request', 6, DAY)) return { error: SLOW_DOWN }
+  const db = serviceClient(),
+    row = {
+      email: email.data,
+      name: p.data.name,
+      link: p.data.link,
+      teams: p.data.teams,
+      paid: p.data.money === 'paid',
+      note: p.data.note || null,
+      signed_in: !!viewer?.email,
+    },
+    failed = { error: 'That didn’t go through. Try again in a moment.' }
+  // Someone turned down may ask again. Only the address's proven owner can change a request
+  // that is waiting, since a stranger may have sent it. An approved one stays as it is.
+  const again = await db
+      .from('league_requests')
+      .update({ ...row, status: 'pending', created_at: new Date().toISOString(), decided_at: null, decided_by: null })
+      .eq('email', row.email)
+      .in('status', viewer?.email ? ['declined', 'pending'] : ['declined'])
+      .select('email'),
+    added = again.data?.length
+      ? again
+      : await db.from('league_requests').upsert(row, { onConflict: 'email', ignoreDuplicates: true }).select('email')
+  if (again.error || added.error) {
+    console.error('league request:', (again.error ?? added.error)?.message)
+    return failed
+  }
+  if (added.data?.length) after(() => tellSuperAdmin(row))
+  revalidatePath('/admin')
+  return { notice: 'saved' }
+}
+/** A nudge, at most ten a day, so a flood of requests can't use up the sign-in emails. */
+async function tellSuperAdmin(r: { email: string; name: string; teams: number; paid: boolean }) {
+  const site = process.env.NEXT_PUBLIC_APP_URL
+  if (!process.env.RESEND_API_KEY || !site || (await tooMany('request-note', 10, DAY, 'site'))) return
+  const { data } = await serviceClient().rpc('super_admin_emails')
+  for (const to of (data ?? []) as string[]) {
+    const sent = await sendEmail(to, requestEmail(site, r), `request/${randomBytes(9).toString('hex')}`)
+    if (!sent.ok) console.error('request email:', sent.error)
+  }
+}
+
+// ---- Super Admin ------------------------------------------------------------
+export async function decideRequest(_: FormState, form: FormData): Promise<FormState> {
+  const viewer = await requireSuperAdmin(),
+    email = readEmail(form),
+    status = z.enum(['approved', 'declined']).safeParse(form.get('status'))
+  if (!email.success || !status.success) return { error: 'Reload the page and try again.' }
+  const db = serviceClient(),
+    { data, error } = await db
+      .from('league_requests')
+      .update({ status: status.data, decided_at: new Date().toISOString(), decided_by: viewer.id, notified_at: null })
+      .eq('email', email.data)
+      .not('status', 'eq', status.data)
+      .select('name, email')
+  if (error) return { error: 'That was not saved. Try again.' }
+  const site = process.env.NEXT_PUBLIC_APP_URL
+  if (status.data === 'approved' && data.length && process.env.RESEND_API_KEY && site) {
+    const sent = await sendEmail(email.data, approvedEmail(site, data[0]), `approved/${randomBytes(9).toString('hex')}`)
+    // The page shows anyone who was approved but never emailed.
+    if (sent.ok)
+      await db.from('league_requests').update({ notified_at: new Date().toISOString() }).eq('email', email.data)
+    else console.error('approval email:', sent.error)
+  }
+  revalidatePath('/admin')
+  return {}
+}
+/** Which leagues get recaps written by Claude. Their team names are read by it, so only leagues the owner trusts. */
+export async function setHandRecaps(form: FormData) {
+  await requireSuperAdmin()
+  const id = z.uuid().safeParse(form.get('league'))
+  if (!id.success) return
+  await serviceClient()
+    .from('leagues')
+    .update({ hand_recaps: form.get('on') === 'yes' })
+    .eq('id', id.data)
+  revalidatePath('/admin')
 }
 
 // ---- Sign in ----------------------------------------------------------------
@@ -143,14 +279,14 @@ const LeagueName = z
   .min(3, 'League names need at least 3 characters.')
   .max(60, 'Keep league names under 60 characters.')
   .refine(readable, 'Give the league a name people can read.')
-/** Plenty for one person, and a ceiling for a script. */
-const MAX_LEAGUES = 10
 const JOIN_ERRORS: Record<string, string> = {
   NO_INVITE: 'This invite link no longer works. Ask your League Manager for a new one.',
   REMOVED: 'You were removed from this league. Ask your League Manager for a new link if that was a mistake.',
   LOCKED: CLOSED.locked,
   PAUSED: CLOSED.paused,
   FULL: CLOSED.full,
+  TOO_MANY_JOINED: AT_JOIN_CAP,
+  NO_EMAIL: 'Your account has no email address. Sign out, then sign in with your email.',
 }
 /** The database decides whether there is room, whether it is too late, and whether this person may come in. */
 async function addTeam(viewer: { id: string; name: string | null }, invite: string, name: string, team: string) {
@@ -167,7 +303,7 @@ async function addTeam(viewer: { id: string; name: string | null }, invite: stri
 
 export async function createLeague(_: FormState, form: FormData): Promise<FormState> {
   const viewer = await requireViewer('/leagues/new')
-  if (!viewer.canCreate) return { error: 'Your account cannot create leagues.' }
+  if (!(await mayCreate(viewer))) return { error: 'Your request to start a league hasn’t been approved yet.' }
   const p = z
     .object({
       name: LeagueName,
@@ -184,12 +320,10 @@ export async function createLeague(_: FormState, form: FormData): Promise<FormSt
   const season = await getOpenSeason()
   if (!season) return { error: 'The playoffs have started, so new leagues are closed until next season.' }
   const db = serviceClient(),
-    mine = await db
-      .from('leagues')
-      .select('id', { count: 'exact', head: true })
-      .eq('commissioner_id', viewer.id)
-      .eq('year', season.year)
-  if ((mine.count ?? 0) >= MAX_LEAGUES) return { error: `You can run up to ${MAX_LEAGUES} leagues a season.` }
+    mine = (await getMyLeagues(viewer)).filter((l) => l.year === season.year)
+  if (mine.filter((l) => l.runs).length >= MAX_RUN) return { error: AT_RUN_CAP }
+  if (playing && mine.filter((l) => l.team).length >= MAX_JOINED)
+    return { error: `${AT_JOIN_CAP} You can still run this one: uncheck “I’m playing in this league too.”` }
   if (await tooMany('create', 20, DAY, viewer.id)) return { error: SLOW_DOWN }
   const base =
       p.data.name
@@ -208,7 +342,9 @@ export async function createLeague(_: FormState, form: FormData): Promise<FormSt
     invite_code: invite,
     entry_fee_cents: Math.round(p.data.fee * 100),
     payment_note: p.data.note || null,
+    hand_recaps: viewer.isSuperAdmin,
   })
+  if (error?.message === 'TOO_MANY_RUN') return { error: AT_RUN_CAP }
   if (error) {
     console.error('create league:', error.message)
     return { error: 'The league could not be created. Try again.' }
@@ -251,12 +387,17 @@ export async function claimPayment(_: FormState, form: FormData): Promise<FormSt
   return {}
 }
 
-// ---- Recap emails -----------------------------------------------------------
-/** Works from the link in an email, without signing in: the token is the proof. */
+// ---- League emails -----------------------------------------------------------
+/**
+ * The link in an email is enough to stop, without signing in. Starting again takes the
+ * signed-in owner, because a reply to a league message quotes that link to whoever sent it.
+ */
 export async function setRecapEmails(_: FormState, form: FormData): Promise<FormState> {
   const token = z.uuid().safeParse(form.get('token')),
     on = form.get('on') === 'yes'
-  if (!token.success || !(await saveRecapEmails(token.data, on)))
+  const viewer = on ? await getViewer() : null
+  if (on && !viewer) return { error: 'Sign in first, then turn league emails back on.' }
+  if (!token.success || !(await saveRecapEmails(token.data, on, viewer?.id)))
     return { error: 'That was not saved. Open the link in your email again.' }
   revalidatePath('/email/[token]', 'page')
   revalidatePath('/l/[slug]/recaps', 'page')
@@ -376,7 +517,7 @@ export async function removeEntry(form: FormData) {
   if (!e || c.v.locked || form.get('confirm') !== 'yes') return
   const { data } = await c.db.from('entries').select('user_id').eq('id', e.id).maybeSingle()
   // First, or the same invite link could let them back in between the two steps.
-  if (data?.user_id && data.user_id !== c.viewer.id) {
+  if (data?.user_id && data.user_id !== c.v.league.commissioner_id) {
     const blocked = await c.db.from('removed_members').upsert({ league_id: c.v.league.id, user_id: data.user_id })
     if (blocked.error) return
   }
@@ -425,6 +566,85 @@ export async function updateDetails(_: FormState, form: FormData): Promise<FormS
   await c.log('league.updated')
   c.done()
   return { notice: 'Settings saved.' }
+}
+/** What the league hears from the site, not how it is scored, so this can change at any time. */
+export async function saveUpdates(_: FormState, form: FormData): Promise<FormState> {
+  const c = await commish(form),
+    mode = z.enum(['auto', 'manual', 'both']).safeParse(form.get('updates'))
+  if (!mode.success) return { error: 'Choose one of the three.' }
+  const { error } = await c.db.from('leagues').update({ updates: mode.data }).eq('id', c.v.league.id)
+  if (error) return { error: 'That was not saved.' }
+  await c.log('league.updates')
+  c.done()
+  return { notice: 'Saved.' }
+}
+/** Posts a message on the league's updates page and emails it to everyone with a team. */
+export async function sendMessage(_: FormState, form: FormData): Promise<FormState> {
+  const c = await commish(form)
+  if (!(await mayCreate(c.viewer))) return { error: 'Messages are turned off for your account.' }
+  if (c.v.updates === 'auto')
+    return { error: 'This league only gets automatic updates. Change that setting first, then send your message.' }
+  const p = z
+    .object({
+      subject: z
+        .string()
+        .min(1, 'Give your message a subject.')
+        .max(100, 'Keep the subject under 100 characters.')
+        .refine(readable, 'Give your message a subject.'),
+      body: z
+        .string()
+        .trim()
+        .min(1, 'Write a message first.')
+        .max(5000, 'Keep it under 5,000 characters.')
+        .refine(readable, 'Write a message first.'),
+    })
+    .safeParse({
+      subject: cleanLine(form.get('subject')),
+      // Browsers count a line break as one character and send it as two.
+      body: String(form.get('body') ?? '').replace(/\r\n/g, '\n'),
+    })
+  if (!p.success) return { error: first(p.error) }
+  if (await tooMany('message-by', MESSAGES_PER_PERSON, DAY, c.viewer.id))
+    return { error: `You can send ${MESSAGES_PER_PERSON} messages a day across your leagues. Try again tomorrow.` }
+  if (await tooMany('message', MESSAGES_PER_LEAGUE, DAY, c.v.league.id))
+    return { error: `Leagues can send ${MESSAGES_PER_LEAGUE} messages a day. Try again tomorrow.` }
+  const { data, error } = await c.db
+    .from('league_updates')
+    .insert({
+      league_id: c.v.league.id,
+      author_id: c.viewer.id,
+      // The Super Admin writes as the site, and keeps their own address out of it.
+      author_name: c.v.asSuperAdmin ? 'Overtime Leagues' : (c.v.mine?.manager_name ?? c.viewer.name),
+      reply_to: c.v.asSuperAdmin ? null : c.viewer.email || null,
+      subject: p.data.subject,
+      body: p.data.body,
+    })
+    .select('id')
+    .single()
+  if (error) {
+    console.error('league message:', error.message)
+    return { error: 'Your message was not sent. Try again.' }
+  }
+  const people = await claimUpdateEmails(c.db, data.id).catch((e) => {
+      console.error('league messages:', e)
+      return []
+    }),
+    { count } = await c.db
+      .from('entries')
+      .select('id', { count: 'exact', head: true })
+      .eq('league_id', c.v.league.id)
+      .eq('recap_emails', true)
+      .not('user_id', 'is', null),
+    wanted = count ?? 0
+  after(() => sendUpdateEmails(c.db, people).catch((e) => console.error('league messages:', e)))
+  await c.log('message.sent')
+  c.done()
+  return {
+    notice:
+      people.length >= wanted
+        ? 'Posted, and on its way by email.'
+        : `Posted. ${people.length} of ${wanted} emails are going out now. The rest follow as the site’s daily email limit allows.`,
+  }
 }
 /** A message, not a setting, so it can still change during the games. */
 export async function saveAnnouncement(_: FormState, form: FormData): Promise<FormState> {

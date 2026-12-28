@@ -32,7 +32,8 @@ export async function publishRecaps(db: Db, leagueId?: string, now = new Date())
     ),
     seasons = new Map<number, Awaited<ReturnType<typeof loadSeason>>>()
   let written = 0
-  for (const league of all.filter((l) => playing.has(l.id)))
+  // A league set to manual updates gets none, unless this one was asked for by name.
+  for (const league of all.filter((l) => playing.has(l.id) && (leagueId || l.updates !== 'manual')))
     try {
       const s = seasons.get(league.year) ?? (await loadSeason(db, league.year))
       seasons.set(league.year, s)
@@ -67,7 +68,9 @@ async function publishLeague(
             .every((g) => g.final_at && now.getTime() - new Date(g.final_at).getTime() > SETTLE_MS))),
   )
   if (!due.length) return 0
-  const at = await loadAsOf(db, league, now, s)
+  const at = await loadAsOf(db, league, now, s),
+    dueAt = (round: number) =>
+      Math.max(...s.games.filter((g) => g.round === round).map((g) => new Date(g.final_at!).getTime())) + SETTLE_MS
   for (const round of due) {
     const recap = generateRecap(at.boardAt(round), round, {
       games: at.gamesAt(round),
@@ -85,6 +88,8 @@ async function publishLeague(
           title: recap.title,
           summary: recap.summary,
           body: recap.body as unknown as JsonValue,
+          // When it was due, not when it was caught up, so switching recaps back on never emails old news.
+          ...(asked ? {} : { published_at: new Date(dueAt(round)).toISOString() }),
         },
         { onConflict: 'league_id,round' },
       ),

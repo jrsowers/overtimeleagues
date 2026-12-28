@@ -1,4 +1,4 @@
--- Anyone can run a league, and once a league starts nobody can bend it.
+-- Once a league starts, nobody can bend it.
 
 -- ---- Homepage list -----------------------------------------------------------
 create table public.signups (
@@ -8,14 +8,6 @@ create table public.signups (
   -- Set when the "leagues are open" email goes out, so nobody gets it twice.
   notified_at timestamptz
 );
-
--- ---- Creating leagues --------------------------------------------------------
--- Open to every account. Turning this off for one account now blocks it.
-alter table public.profiles alter column can_create_leagues set default true;
-update public.profiles set can_create_leagues = true;
--- Claude writes recaps by hand only for leagues this person runs or plays in. The
--- site owner turns it on for people they know, so strangers can't queue up work.
-alter table public.profiles add column hand_recaps boolean not null default false;
 
 -- ---- Slowing down abuse ------------------------------------------------------
 create table public.rate_limits (
@@ -116,6 +108,7 @@ begin
   if exists (select 1 from public.removed_members where league_id = l.id and user_id = p_user) then raise exception 'REMOVED'; end if;
   if l.finalized_at is not null or public.league_started(l.id) then raise exception 'LOCKED'; end if;
   if not l.joining_open then raise exception 'PAUSED'; end if;
+  if not exists (select 1 from auth.users where id = p_user and email is not null) then raise exception 'NO_EMAIL'; end if;
   if (select count(*) from public.entries where league_id = l.id) >= coalesce(l.max_teams, 200) then raise exception 'FULL'; end if;
   insert into public.entries (league_id, user_id, manager_name, team_name) values (l.id, p_user, p_manager, p_team);
   return l.slug;

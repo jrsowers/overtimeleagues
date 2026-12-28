@@ -8,6 +8,8 @@ import {
   resetInvite,
   saveAnnouncement,
   saveNote,
+  saveUpdates,
+  sendMessage,
   updateDetails,
   updateJoining,
   updateMoney,
@@ -23,6 +25,8 @@ import { fmtDateTime, money, toEasternInput } from '@/lib/format'
 import { formValue, METHODS, readMethods } from '@/lib/payments/methods'
 import { PRIZE_SPLITS } from '@/lib/scoring/standings'
 import { roundName } from '@/lib/season/config'
+import { HOST } from '@/content/host'
+import { MESSAGES_PER_LEAGUE } from '@/lib/limits'
 export const metadata: Metadata = { title: 'League Settings' }
 const ACTIONS: Record<string, string> = {
   'roster.submit': 'Roster submitted',
@@ -33,6 +37,8 @@ const ACTIONS: Record<string, string> = {
   'team.removed': 'Team removed',
   'invite.reset': 'Invite link replaced',
   'league.updated': 'League details changed',
+  'league.updates': 'League updates setting changed',
+  'message.sent': 'Message sent to the league',
   'league.announcement': 'Announcement changed',
   'league.money': 'Entry fee, payment or prizes changed',
   'league.joining': 'Joining rules changed',
@@ -52,7 +58,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
   const { slug } = await params,
     data = await getCommishData(slug),
     v = await getLeague(slug),
-    recaps = await getRecaps(v.league.id),
+    recaps = await getRecaps(v.league),
     h = await headers()
   const origin = process.env.NEXT_PUBLIC_APP_URL ?? `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`,
     link = `${origin}/join/${data.invite}`,
@@ -65,7 +71,11 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
   return (
     <>
       <PageHeader eyebrow={v.league.name} title="League Settings">
-        {v.previewSettings ? undefined : 'Only you, the League Manager, can see this page.'}
+        {v.previewSettings
+          ? undefined
+          : v.asSuperAdmin
+            ? 'Only this league’s manager and you, the Super Admin, can see this page.'
+            : 'Only you and the site’s Super Admin can see this page.'}
       </PageHeader>
       {v.previewSettings && (
         <div className="mb-8">
@@ -75,12 +85,20 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
           </Notice>
         </div>
       )}
+      {v.asSuperAdmin && (
+        <div className="mb-8">
+          <Notice tone="warn">
+            <strong>You don’t run this league.</strong> You’re here as the Super Admin, and anything you change is real.
+            The same locks apply to you.
+          </Notice>
+        </div>
+      )}
       {v.locked && !v.previewSettings && (
         <div className="mb-8">
           <Notice>
             <strong>The league has started, so its settings are locked.</strong> Rosters, the entry fee, prizes and
-            everything else stay as they were at the deadline. You can still post an announcement
-            {fee > 0 && ', record a payment that reached you in time'} and add notes to recaps.
+            everything else stay as they were at the deadline. You can still message the league
+            {fee > 0 && ', record a payment that reached you in time'} and choose which updates it gets.
           </Notice>
         </div>
       )}
@@ -171,6 +189,91 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
         </section>
 
         <section className="min-w-0">
+          <SectionHeader title="Message the league" />
+          {!data.canMessage ? (
+            <Intro>Messages are turned off for your account. Your league keeps running as normal.</Intro>
+          ) : v.updates === 'auto' ? (
+            <Intro>
+              This league only gets automatic updates, so messages are off. Choose “Both” or “Only mine” under League
+              updates to write your own.
+            </Intro>
+          ) : (
+            <>
+              <Intro>
+                Goes by email to {data.reach.on} {data.reach.on === 1 ? 'person' : 'people'} with a team, and stays on
+                the {v.updates === 'manual' ? 'League Updates' : 'Weekly Recaps'} page.
+                {data.reach.off > 0 &&
+                  ` ${data.reach.off} ${data.reach.off === 1 ? 'person has' : 'people have'} turned league emails off, so they’ll only see it there.`}{' '}
+                {v.asSuperAdmin
+                  ? 'It’s signed “the Overtime Leagues team”, and nobody sees your address.'
+                  : 'Replies come to your own email address.'}
+              </Intro>
+              <ActionForm action={sendMessage} submit="Send to everyone">
+                <SlugField slug={slug} />
+                {/* A new key empties the boxes once a message is sent. */}
+                <div key={data.sent} className="space-y-4">
+                  <Field label="Subject" name="subject" required maxLength={100} />
+                  <Field
+                    label="Message"
+                    name="body"
+                    multiline
+                    rows={7}
+                    required
+                    maxLength={5000}
+                    hint={`Up to ${MESSAGES_PER_LEAGUE} messages a day. A sent message can’t be taken back.`}
+                  />
+                </div>
+              </ActionForm>
+            </>
+          )}
+          {data.messages.length > 0 && (
+            <ul className="mt-5 text-[14px]">
+              {data.messages.map((m) => (
+                <li key={m.id} className="border-t border-border py-2.5">
+                  <div className="break-words font-semibold">{m.subject}</div>
+                  <div className="text-muted">
+                    {fmtDateTime(m.created_at)}. Emailed to {m.emailed}
+                    {m.waiting > 0 && `, ${m.waiting} still to go`}.
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="min-w-0">
+          <SectionHeader title="League updates" />
+          <Intro>Choose which updates your league gets. You can change this at any time.</Intro>
+          <ActionForm action={saveUpdates} submit="Save updates">
+            <SlugField slug={slug} />
+            <fieldset className="space-y-1">
+              <legend className="sr-only">League updates</legend>
+              {(
+                [
+                  ['both', 'Both', `${HOST.first}’s automatic recap after each round, plus any message you send.`],
+                  ['auto', 'Only automatic', `${HOST.first}’s recap after each round. You can’t send messages.`],
+                  ['manual', 'Only mine', `No automatic recaps. ${HOST.first} takes the postseason off.`],
+                ] as const
+              ).map(([value, title, text]) => (
+                <label key={value} className="flex min-h-11 cursor-pointer gap-3 py-1.5 text-[15px] leading-snug">
+                  <input
+                    type="radio"
+                    name="updates"
+                    value={value}
+                    defaultChecked={v.updates === value}
+                    className="mt-0.5 size-[20px] shrink-0 accent-[var(--brand)]"
+                  />
+                  <span>
+                    <span className="font-semibold">{title}</span>
+                    <span className="block text-[14px] text-muted">{text}</span>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          </ActionForm>
+        </section>
+
+        <section className="min-w-0">
           <SectionHeader title="Entry fee and prizes" />
           <fieldset disabled={v.locked} className="min-w-0">
             <ActionForm action={updateMoney} submit="Save fee and prizes">
@@ -249,12 +352,12 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
             <ActionForm action={saveAnnouncement} submit="Post announcement">
               <SlugField slug={slug} />
               <Field
-                label="Message to the league"
+                label="Pinned to the top of the Leaderboard"
                 name="announcement"
                 multiline
                 maxLength={500}
                 defaultValue={v.league.announcement ?? ''}
-                hint="Shows at the top of the Leaderboard for everyone. Clear it to take it down."
+                hint="Not emailed. Clear it to take it down."
               />
             </ActionForm>
           </section>

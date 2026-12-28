@@ -2,9 +2,10 @@
 import { useState } from 'react'
 import { createLeague } from '@/app/actions'
 import { ActionForm, Field } from '@/components/ui/form'
+import { AT_JOIN_CAP } from '@/lib/limits'
 
-export function CreateLeagueForm({ name }: { name: string }) {
-  const [playing, setPlaying] = useState(true)
+export function CreateLeagueForm({ name, canPlay }: { name: string; canPlay: boolean }) {
+  const [playing, setPlaying] = useState(canPlay)
   return (
     <ActionForm action={createLeague} submit="Create league">
       <Field label="League name" name="name" required maxLength={60} />
@@ -31,11 +32,13 @@ export function CreateLeagueForm({ name }: { name: string }) {
           type="checkbox"
           name="playing"
           checked={playing}
+          disabled={!canPlay}
           onChange={(e) => setPlaying(e.target.checked)}
           className="size-[22px] shrink-0 accent-[var(--brand)]"
         />
         I’m playing in this league too
       </label>
+      {!canPlay && <p className="text-[13px] text-muted">{AT_JOIN_CAP} You can still run this one.</p>}
       {playing && (
         <>
           <Field

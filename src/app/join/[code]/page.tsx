@@ -85,6 +85,14 @@ export default async function Page({ params }: { params: Promise<{ code: string 
           ) : (
             <ActionForm action={joinLeague} submit="Join league">
               <input type="hidden" name="code" value={code} />
+              <div className="text-[14px]">
+                <div className="font-semibold">Your email</div>
+                <div className="mt-1 break-all text-[15px]">{viewer.email}</div>
+                <p className="mt-1 text-[13px] text-muted">
+                  League updates go here. Your League Manager can email you through this site without seeing your
+                  address, and you can turn those emails off.
+                </p>
+              </div>
               <Field
                 label="Your full name"
                 name="name"

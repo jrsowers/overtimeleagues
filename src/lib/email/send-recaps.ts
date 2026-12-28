@@ -4,14 +4,13 @@
  */
 import { readBody } from '@/lib/recap/blocks'
 import { inBatches, ok, readAll, type Db } from '@/lib/sync/run'
+import { deliver, PACE_MS, type Person } from './deliver'
 import { recapEmail } from './recap-email'
 import { sendEmail } from './resend'
 
 const HOUR = 3_600_000,
   /** Leaves time for a hand-written recap to replace the automatic one. */ HOLD_MS = 3 * HOUR,
-  /** Nobody wants last week's news, or a surprise when email is switched on mid-season. */ STALE_MS = 72 * HOUR,
-  /** Resend allows ten a second, and sign-in emails need some of that. */ AT_ONCE = 4,
-  PACE_MS = 800
+  /** Nobody wants last week's news, or a surprise when email is switched on mid-season. */ STALE_MS = 72 * HOUR
 
 /** Between 8 in the morning and 9 at night, Eastern. */
 export function civilHour(now: Date) {
@@ -32,7 +31,15 @@ export async function sendRecapEmails(db: Db, now = new Date(), send = sendEmail
       (s) => s.year,
     ),
     leagues = await readAll(
-      (a, b) => db.from('leagues').select('id, slug, name').in('year', years).order('id').range(a, b),
+      (a, b) =>
+        db
+          .from('leagues')
+          .select('id, slug, name')
+          .in('year', years)
+          // The League Manager of a "manual" league turned Blitz off.
+          .in('updates', ['auto', 'both'])
+          .order('id')
+          .range(a, b),
       'leagues',
     )
   if (!leagues.length) return 0
@@ -45,38 +52,24 @@ export async function sendRecapEmails(db: Db, now = new Date(), send = sendEmail
   for (const r of recaps.filter((x) => emailDue(x, now))) {
     const league = leagues.find((l) => l.id === r.league_id)!,
       recap = { ...r, body: readBody(r.body) },
-      people = ok(await db.rpc('claim_recap_emails', { p_recap: r.id }), 'claim') as unknown as
-        { entry_id: string; token: string; email: string }[] | null
+      people = ok(await db.rpc('claim_recap_emails', { p_recap: r.id }), 'claim') as unknown as Person[] | null
     if (!people?.length) continue
-    let stopped = ''
-    for (let i = 0; i < people.length && !stopped; i += AT_ONCE) {
-      if (i) await new Promise((done) => setTimeout(done, pace))
-      await Promise.all(
-        people.slice(i, i + AT_ONCE).map(async (p) => {
-          const res = await send(
-            p.email,
-            recapEmail({ site, league, recap, token: p.token }),
-            `recap/${r.id}/${p.entry_id}`,
-          )
-          if (!res.ok && res.stop) stopped = res.error
-          else
-            ok(
-              await db
-                .from('recap_emails')
-                .update(res.ok ? { sent_at: new Date().toISOString(), provider_id: res.id } : { error: res.error })
-                .eq('recap_id', r.id)
-                .eq('entry_id', p.entry_id),
-              'mark',
-            )
-          if (res.ok) sent++
-        }),
-      )
-    }
-    if (stopped) {
-      // Out of quota or turned away: put everyone who was not reached back in line for the next run.
-      const ids = people.map((p) => p.entry_id)
-      ok(await db.from('recap_emails').delete().eq('recap_id', r.id).is('sent_at', null).in('entry_id', ids), 'release')
-      console.error('recap emails paused:', stopped)
+    const done = await deliver(people, {
+      compose: (p) => recapEmail({ site, league, recap, token: p.token }),
+      key: (p) => `recap/${r.id}/${p.entry_id}`,
+      mark: async (p, change) =>
+        ok(await db.from('recap_emails').update(change).eq('recap_id', r.id).eq('entry_id', p.entry_id), 'mark'),
+      release: async (ids) =>
+        ok(
+          await db.from('recap_emails').delete().eq('recap_id', r.id).is('sent_at', null).in('entry_id', ids),
+          'release',
+        ),
+      send,
+      pace,
+    })
+    sent += done.sent
+    if (done.stopped) {
+      console.error('recap emails paused:', done.stopped)
       break
     }
   }

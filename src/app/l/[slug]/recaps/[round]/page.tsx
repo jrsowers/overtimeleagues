@@ -15,7 +15,7 @@ import { roundName } from '@/lib/season/config'
 async function load(params: PageProps<'/l/[slug]/recaps/[round]'>['params']) {
   const { slug, round } = await params,
     v = await getLeague(slug),
-    all = await getRecaps(v.league.id),
+    all = await getRecaps(v.league),
     r = all.find((x) => String(x.round) === round)
   if (!r) notFound()
   return { slug, r, next: all.find((x) => x.round === r.round + 1), prev: all.find((x) => x.round === r.round - 1) }

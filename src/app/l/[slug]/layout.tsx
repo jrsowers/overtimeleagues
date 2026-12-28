@@ -47,6 +47,7 @@ export default async function Layout({ children, params }: LayoutProps<'/l/[slug
         slug={slug}
         leagueName={v.league.name}
         settings={v.isCommissioner || v.previewSettings}
+        blitz={v.updates !== 'manual'}
         signedIn={v.viewer !== null}
         leagues={leagues.map((l) => ({ slug: l.slug, name: l.name, team: l.team }))}
       />

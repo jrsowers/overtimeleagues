@@ -126,7 +126,7 @@ async function Lobby({ slug }: { slug: string }) {
       </PageHeader>
       <Announcement text={v.league.announcement} />
       <div className="mb-8 space-y-2.5">
-        {v.isCommissioner && (
+        {v.isCommissioner && !v.asSuperAdmin && (
           <Notice>
             <strong>You’re the League Manager.</strong> You can invite people and change any setting until rosters lock.{' '}
             <Link className="tap-target inline-flex items-center font-semibold underline" href={`/l/${slug}/settings`}>

@@ -1,4 +1,4 @@
-/** Whoever holds the token in a recap email may turn those emails off or on for that one team. */
+/** Whoever holds the token in a recap email may turn them off for that one team. Turning them on takes its owner. */
 import 'server-only'
 import { z } from 'zod'
 import { serviceClient } from '@/lib/supabase/server'
@@ -12,13 +12,10 @@ export async function getRecapEmails(token: string) {
     .maybeSingle()
   return data
 }
-export async function saveRecapEmails(token: string, on: boolean) {
-  if (!z.uuid().safeParse(token).success) return false
-  const { data, error } = await serviceClient()
-    .from('entries')
-    .update({ recap_emails: on })
-    .eq('email_token', token)
-    .select('id')
+export async function saveRecapEmails(token: string, on: boolean, owner?: string) {
+  if (!z.uuid().safeParse(token).success || (on && !owner)) return false
+  const q = serviceClient().from('entries').update({ recap_emails: on }).eq('email_token', token),
+    { data, error } = await (owner ? q.eq('user_id', owner) : q).select('id')
   if (error) console.error('recap email setting:', error.message)
   return !!data?.length
 }

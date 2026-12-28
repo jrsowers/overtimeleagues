@@ -1,6 +1,6 @@
 /** One email through Resend. Never throws: the caller decides what a failure means. */
 import { HOST } from '@/content/host'
-import type { RecapEmail } from './recap-email'
+import type { Mail } from './recap-email'
 
 export const RECAP_SENDER = `${HOST.name} <recaps@overtimeleagues.com>`
 export type SendResult =
@@ -10,7 +10,7 @@ export type SendResult =
 
 export async function sendEmail(
   to: string,
-  mail: RecapEmail,
+  mail: Mail,
   /** Resend ignores a repeat of the same key for 24 hours, so a retry after a lost reply cannot send twice. */
   key: string,
 ): Promise<SendResult> {

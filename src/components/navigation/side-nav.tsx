@@ -12,6 +12,7 @@ interface Props {
   slug: string
   leagueName: string
   settings: boolean
+  /** Off when the League Manager writes every update. */ blitz: boolean
   signedIn: boolean
   /** Every league this person is in or runs. */ leagues: SwitchLeague[]
 }
@@ -86,7 +87,7 @@ export function SideNav(p: Props) {
   )
 }
 
-function Items({ slug, leagueName, settings, signedIn, leagues, pathname }: Props & { pathname: string }) {
+function Items({ slug, leagueName, settings, blitz, signedIn, leagues, pathname }: Props & { pathname: string }) {
   const quiet =
     'tap-target flex w-full items-center rounded-md px-2.5 text-[13px] text-rail-text/75 hover:bg-white/6 hover:text-rail-text'
   return (
@@ -100,7 +101,7 @@ function Items({ slug, leagueName, settings, signedIn, leagues, pathname }: Prop
         </div>
       )}
       <ul className="mt-5 flex-1 space-y-0.5 px-2">
-        {leagueNav(slug, { settings }).map(({ href, label, icon: Icon }) => {
+        {leagueNav(slug, { settings, blitz }).map(({ href, label, icon: Icon }) => {
           const active =
             href === `/l/${slug}` ? pathname === href || pathname.startsWith(`${href}/team`) : pathname.startsWith(href)
           return (

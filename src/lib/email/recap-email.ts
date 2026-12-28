@@ -7,13 +7,21 @@ import type { RecapBlock } from '@/lib/recap/blocks'
 import { literal, plain, spans } from '@/lib/recap/rich'
 import { roundName } from '@/lib/season/config'
 
+export interface Mail {
+  subject: string
+  html: string
+  text: string
+  headers: Record<string, string>
+  /** Blitz, unless it says otherwise. */ from?: string
+  reply_to?: string
+}
 export interface RecapEmailInput {
   site: string
   league: { slug: string; name: string }
   recap: { round: number; title: string; summary: string; body: RecapBlock[]; commissioner_note?: string | null }
   /** Opens the page where one tap stops these. */ token: string
 }
-const esc = (s: string) =>
+export const esc = (s: string) =>
   s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string)
 const rich = (s: string) =>
   spans(s)
@@ -79,7 +87,7 @@ function parts({ site, league, recap }: RecapEmailInput): Part[] {
   })
 }
 
-export function recapEmail(i: RecapEmailInput) {
+export function recapEmail(i: RecapEmailInput): Mail {
   const { site, league, recap } = i,
     board = `${site}/l/${league.slug}`,
     page = `${board}/recaps/${recap.round}`,
@@ -109,7 +117,7 @@ ${body
   })
   .join('\n')}
 ${P(link(board, 'Open the full leaderboard'))}
-<p style="margin:36px 0 0;font-size:13px;line-height:1.5;color:#576374">${esc(why)} <a href="${esc(stop)}" style="color:#576374">Stop these recap emails</a>.</p>
+<p style="margin:36px 0 0;font-size:13px;line-height:1.5;color:#576374">${esc(why)} <a href="${esc(stop)}" style="color:#576374">Stop emails from this league</a>.</p>
 </div></body></html>`
   const text = [
     recap.title.toUpperCase(),
@@ -127,7 +135,7 @@ ${P(link(board, 'Open the full leaderboard'))}
             : x.items.map((t, n) => `${x.ordered ? `${n + 1}.` : '-'} ${plain(t)}`).join('\n'),
     ),
     `Open the full leaderboard:\n${board}`,
-    `---\n${why}\nStop these recap emails: ${stop}`,
+    `---\n${why}\nStop emails from this league: ${stop}`,
   ]
     .filter(Boolean)
     .join('\n\n')
@@ -143,4 +151,3 @@ ${P(link(board, 'Open the full leaderboard'))}
     },
   }
 }
-export type RecapEmail = ReturnType<typeof recapEmail>

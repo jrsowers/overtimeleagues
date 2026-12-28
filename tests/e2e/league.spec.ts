@@ -1,6 +1,7 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { createClient } from '@supabase/supabase-js'
 import { sendRecapEmails } from '@/lib/email/send-recaps'
+import { sendUpdateEmails } from '@/lib/email/send-updates'
 import type { Db } from '@/lib/sync/run'
 import season from '../fixtures/season-2025.json'
 import { auditFn } from '../support/audit'
@@ -50,6 +51,9 @@ async function audit(browser: Browser, page: Page, paths: string[]) {
         await p.evaluate(() => document.fonts.ready)
         const skip = p.getByRole('button', { name: 'Skip' })
         if (await skip.isVisible()) await skip.click()
+        // SHOTS=1 keeps a phone and a desktop picture of every page, for looking at by eye.
+        if (process.env.SHOTS && (width === 390 || width === 1440))
+          await p.screenshot({ path: `test-results/shots/${path.replace(/\W+/g, '-')}-${width}.png`, fullPage: true })
         const r = await p.evaluate(auditFn, { minTap: touch ? 44 : 24 })
         for (const o of r.overflows) problems.push(`${at}: off screen: ${o.selector} "${o.text}"`)
         for (const t of r.smallTapTargets) problems.push(`${at}: ${t.w}x${t.h} target: ${t.selector} "${t.text}"`)
@@ -74,7 +78,7 @@ async function build(page: Page, ids: string[]) {
 }
 
 test.describe.configure({ mode: 'serial' })
-let owner: Page, player: Page, freeloader: Page, league: string, second: string, invite: string
+let admin: Page, owner: Page, player: Page, freeloader: Page, league: string, second: string, invite: string
 const roster = legalRoster()
 
 test('the homepage saves a name and email once, and says so', async ({ browser }) => {
@@ -100,12 +104,82 @@ test('the homepage saves a name and email once, and says so', async ({ browser }
   await expect(p.getByText('You’re on the list.')).toBeVisible()
   expect(await sql('select * from signups')).toHaveLength(1)
 })
-test('anyone can create a league and play in it, unless they are blocked', async ({ browser }) => {
+test('starting a league takes a request, and only the Super Admin can approve it', async ({ browser }) => {
   owner = await person(browser, 'owner@example.test')
-  await sql(`update profiles set can_create_leagues = false`)
   await owner.goto('/leagues/new')
-  await expect(owner.getByText('can’t create leagues')).toBeVisible()
-  await sql(`update profiles set can_create_leagues = true`)
+  await expect(owner).toHaveURL(/\/start$/)
+  const p = await (await browser.newContext()).newPage(),
+    ask = async (email: string, link: string) => {
+      await p.goto('/')
+      await p.getByRole('link', { name: 'Request to start an Overtime League' }).click()
+      await p.getByLabel('Your name').fill('Olly <b>Example</b>')
+      await p.getByLabel('Email').fill(email)
+      await p.getByLabel('A link that shows who you are').fill(link)
+      await p.getByLabel('How many teams do you expect?').fill('12')
+      await p.getByLabel('Yes, there’s an entry fee').check()
+      await p.getByLabel('Who’s playing?').fill('The office')
+      await p.getByRole('button', { name: 'Send my request' }).click()
+    }
+  await ask('Owner@Example.test', 'javascript:alert(1)')
+  await expect(p.getByText('Paste the full address of the page')).toBeVisible()
+  await p.screenshot({ path: 'test-results/request.png', fullPage: true })
+  await p.getByLabel('A link that shows who you are').fill('instagram.com/olly')
+  await p.getByRole('button', { name: 'Send my request' }).click()
+  await expect(p.getByText('Your request is in.')).toBeVisible()
+  // Someone else can't rewrite a request that is waiting.
+  await ask('owner@example.test', 'https://evil.example/')
+  await expect(p.getByText('Your request is in.')).toBeVisible()
+  expect(await sql('select email, link, teams, paid, status from league_requests')).toEqual([
+    { email: 'owner@example.test', link: 'https://instagram.com/olly', teams: 12, paid: true, status: 'pending' },
+  ])
+  await ask('nobody@example.test', 'example.com')
+  await expect(p.getByText('Your request is in.')).toBeVisible()
+  await owner.goto('/start')
+  await expect(owner.getByText('Your request is in.')).toBeVisible()
+  // Only the address's proven owner can correct a request that is waiting.
+  await owner.getByText('Send it again with different details').click()
+  await owner.getByLabel('Your name').fill('Olly <b>Example</b>')
+  await owner.getByLabel('A link that shows who you are').fill('instagram.com/olly.example')
+  await owner.getByLabel('How many teams do you expect?').fill('12')
+  await owner.getByLabel('Yes, there’s an entry fee').check()
+  await owner.getByRole('button', { name: 'Send my request' }).click()
+  await expect
+    .poll(() => sql(`select link, signed_in from league_requests where email = 'owner@example.test'`))
+    .toEqual([{ link: 'https://instagram.com/olly.example', signed_in: true }])
+
+  // The page doesn't exist for anyone else, signed in or not.
+  expect((await owner.goto('/admin'))?.status()).toBe(404)
+  expect((await owner.goto('/admin/signups'))?.status()).toBe(404)
+  await p.goto('/admin')
+  await expect(p).toHaveURL(/\/login/)
+  admin = await person(browser, 'admin@example.test')
+  await sql(
+    `update profiles set is_super_admin = true where id = (select id from auth.users where email = 'admin@example.test')`,
+  )
+  await admin.goto('/')
+  await admin.getByRole('link', { name: 'Super Admin' }).click()
+  await expect(admin.getByRole('heading', { name: 'Waiting for you (2)' })).toBeVisible()
+  await admin.screenshot({ path: 'test-results/admin.png', fullPage: true })
+  const card = (email: string) => admin.getByRole('listitem').filter({ hasText: email })
+  await expect(
+    card('owner@example.test').getByRole('link', { name: 'https://instagram.com/olly.example' }),
+  ).toHaveAttribute('rel', /noopener/)
+  await card('nobody@example.test').getByRole('button', { name: 'Decline' }).click()
+  await card('owner@example.test').getByRole('button', { name: 'Approve' }).click()
+  await expect(admin.getByRole('heading', { name: 'Waiting for you (0)' })).toBeVisible()
+  await expect(admin.getByRole('heading', { name: 'Approved to run leagues (1)' })).toBeVisible()
+  // Email is switched off in these tests, and the page says so rather than pretending.
+  await expect(admin.getByText('Email didn’t send', { exact: true })).toBeVisible()
+  const list = await admin.context().request.get('/admin/signups')
+  expect(await list.text()).toContain('"Fan One","fan@example.test"')
+  // Turned down once, they can ask again.
+  await ask('nobody@example.test', 'example.com/me')
+  await expect(p.getByText('Your request is in.')).toBeVisible()
+  expect(await sql(`select status from league_requests where email = 'nobody@example.test'`)).toEqual([
+    { status: 'pending' },
+  ])
+})
+test('an approved person creates leagues and plays in them, five at most', async () => {
   await owner.goto('/')
   await owner.getByRole('link', { name: 'Create a league' }).click()
   await owner.getByLabel('League name').fill('Second League')
@@ -122,6 +196,14 @@ test('anyone can create a league and play in it, unless they are blocked', async
   await owner.getByLabel('I’m playing in this league too').uncheck()
   await owner.getByRole('button', { name: 'Create league' }).click()
   await owner.waitForURL(/\/l\/test-league-\w+\/settings/)
+  const five = `insert into leagues (slug, name, year, commissioner_id, invite_code) select 'filler-' || n, 'Filler ' || n, 2026, (select id from auth.users where email = 'owner@example.test'), 'f' || n from generate_series(1, 3) n`
+  await sql(five)
+  await owner.goto('/leagues/new')
+  await expect(owner.getByText('You’re running 5 leagues')).toBeVisible()
+  await sql(`delete from leagues where slug like 'filler-%'`)
+  await owner.goto(
+    (await sql(`select '/l/' || slug || '/settings' as at from leagues where name = 'Test League'`))[0].at,
+  )
   league = owner.url().replace(/.*(\/l\/[^/]+).*/, '$1')
   invite = new URL((await owner.locator('code').textContent())!).pathname
   await expect(owner.getByRole('link', { name: 'Email', exact: true })).toHaveAttribute(
@@ -140,6 +222,7 @@ test('an invite leads through sign-in and back, with the scoring shown', async (
   await expect(player.getByText('Extra point missed')).toBeVisible()
   await expect(player.getByText('Pay $10 or your team doesn’t play.')).toBeVisible()
   await expect(player.getByText('Ask them how they’d like to be paid')).toBeVisible()
+  await expect(player.getByText('player@example.test')).toBeVisible()
   await player.getByLabel('Your full name').fill('Pat Example')
   await player.getByLabel('Team name').fill('Pat Attack')
   await player.getByLabel(/my team isn’t eligible until I pay \$10/).check()
@@ -164,6 +247,82 @@ test('one account moves between leagues without signing in again', async () => {
   await player.getByRole('button', { name: 'Test League. Switch league' }).click()
   await expect(player.getByText('You’re not in any other leagues.')).toBeVisible()
   expect((await player.goto(second))?.status()).toBe(404)
+})
+test('the Super Admin can step into any league', async () => {
+  await admin.goto(`${league}/settings`)
+  await expect(admin.getByText('You don’t run this league.')).toBeVisible()
+  await admin.goto('/admin')
+  const row = admin.getByRole('listitem').filter({ hasText: 'Test League' })
+  await expect(row.getByText('owner@example.test')).toBeVisible()
+  await row.getByRole('button', { name: 'Use Claude' }).click()
+  await expect(row.getByText('Claude writes recaps')).toBeVisible()
+  await row.getByRole('button', { name: 'Use templates' }).click()
+  await expect(row.getByText('Template recaps')).toBeVisible()
+})
+test('the League Manager messages everyone, and chooses which updates the league gets', async () => {
+  await owner.goto(`${league}/settings`)
+  await expect(owner.getByText('Goes by email to 2 people')).toBeVisible()
+  const send = async (subject: string) => {
+    await owner.getByLabel('Subject').fill(subject)
+    await owner.getByLabel('Message', { exact: true }).fill('Rosters are due.\n\n<img src=x onerror=alert(1)>')
+    await owner.getByRole('button', { name: 'Send to everyone' }).click()
+  }
+  await send('Read this')
+  // Email is off here, and the notice counts what is really going out.
+  await expect(owner.getByText('Posted. 0 of 2 emails are going out now.')).toBeVisible()
+  await expect(owner.getByLabel('Subject')).toHaveValue('')
+  await player.goto(`${league}/recaps`)
+  await expect(player.getByText('Read this')).toBeVisible()
+  await expect(player.getByText('<img src=x onerror=alert(1)>')).toBeVisible()
+  await expect(player.getByText('Blitz is still in hair and makeup')).toBeVisible()
+  expect(await player.content()).not.toContain('owner@example.test')
+
+  const db = createClient('http://127.0.0.1:54399', 'e2e-secret', { auth: { persistSession: false } }) as unknown as Db,
+    out: string[] = [],
+    good = async (to: string) => {
+      out.push(to)
+      return { ok: true as const, id: 'x' }
+    }
+  process.env.RESEND_API_KEY = 'test'
+  process.env.NEXT_PUBLIC_APP_URL = 'http://localhost:3101'
+  expect(await sendUpdateEmails(db, undefined, async () => ({ ok: false, stop: true, error: '429' }), 0)).toBe(0)
+  expect(await sendUpdateEmails(db, undefined, good, 0)).toBe(2)
+  expect(await sendUpdateEmails(db, undefined, good, 0)).toBe(0)
+  expect(out.sort()).toEqual(['freeloader@example.test', 'player@example.test'])
+  await send('Second')
+  await expect(owner.getByLabel('Subject')).toHaveValue('')
+  await sql(
+    `insert into league_updates (league_id, subject, body, created_at) select id, 'Old', 'Old', now() - interval '9 days' from leagues where name = 'Second League'`,
+  )
+  await send('Third')
+  await expect(owner.getByLabel('Subject')).toHaveValue('')
+  await send('Fourth')
+  await expect(owner.getByText('Leagues can send 3 messages a day.')).toBeVisible()
+  expect(await sql(`select subject from league_updates where subject = 'Fourth'`)).toHaveLength(0)
+
+  // Losing approval ends messages, and asking again doesn't bring them back until it's granted.
+  for (const status of ['declined', 'pending']) {
+    await sql(`update league_requests set status = '${status}' where email = 'owner@example.test'`)
+    await owner.reload()
+    await expect(owner.getByText('Messages are turned off for your account.')).toBeVisible()
+  }
+  await sql(`update league_requests set status = 'approved' where email = 'owner@example.test'`)
+  await owner.reload()
+  await expect(owner.getByText('Emailed to 2.')).toBeVisible()
+
+  const choose = async (label: RegExp) => {
+    await owner.getByLabel(label).check()
+    await owner.getByRole('button', { name: 'Save updates' }).click()
+    await expect(owner.getByText('Saved.')).toBeVisible()
+    await owner.reload()
+  }
+  await choose(/^Only automatic/)
+  await expect(owner.getByRole('button', { name: 'Send to everyone' })).toHaveCount(0)
+  await choose(/^Only mine/)
+  await player.reload()
+  await expect(player.getByRole('heading', { name: 'League Updates' })).toBeVisible()
+  await expect(player.getByText('Blitz')).toHaveCount(0)
+  await choose(/^Both/)
 })
 test('someone who was removed cannot use the same link to come back', async ({ browser }) => {
   const crasher = await person(browser, 'crasher@example.test', invite),
@@ -296,6 +455,14 @@ test('nobody sees a roster before lock, and outsiders see nothing at all', async
   }
   for (const r of roster.slice(0, 12)) expect(responses.join()).not.toContain(name(r.player_id))
   expect(responses.join()).not.toContain('player@example.test')
+  // The Super Admin gets no further than the League Manager does.
+  expect((await admin.goto(`${league}/team/${id}`))?.status()).toBe(404)
+  const seen: string[] = []
+  for (const p of [league, `${league}/settings`, `${league}/recaps`, '/admin']) {
+    await admin.goto(p)
+    seen.push(await admin.content())
+  }
+  for (const r of roster.slice(0, 12)) expect(seen.join()).not.toContain(name(r.player_id))
   // Only the League Manager ever sees the invite link, and page scripts never see the session.
   for (const p of ['', '/roster', '/recaps', '/rules', '/pay']) {
     await player.goto(league + p)
@@ -312,18 +479,17 @@ test('nobody sees a roster before lock, and outsiders see nothing at all', async
 })
 test('pages before lock fit every screen', async ({ browser }) => {
   test.setTimeout(180_000)
-  await audit(browser, await (await browser.newContext()).newPage(), ['/', '/login'])
-  await audit(browser, player, [
-    '/',
-    '/rules',
-    invite,
-    league,
-    `${league}/roster`,
-    `${league}/recaps`,
-    `${league}/rules`,
+  const guest = await (await browser.newContext()).newPage()
+  // Two at a time: the stand-in database answers one question at a time, and more than this times out.
+  await Promise.all([
+    audit(browser, guest, ['/', '/login', '/start']),
+    audit(browser, owner, ['/leagues/new', `${league}/settings`]),
+  ])
+  await Promise.all([
+    audit(browser, player, ['/', '/rules', invite, league, `${league}/roster`, `${league}/recaps`, `${league}/rules`]),
+    audit(browser, admin, ['/admin', '/', '/leagues/new']),
   ])
   await audit(browser, freeloader, [`${league}/pay`, `${league}/roster`, league])
-  await audit(browser, owner, ['/leagues/new', `${league}/settings`])
 })
 
 test('the roster builder calls out injuries and byes', async () => {
@@ -444,7 +610,7 @@ test('once the league starts, nobody can change a roster or a setting', async ()
   await expect(owner.getByText('so its settings are locked.')).toHaveCount(3)
   expect(await saved()).toBe(before)
   // Talking is still allowed.
-  await owner.getByLabel('Message to the league').fill('Good luck, everyone')
+  await owner.getByLabel('Pinned to the top of the Leaderboard').fill('Good luck, everyone')
   await owner.getByRole('button', { name: 'Post announcement' }).click()
   await expect(owner.getByText('Announcement posted.')).toBeVisible()
   await player.goto(league)
@@ -554,14 +720,17 @@ test('each recap is emailed once, survives a spent quota, and can be stopped', a
     anyone = await (await browser.newContext()).newPage(),
     saved = async () => (await sql(`select recap_emails from entries where team_name = 'Pat Attack'`))[0].recap_emails
   await anyone.goto(`/api/email/stop/${email_token}`)
-  await expect(anyone.getByRole('heading', { name: 'Recap emails are on' })).toBeVisible()
+  await expect(anyone.getByRole('heading', { name: 'League emails are on' })).toBeVisible()
   expect(await saved()).toBe(true)
-  await anyone.getByRole('button', { name: 'Stop recap emails' }).click()
-  await expect(anyone.getByRole('heading', { name: 'Recap emails are off' })).toBeVisible()
+  await anyone.getByRole('button', { name: 'Stop league emails' }).click()
+  await expect(anyone.getByRole('heading', { name: 'League emails are off' })).toBeVisible()
+  // The link alone can't turn them back on. League Managers see it quoted in replies.
+  await anyone.getByRole('button', { name: 'Send me league emails' }).click()
+  await expect(anyone.getByText('Sign in first')).toBeVisible()
   expect(await saved()).toBe(false)
   await player.goto(`${league}/recaps`)
-  await player.getByRole('button', { name: 'Send me recap emails' }).click()
-  await expect(player.getByRole('heading', { name: 'Recap emails are on' })).toBeVisible()
+  await player.getByRole('button', { name: 'Send me league emails' }).click()
+  await expect(player.getByRole('heading', { name: 'League emails are on' })).toBeVisible()
   expect((await (await request.post(`/api/email/stop/${email_token}`)).json()).ok).toBe(true)
   expect(await saved()).toBe(false)
   expect((await (await request.post('/api/email/stop/not-a-token')).json()).ok).toBe(false)

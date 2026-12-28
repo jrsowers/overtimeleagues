@@ -20,6 +20,9 @@ const TABLES = [
   'signups',
   'rate_limits',
   'removed_members',
+  'league_requests',
+  'league_updates',
+  'update_emails',
 ]
 async function main() {
   let bad = 0
@@ -39,6 +42,9 @@ async function main() {
     ['allow_try', { p_key: 'x', p_limit: 1, p_seconds: 1 }],
     ['league_started', { p_league: nil }],
     ['claim_recap_emails', { p_recap: nil, p_limit: 1 }],
+    ['claim_update_emails', { p_cap: 1 }],
+    ['admin_leagues', { p_year: 1 }],
+    ['super_admin_emails', {}],
     ['league_lock_at', { p_league: nil }],
     ['trigger_sync', {}],
   ] as const) {
@@ -48,7 +54,7 @@ async function main() {
       console.log(`OPEN   ${fn}(): ${error?.code ?? 'allowed'}`)
     }
   }
-  console.log(bad ? `${bad} problem(s)` : `closed: ${TABLES.length} tables and 7 functions`)
+  console.log(bad ? `${bad} problem(s)` : `closed: ${TABLES.length} tables and 10 functions`)
   process.exit(bad ? 1 : 0)
 }
 main()

@@ -3,7 +3,7 @@ import Link from 'next/link'
 import { RecapEmailSwitch } from '@/components/league/recap-email-switch'
 import { Notice, PlainShell } from '@/components/ui/page'
 import { getRecapEmails } from '@/lib/data/recap-emails'
-export const metadata: Metadata = { title: 'Recap emails', referrer: 'no-referrer', robots: { index: false } }
+export const metadata: Metadata = { title: 'League emails', referrer: 'no-referrer', robots: { index: false } }
 
 /** Opening this changes nothing. Mail scanners open every link they see, and would opt people out. */
 export default async function Page({ params }: PageProps<'/email/[token]'>) {
@@ -11,7 +11,7 @@ export default async function Page({ params }: PageProps<'/email/[token]'>) {
     e = await getRecapEmails(token)
   return (
     <PlainShell>
-      <h1 className="display mb-4 text-[44px]">Recap emails</h1>
+      <h1 className="display mb-4 text-[44px]">League emails</h1>
       {e ? (
         <>
           <p className="mb-5 break-words text-[15px] text-muted">
@@ -23,12 +23,12 @@ export default async function Page({ params }: PageProps<'/email/[token]'>) {
               href={`/l/${e.leagues.slug}/recaps`}
               className="tap-target inline-flex items-center text-brand underline"
             >
-              Read the recaps
+              Read the league’s updates
             </Link>
           </p>
         </>
       ) : (
-        <Notice tone="error">This link is incomplete or no longer works. Open it from your latest recap email.</Notice>
+        <Notice tone="error">This link is incomplete or no longer works. Open it from your latest league email.</Notice>
       )}
     </PlainShell>
   )
