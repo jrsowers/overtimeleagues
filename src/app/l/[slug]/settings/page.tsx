@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { saveUpdates, updateDetails, updateJoining, updatePayments } from '@/app/actions'
 import { FeeAndPrizes } from '@/components/league/fee-and-prizes'
 import { Intro, ManagerPage, SlugField } from '@/components/league/manager-page'
+import { CopyIcon } from '@/components/payments/copy-value'
 import { ActionForm, Field } from '@/components/ui/form'
 import { Notice } from '@/components/ui/page'
 import { SectionHeader } from '@/components/ui/primitives'
@@ -97,15 +98,10 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
               Fill in any you use. New teams see them when they join, and each one shows up on your league’s payment
               page.
             </Intro>
-            <fieldset disabled={v.locked} className="min-w-0">
-              <ActionForm action={updatePayments} submit="Save Payment Details">
+            {/* The link and its copy button stay on after the league starts, so only the fields and Save switch off. */}
+            <ActionForm action={updatePayments} submit="Save Payment Details" disabled={v.locked}>
+              <fieldset disabled={v.locked} className="min-w-0 space-y-4">
                 <SlugField slug={slug} />
-                <Link
-                  href={`/l/${slug}/pay`}
-                  className="tap-target inline-flex items-center text-[14.5px] font-semibold text-brand underline"
-                >
-                  See the payment page
-                </Link>
                 {fee > 0 && !methods.size && !v.league.payment_note && !v.previewSettings && (
                   <Notice tone="error">
                     <strong>Add at least one way to pay.</strong> Right now, new teams are told to ask you how.
@@ -138,8 +134,23 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
                   defaultValue={v.league.payment_note ?? ''}
                   placeholder="Cash is fine too. Find me at the family party."
                 />
-              </ActionForm>
-            </fieldset>
+              </fieldset>
+              {/* A free league has no payment page to see. */}
+              {fee > 0 && (
+                <div className="flex flex-wrap items-center gap-x-1.5">
+                  <Link
+                    href={`/l/${slug}/pay`}
+                    className="tap-target inline-flex items-center text-[14.5px] font-semibold text-brand underline"
+                  >
+                    View Your League’s Payment Page
+                  </Link>
+                  <CopyIcon
+                    text={`${process.env.NEXT_PUBLIC_APP_URL ?? ''}/l/${slug}/pay`}
+                    what="the link to your league’s payment page"
+                  />
+                </div>
+              )}
+            </ActionForm>
           </section>
         </div>
 
@@ -160,32 +171,44 @@ export default async function Page({ params }: PageProps<'/l/[slug]/settings'>) 
                   ['both', 'Both', `Get ${HOST.first}’s weekly updates, and write your own too.`],
                 ] as const
               ).map(([value, title, text]) => (
-                <div key={value}>
-                  <label className="flex min-h-11 cursor-pointer gap-3 py-1.5 text-[15px] leading-snug">
-                    <input
-                      type="radio"
-                      name="updates"
-                      value={value}
-                      defaultChecked={v.updates === value}
-                      className="mt-0.5 size-[20px] shrink-0 accent-[var(--brand)]"
-                    />
-                    <span>
-                      <span className="font-semibold">{title}</span>
-                      <span className="block text-[14px] text-muted">{text}</span>
+                <label key={value} className="flex min-h-11 cursor-pointer gap-3 py-1.5 text-[15px] leading-snug">
+                  <input
+                    type="radio"
+                    name="updates"
+                    value={value}
+                    defaultChecked={v.updates === value}
+                    aria-labelledby={`updates-${value}`}
+                    aria-describedby={`updates-${value}-text`}
+                    className="mt-0.5 size-[20px] shrink-0 accent-[var(--brand)]"
+                  />
+                  <span>
+                    <span id={`updates-${value}`} className="font-semibold">
+                      {title}
                     </span>
-                  </label>
-                  {value === 'auto' && (
-                    // A new tab, so nothing half filled in on this page is lost.
-                    <a
-                      href="/example-update"
-                      target="_blank"
-                      rel="noopener"
-                      className="tap-target ml-8 inline-flex items-center text-[14px] font-semibold text-brand underline"
-                    >
-                      See An Example<span className="sr-only"> (opens in a new tab)</span>
-                    </a>
-                  )}
-                </div>
+                    {value === 'auto' && (
+                      // A new tab, so nothing half filled in on this page is lost. The margins keep its
+                      // finger-sized tap area from pushing the lines apart.
+                      <>
+                        {' '}
+                        <span className="whitespace-nowrap">
+                          (
+                          <a
+                            href="/example-update"
+                            target="_blank"
+                            rel="noopener"
+                            className="tap-target -my-3 inline-flex items-center font-semibold text-brand underline"
+                          >
+                            See An Example<span className="sr-only"> (opens in a new tab)</span>
+                          </a>
+                          )
+                        </span>
+                      </>
+                    )}
+                    <span id={`updates-${value}-text`} className="block text-[14px] text-muted">
+                      {text}
+                    </span>
+                  </span>
+                </label>
               ))}
             </fieldset>
           </ActionForm>

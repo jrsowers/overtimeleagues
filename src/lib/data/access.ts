@@ -1,6 +1,7 @@
 /** Who is asking, and what they may see. Every page and action goes through here. */
 import 'server-only'
 import { cache } from 'react'
+import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 import { serviceClient, sessionClient } from '@/lib/supabase/server'
 import { ok, readAll } from '@/lib/sync/run'
@@ -65,7 +66,7 @@ export const getLeague = cache(async (slug: string) => {
     asSuperAdmin = Boolean(viewer?.isSuperAdmin && !runsIt && league.visibility !== 'public'),
     isCommissioner = runsIt || asSuperAdmin
   if (league.visibility !== 'public' && !mine && !isCommissioner) {
-    if (!viewer) redirect(`/login?next=${encodeURIComponent(`/l/${slug}`)}`)
+    if (!viewer) redirect(`/login?next=${encodeURIComponent((await headers()).get('x-path') ?? `/l/${slug}`)}`)
     notFound()
   }
 

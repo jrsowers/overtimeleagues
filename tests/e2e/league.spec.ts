@@ -680,6 +680,20 @@ test('the owner lists ways to pay, a player follows one, and only the owner can 
   await owner.getByRole('button', { name: 'Save Payment Details' }).click()
   await expect(owner.getByText('Payment details saved.')).toBeVisible()
   await owner.screenshot({ path: 'test-results/settings.png', fullPage: true })
+  // The League Manager can copy the payment page's address, and it survives someone having to sign in first.
+  const pay = `http://localhost:3101${league}/pay`
+  await expect(owner.getByRole('link', { name: 'View Your League’s Payment Page' })).toHaveAttribute(
+    'href',
+    `${league}/pay`,
+  )
+  await owner.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await owner.getByRole('button', { name: 'Copy the link to your league’s payment page' }).click()
+  await expect(owner.getByRole('button', { name: 'Copied' })).toBeVisible()
+  expect(await owner.evaluate(() => navigator.clipboard.readText())).toBe(pay)
+  const guest = await (await owner.context().browser()!.newContext()).newPage()
+  await guest.goto(pay)
+  await expect(guest).toHaveURL(`http://localhost:3101/login?next=${encodeURIComponent(`${league}/pay`)}`)
+  await guest.context().close()
 
   // Whoever opens the invite now is told what it costs and how to pay it.
   await owner.goto(invite)
@@ -934,6 +948,7 @@ test('once the league starts, nobody can change a roster or a setting', async ()
   await owner.screenshot({ path: 'test-results/settings-locked.png', fullPage: true })
   for (const b of ['Save Fee And Prizes', 'Save Payment Details', 'Save League Name'])
     await expect(owner.getByRole('button', { name: b })).toBeDisabled()
+  await expect(owner.getByRole('button', { name: /^Copy the link/ })).toBeEnabled()
   await owner.goto(`${league}/tools`)
   await expect(owner.getByText('The league has started, so its teams are locked.')).toBeVisible()
   for (const gone of ['Remove', 'Correct roster', 'Add adjustment', 'New link', 'Add New Team', 'Delete for good'])

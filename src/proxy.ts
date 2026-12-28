@@ -10,6 +10,8 @@ export async function proxy(request: NextRequest) {
   if (away) return NextResponse.redirect(away + search)
   // Nobody is ever signed in on the demo site, so there is no session to refresh.
   if (isDemoHome(host, pathname)) return NextResponse.rewrite(new URL(DEMO_PAGE, request.url))
+  // So someone who follows a link into a league while signed out lands on that same page after signing in.
+  request.headers.set('x-path', pathname)
   let response = NextResponse.next({ request })
   if (!request.cookies.getAll().some((c) => c.name.startsWith('sb-'))) return response
   const supabase = createServerClient(

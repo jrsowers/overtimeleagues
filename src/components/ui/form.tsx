@@ -71,12 +71,14 @@ export function ActionForm({
   children,
   submit,
   quiet,
+  disabled,
   className = 'space-y-4',
 }: {
   action: (s: FormState, f: FormData) => Promise<FormState>
   children?: React.ReactNode
   submit: string
   quiet?: boolean
+  disabled?: boolean
   className?: string
 }) {
   const [state, run, pending] = useActionState(action, {})
@@ -93,7 +95,7 @@ export function ActionForm({
       {state.error && <Notice tone="error">{state.error}</Notice>}
       {state.notice && !state.error && <Notice tone="good">{state.notice}</Notice>}
       {children}
-      <button className={`btn ${quiet ? 'btn-quiet' : ''}`} disabled={pending}>
+      <button className={`btn ${quiet ? 'btn-quiet' : ''}`} disabled={pending || disabled}>
         {pending ? 'Working…' : submit}
       </button>
     </form>
