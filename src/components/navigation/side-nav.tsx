@@ -53,7 +53,10 @@ export function SideNav(p: Props) {
         </Link>
         <Items {...p} pathname={pathname} />
       </nav>
-      <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-3 border-b border-white/8 bg-rail px-3 pt-[env(safe-area-inset-top)] lg:hidden">
+      <header
+        data-tour-edge="top"
+        className="fixed inset-x-0 top-0 z-40 flex items-center justify-between gap-3 border-b border-white/8 bg-rail px-3 pt-[env(safe-area-inset-top)] lg:hidden"
+      >
         <Link href={`${outOf(p.slug)}/`} className="tap-target flex items-center text-rail-text">
           <Logo height={30} />
         </Link>

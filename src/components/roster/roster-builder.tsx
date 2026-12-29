@@ -20,7 +20,9 @@ import {
   type Position,
 } from '@/lib/season/config'
 import { InjuryTag } from '@/components/ui/injury-tag'
+import { BuilderTourStop, TourInvite } from './builder-tour'
 import { RosterCheck } from './roster-check'
+import { useBuilderTour } from './use-builder-tour'
 import { TeamFilter } from './team-filter'
 import { TeamTracker } from './team-tracker'
 
@@ -147,12 +149,35 @@ export function RosterBuilder({
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => void flush(), DRAFT_DELAY)
   }
+  // Practice only for now: a live builder saves drafts, and the tour's roster isn't anybody's.
+  const tour = useBuilderTour({
+    on: mode === 'practice',
+    ui: { picks, position, team, query, needOnly, view, checking },
+    apply: (u) => {
+      setPicks(u.picks)
+      setPosition(u.position)
+      setTeam(u.team)
+      setQuery(u.query)
+      setNeedOnly(u.needOnly)
+      setView(u.view)
+      setChecking(u.checking)
+      setCleared(null)
+      setLimit(PAGE)
+    },
+    pool,
+    players,
+    teams,
+  })
   const add = (p: BuilderPlayer) => {
+    if (tour.refuses('add', p)) return
     const slot = openSlot(p.position, picks)
     if (slot && !chosen.has(p.player_id)) change([...picks, { slot, player_id: p.player_id }])
   }
-  const remove = (id: string) => change(picks.filter((p) => p.player_id !== id))
+  const remove = (id: string) => {
+    if (!tour.refuses('remove', players.get(id) ?? null)) change(picks.filter((p) => p.player_id !== id))
+  }
   const clear = () => {
+    if (tour.refuses('clear')) return
     change([])
     setCleared(picks)
   }
@@ -208,6 +233,7 @@ export function RosterBuilder({
       setView('players')
     })
     setChecking(false)
+    if (tour.step) return
     // After the window closes, which puts the focus and the page back where they were.
     window.setTimeout(() => finder.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
   }
@@ -248,7 +274,8 @@ export function RosterBuilder({
           ))}
       </div>
 
-      <section aria-label="Playoff teams" className="mb-6">
+      {mode === 'practice' && <TourInvite onStart={tour.start} />}
+      <section aria-label="Playoff teams" data-tour="teams" className="mb-6">
         <div className="mb-2 flex items-baseline justify-between gap-4">
           <h2 className="display text-2xl">Cover every team</h2>
           <span className="text-[14px] font-semibold tnum">
@@ -295,7 +322,7 @@ export function RosterBuilder({
             <div className="eyebrow" aria-hidden>
               Position
             </div>
-            <div role="group" aria-label="Position" className="flex flex-wrap gap-1.5">
+            <div role="group" aria-label="Position" data-tour="positions" className="flex flex-wrap gap-1.5">
               {(['ALL', ...POSITIONS] as const).map((p) => {
                 const c = check.positions.find((x) => x.position === p)
                 return (
@@ -320,9 +347,11 @@ export function RosterBuilder({
             <div className="eyebrow pt-1" aria-hidden>
               Team
             </div>
-            <TeamFilter teams={teams} selected={team} onSelect={(t) => pick(() => setTeam(t))} />
+            <div data-tour="team-filter">
+              <TeamFilter teams={teams} selected={team} onSelect={(t) => pick(() => setTeam(t))} />
+            </div>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1">
-              <label className="relative min-w-[200px] flex-1">
+              <label data-tour="search" className="relative min-w-[200px] flex-1">
                 <span className="sr-only">Search players</span>
                 <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden />
                 <input
@@ -333,7 +362,7 @@ export function RosterBuilder({
                   onChange={(e) => pick(() => setQuery(e.target.value))}
                 />
               </label>
-              <label className="tap-target flex cursor-pointer items-center gap-2 text-[14px]">
+              <label data-tour="need" className="tap-target flex cursor-pointer items-center gap-2 text-[14px]">
                 <input
                   type="checkbox"
                   className="size-[18px] accent-[var(--brand)]"
@@ -348,7 +377,7 @@ export function RosterBuilder({
             Stats are from the {year} regular season. Points use Overtime Leagues scoring, and the average is per game.
             {injuriesAt && ` Injury statuses were last updated ${fmtDateTime(injuriesAt)}.`}
           </p>
-          <ul className="@container overflow-hidden rounded-lg border border-border bg-surface">
+          <ul data-tour="list" className="@container overflow-hidden rounded-lg border border-border bg-surface">
             {list.slice(0, limit).map((p) => {
               const on = chosen.has(p.player_id),
                 full = !on && !openSlot(p.position, picks),
@@ -437,7 +466,11 @@ export function RosterBuilder({
           )}
         </section>
 
-        <section aria-label="Your roster" className={`lg:sticky lg:top-5 ${view === 'roster' ? '' : 'max-lg:hidden'}`}>
+        <section
+          aria-label="Your roster"
+          data-tour="roster"
+          className={`lg:sticky lg:top-5 ${view === 'roster' ? '' : 'max-lg:hidden'}`}
+        >
           <div className="mb-2 flex min-h-11 items-center justify-between gap-3">
             <h2 className="display text-2xl">Your Roster</h2>
             {cleared?.length && !picks.length ? (
@@ -460,8 +493,10 @@ export function RosterBuilder({
               </button>
             )}
           </div>
-          <ul className="overflow-hidden rounded-lg border border-border bg-surface">
-            {SLOTS.map((slot) => {
+          <ul
+            className={`overflow-hidden rounded-lg border border-border bg-surface ${tour.step?.id === 'fill' ? 'tour-fill' : ''}`}
+          >
+            {SLOTS.map((slot, i) => {
               const id = picks.find((p) => p.slot === slot)?.player_id,
                 p = id ? players.get(id) : undefined,
                 bad = p && counts.get(p.team)?.state === 'over',
@@ -469,6 +504,7 @@ export function RosterBuilder({
               return (
                 <li
                   key={slot}
+                  style={{ '--i': i } as React.CSSProperties}
                   className={`flex min-h-11 items-center gap-2.5 border-b border-border pl-3 last:border-0 ${bad ? 'bg-loss-soft' : ''}`}
                 >
                   <span className="eyebrow w-8 shrink-0">{pos}</span>
@@ -532,7 +568,11 @@ export function RosterBuilder({
         </section>
       </div>
 
-      <div className="sticky bottom-0 z-30 -mx-4 mt-6 border-t border-border-strong bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6">
+      <div
+        data-tour="bar"
+        data-tour-edge="bottom"
+        className="sticky bottom-0 z-30 -mx-4 mt-6 border-t border-border-strong bg-surface px-4 pb-[max(12px,env(safe-area-inset-bottom))] pt-3 sm:-mx-6 sm:px-6"
+      >
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0" role="status">
             {check.valid ? (
@@ -555,6 +595,7 @@ export function RosterBuilder({
           </div>
           <button
             type="button"
+            data-tour="check-button"
             className="btn shrink-0"
             disabled={busy || (check.valid && mode === 'live' && submitted !== null && !changed)}
             onClick={submit}
@@ -573,6 +614,7 @@ export function RosterBuilder({
       </div>
       <RosterCheck
         open={checking}
+        touring={tour.step !== null}
         onClose={() => setChecking(false)}
         todo={rosterTodo(picks, players, teams)}
         nicknames={teamInfo}
@@ -585,6 +627,7 @@ export function RosterBuilder({
           : ''}
         .
       </RosterCheck>
+      <BuilderTourStop tour={tour} />
     </div>
   )
 }

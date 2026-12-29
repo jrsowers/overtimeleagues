@@ -12,6 +12,7 @@ const chip =
 /** What still stands between these picks and a legal roster. `children` is what to say once nothing does. */
 export function RosterCheck({
   open,
+  touring,
   onClose,
   todo,
   nicknames,
@@ -20,6 +21,7 @@ export function RosterCheck({
   children,
 }: {
   open: boolean
+  /** The tour brings its own darkness, and has to stay clickable on top of this. */ touring?: boolean
   onClose: () => void
   todo: RosterTodo
   nicknames: Map<string, { nickname: string }>
@@ -31,9 +33,11 @@ export function RosterCheck({
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const d = dialog.current
-    if (open && !d?.open) d?.showModal()
-    else if (!open && d?.open) d.close()
-  }, [open])
+    if (open && !d?.open) {
+      if (touring) d?.show()
+      else d?.showModal()
+    } else if (!open && d?.open) d.close()
+  }, [open, touring])
   const nick = (team: string) => nicknames.get(team)?.nickname ?? team,
     spots = todo.open.reduce((n, p) => n + p.count, 0),
     jobs: { key: string; icon: typeof Plus; title: string; body: React.ReactNode }[] = [
@@ -121,10 +125,11 @@ export function RosterCheck({
   return (
     <dialog
       ref={dialog}
+      data-tour="check"
       aria-labelledby="roster-check"
       onClose={onClose}
       onClick={(e) => e.target === e.currentTarget && e.currentTarget.close()}
-      className="m-auto max-h-[calc(100dvh-32px)] w-[calc(100%-32px)] max-w-lg overflow-y-auto rounded-xl bg-surface text-text backdrop:bg-black/65"
+      className={`w-[calc(100%-32px)] max-w-lg overflow-y-auto rounded-xl bg-surface text-text backdrop:bg-black/65 ${touring ? 'fixed inset-x-0 bottom-auto top-4 z-[60] mx-auto max-h-[calc(100dvh-var(--tour-card,0px)-48px)] md:top-12 lg:mx-0 lg:left-[max(24px,calc(50vw-460px))]' : 'm-auto max-h-[calc(100dvh-32px)]'}`}
     >
       <div className="p-5 sm:p-7">
         <h2 id="roster-check" tabIndex={-1} className="display text-[32px] leading-[1.02] outline-none sm:text-[38px]">

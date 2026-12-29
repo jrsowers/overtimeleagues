@@ -462,6 +462,10 @@ test('until the seeds are locked in, everyone waits and can try the demo league'
   // The demo has its own address, needs no account and saves nothing.
   await player.getByRole('link', { name: 'demo league' }).click()
   await player.waitForURL('http://demo.localhost:3101/')
+  // Blitz offers the tour the first time, and only then.
+  await player.getByRole('button', { name: 'Skip The Tour' }).click()
+  await player.reload()
+  await expect(player.getByRole('button', { name: 'Show Me How' })).toHaveCount(1)
   // Only the builder works. The rest of the menu is there to see, and goes nowhere.
   const menu = player.getByRole('navigation', { name: 'Primary' })
   await expect(menu.getByRole('link', { name: 'Your Roster' })).toHaveAttribute('aria-current', 'page')
@@ -513,6 +517,150 @@ test('until the seeds are locked in, everyone waits and can try the demo league'
   await sql(`update seasons set teams_set_at = now(), first_kickoff = now() + interval '10 days' where year = 2026`)
   await player.goto(`${league}/roster`)
   await expect(player.getByText(says)).toHaveCount(0)
+})
+test('Blitz teaches the roster builder on the demo, by hand or with the arrows', async ({ browser }) => {
+  const visit = async (width: number, height: number) => {
+    const p = await (await browser.newContext({ viewport: { width, height }, hasTouch: width < 1000 })).newPage(),
+      tour = p.getByRole('dialog', { name: /^Tour with Blitz Kensington/ }),
+      errors: string[] = []
+    p.on('pageerror', (e) => errors.push(e.message))
+    p.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+    await p.goto('http://demo.localhost:3101/')
+    return {
+      p,
+      tour,
+      errors,
+      lit: (name: string) => p.locator(`[data-tour="${name}"]:visible`),
+      at: async (n: number) => {
+        await expect(tour).toHaveAccessibleName(`Tour with Blitz Kensington, step ${n} of 17`)
+        // Playwright scrolls the moment it can't see something, so let the tour finish first, as a person would.
+        await p.evaluate(async () => {
+          for (let y = -1; y !== scrollY;) {
+            y = scrollY
+            await new Promise((r) => setTimeout(r, 200))
+          }
+        })
+        // On screen, with every button in reach.
+        const box = (await tour.boundingBox())!
+        expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height).toBe(true)
+      },
+      next: () => tour.getByRole('button', { name: 'Next step' }).click(),
+      back: () => tour.getByRole('button', { name: 'Previous step' }).click(),
+    }
+  }
+  const byHand = async (width: number, height: number) => {
+    const { p, tour, errors, lit, at, next } = await visit(width, height),
+      add = () => lit('list').getByRole('button', { name: /^Add / }).first().click()
+    await at(1)
+    await expect(tour).toContainText('What’s up, Sportsfans?!')
+    await tour.getByRole('button', { name: 'Show Me How' }).click()
+    await at(2)
+    await next()
+    await at(3)
+    await lit('team-filter').getByRole('button', { name: 'CHI, Chicago Bears' }).click()
+    await at(4)
+    await expect(tour).toContainText('The Bears!')
+    await add()
+    await at(5)
+    await p.getByPlaceholder('Search by player or team').fill('nacua')
+    await expect(lit('list').getByRole('listitem')).toHaveCount(1)
+    await add()
+    await at(6)
+    await expect(tour).toContainText('Welcome aboard, Puka Nacua.')
+    // Firing the new hire isn't on the program.
+    await lit('roster').getByRole('button', { name: 'Clear selections' }).click()
+    await expect(tour).toContainText('Easy! You just hired them.')
+    await lit('roster').getByRole('button', { name: 'Choose a QB' }).last().click()
+    await at(7)
+    await next()
+    await at(8)
+    await expect(p.getByText('1 roster spot still open.')).toBeVisible()
+    await next()
+    await at(9)
+    // One player too many from the team they picked themselves.
+    await add()
+    await at(10)
+    await expect(lit('teams').getByRole('button', { name: /Bears.*3\/2.*too many/ })).toBeVisible()
+    await next()
+    await at(11)
+    await p.getByRole('button', { name: 'Check My Score' }).click()
+    await at(12)
+    await expect(lit('check').getByRole('heading', { level: 3 })).toHaveText([
+      'Remove 1 Bears player',
+      'Cover 1 more team',
+    ])
+    await lit('check').getByRole('button', { name: 'Keep Building' }).click()
+    await at(13)
+    const fine = lit('roster').locator('li:not(.bg-loss-soft)').first(),
+      who = (await fine.getByRole('button').getAttribute('aria-label'))!.replace('Remove ', '')
+    await fine.getByRole('button').click()
+    await expect(tour).toContainText(`Whoa, not ${who}!`)
+    await lit('roster').locator('li.bg-loss-soft').first().getByRole('button').click()
+    await at(14)
+    await p.getByLabel('Only teams I still need').click()
+    await at(15)
+    await add()
+    await at(16)
+    await expect(p.getByText('Ready to submit', { exact: true })).toBeVisible()
+    await p.getByRole('button', { name: 'Check My Score' }).click()
+    await at(17)
+    await expect(lit('check').getByRole('heading', { name: 'That’s a legal roster.' })).toBeVisible()
+    await p.screenshot({ path: `test-results/tour-${width}.png` })
+    await tour.getByRole('button', { name: 'Keep This Roster' }).click()
+    await expect(tour).toHaveCount(0)
+    await expect(p.getByText('Ready to submit', { exact: true })).toBeVisible()
+    // Once is enough. After that it's there for the asking.
+    await p.reload()
+    await expect(p.getByText('New here?')).toBeVisible()
+    await p.waitForTimeout(700)
+    await expect(tour).toHaveCount(0)
+    expect(errors).toEqual([])
+    await p.context().close()
+  }
+  const byArrow = async () => {
+    const { p, tour, errors, at, next, back } = await visit(1280, 800),
+      status = () => p.locator('[data-tour="bar"] [role=status]').innerText(),
+      seen: string[] = []
+    await at(1)
+    await tour.getByRole('button', { name: 'Skip The Tour' }).click()
+    // Someone with picks of their own gets them back if they leave partway.
+    await p.getByRole('button', { name: /^Add / }).first().click()
+    const mine = await status()
+    await p.getByRole('button', { name: 'Show Me How' }).click()
+    await at(1)
+    await p.keyboard.press('ArrowRight')
+    // The arrow does each task for you, and the arrow back undoes it.
+    for (let n = 2; n < 17; n++) {
+      await at(n)
+      seen[n] = await status()
+      if (n % 2) await p.keyboard.press('ArrowRight')
+      else await next()
+    }
+    await at(17)
+    for (let n = 16; n > 1; n--) {
+      if (n === 16) await p.keyboard.press('ArrowLeft')
+      else await back()
+      await at(n)
+      expect(await status()).toBe(seen[n])
+    }
+    expect(seen[10]).toContain('3/2')
+    expect(seen[16]).toBe('Ready to submit')
+    // Tab stays between the card and the lit part of the page.
+    await next()
+    await at(3)
+    for (let i = 0; i < 25; i++) {
+      await p.keyboard.press('Tab')
+      expect(
+        await p.evaluate(() => Boolean(document.activeElement?.closest('[role=dialog], [data-tour="team-filter"]'))),
+      ).toBe(true)
+    }
+    await p.keyboard.press('Escape')
+    await expect(tour).toHaveCount(0)
+    expect(await status()).toBe(mine)
+    expect(errors).toEqual([])
+    await p.context().close()
+  }
+  await Promise.all([byHand(1440, 900), byHand(390, 844), byArrow()])
 })
 test('one account moves between leagues without signing in again', async () => {
   await owner.goto(`${league}/rules`)

@@ -922,3 +922,159 @@ body {
     display: none;
   }
 }
+
+/* ---- GUIDED TOUR ------------------------------------------- */
+/* The shadow is the darkness: one box with everything around it dimmed. */
+.tour-ring {
+  position: fixed;
+  border-radius: 12px;
+  box-shadow: 0 0 0 200vmax rgba(5, 11, 25, 0.76);
+}
+.tour-ring[data-lit='true'] {
+  outline: 3px solid #f47321;
+}
+.tour-ring-live[data-lit='true'] {
+  animation: tour-pulse 1.5s ease-in-out infinite;
+}
+@keyframes tour-pulse {
+  50% {
+    outline-color: #ffb483;
+    outline-offset: 4px;
+  }
+}
+.tour-card {
+  width: 360px;
+}
+.tour-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 12px;
+}
+[data-mini='true'] :is(.tour-says, .tour-turns) {
+  display: none;
+}
+[data-mini='true'] .tour-foot {
+  margin: 0;
+}
+.tour-face {
+  width: 64px;
+  height: 64px;
+  flex: none;
+  border: 3px solid #f47321;
+  border-radius: 50%;
+  object-fit: cover;
+}
+.tour-bubble {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  padding: 11px 14px;
+  border-radius: 12px;
+  /* The same deep orange as the scramble's bubble: white text on the brand one is too faint. */
+  background: #c94a08;
+  color: #fff;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.tour-bubble::before {
+  content: '';
+  position: absolute;
+  left: -6px;
+  top: 24px;
+  width: 16px;
+  height: 16px;
+  background: inherit;
+  rotate: 45deg;
+}
+.tour-point {
+  position: absolute;
+  display: none;
+  width: 18px;
+  height: 18px;
+  margin: -9px;
+  background: #0c1a35;
+  rotate: 45deg;
+}
+:is([data-side='left'], [data-side='right'], [data-side='top'], [data-side='bottom']) .tour-point {
+  display: block;
+}
+[data-side='left'] .tour-point {
+  left: 0 !important;
+}
+[data-side='right'] .tour-point {
+  left: 100% !important;
+}
+[data-side='top'] .tour-point {
+  top: 0 !important;
+}
+[data-side='bottom'] .tour-point {
+  top: 100% !important;
+}
+.tour-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 48px;
+  height: 44px;
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 8px;
+  color: #fff;
+  cursor: pointer;
+}
+.tour-arrow:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+.tour-arrow:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.tour-next {
+  border-color: #f47321;
+  background: #f47321;
+}
+.tour-next:hover {
+  background: #dd5f12;
+}
+.tour-fill > li {
+  animation: tour-fill 340ms cubic-bezier(0.2, 1.3, 0.4, 1) both;
+  animation-delay: calc(var(--i) * 65ms + 250ms);
+}
+@keyframes tour-fill {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
+@media (max-width: 767px), (max-height: 519px) {
+  .tour-card {
+    width: min(100vw - 16px, 820px);
+  }
+  .tour-face {
+    width: 52px;
+    height: 52px;
+  }
+  .tour-bubble {
+    padding: 9px 12px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+  .tour-bubble::before {
+    top: 18px;
+  }
+}
+@media (max-height: 519px) {
+  .tour-foot {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 6px 16px;
+    margin-top: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour-ring-live[data-lit='true'],
+  .tour-fill > li {
+    animation: none;
+  }
+}
