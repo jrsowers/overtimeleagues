@@ -2,7 +2,6 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/logo'
 import { WatchVideo } from '@/components/intro-video'
-import { Gridiron } from '@/components/ui/gridiron'
 
 const title = 'How It Works',
   description = 'See how an Overtime League works in two minutes: one roster, no lineups, all the way to the Super Bowl.',
@@ -23,18 +22,17 @@ export const metadata: Metadata = {
   twitter: { card: 'summary_large_image', title: shared, description, images: [image] },
 }
 
-/** The intro video at an address people can share. */
+/** The intro video at an address people can share. Light grey in dark mode too, so the navy video stands out. */
 export default function Page() {
   return (
-    <main className="relative flex min-h-dvh flex-col overflow-hidden bg-[#0c1a35] text-[#f5f8fd]">
-      <Gridiron faint />
+    <main className="flex min-h-dvh flex-col bg-[#eaeef4] text-[#12284f]">
       <h1 className="sr-only">How It Works</h1>
-      <header className="relative mx-auto w-full max-w-7xl px-4 pt-5 sm:px-8">
+      <header className="mx-auto w-full max-w-7xl px-4 pt-5 sm:px-8">
         <Link href="/" className="tap-target inline-flex items-center">
           <Logo className="h-9 w-auto sm:h-11" />
         </Link>
       </header>
-      <div className="relative flex flex-1 flex-col items-center justify-center gap-5 px-4 py-5">
+      <div className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-5">
         <WatchVideo />
         <Link href="/start" className="btn btn-accent !min-h-13 !px-7 !text-[17px]">
           Start A League

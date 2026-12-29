@@ -101,7 +101,7 @@ export function WatchVideo() {
   const fit = { wide: 'w-[min(100%,1120px,var(--room)*16/9)]', tall: 'w-[min(100%,var(--room)*9/16)]' }
   return (
     <div
-      className={`overflow-hidden rounded-xl shadow-2xl ring-1 ring-white/15 [--room:max(100dvh-210px,70dvh)] ${
+      className={`overflow-hidden rounded-xl shadow-2xl [--room:max(100dvh-210px,70dvh)] ${
         shape ? fit[shape] : `${fit.wide} portrait:w-[min(100%,var(--room)*9/16)]`
       }`}
     >
