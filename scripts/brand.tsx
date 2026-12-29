@@ -1,5 +1,5 @@
 /** Writes the standalone logo files from the same shapes the app draws: npx tsx scripts/brand.tsx */
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { createElement as h } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { chromium } from '@playwright/test'
@@ -40,6 +40,14 @@ async function main() {
     630,
     `<div style="position:relative;width:1200px;height:630px;background:${BRAND.navy};display:grid;place-content:center;justify-items:center;gap:34px">${yards}<div style="width:860px;position:relative">${svg(LOGO_WIDTH, 99, logo(BRAND.white))}</div><div style="position:relative;font:600 34px system-ui;color:#b9c8e4">Pick 16 players. Ride them through the playoffs.</div></div>`,
     'public/brand/og-image.png',
+  )
+  // What a shared link to /intro shows: the video's opening card, with a play button so it reads as a video.
+  const card = readFileSync('public/video/how-it-works-wide.jpg').toString('base64')
+  await shot(
+    1200,
+    630,
+    `<div style="position:relative;width:1200px;height:630px;background:url(data:image/jpeg;base64,${card}) bottom/cover"><svg viewBox="0 0 84 84" style="position:absolute;left:558px;top:522px;width:84px"><circle cx="42" cy="42" r="42" fill="${BRAND.orange}"/><path fill="#fff" d="M33 25v34l28-17z"/></svg></div>`,
+    'public/video/share.jpg',
   )
   // Email apps drop SVGs and recolor backgrounds in dark mode, so the navy is part of the picture.
   await shot(

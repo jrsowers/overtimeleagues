@@ -133,6 +133,34 @@ test('the intro video downloads only when someone asks for it, and closing it st
     await p.context().close()
   }
 })
+test('the video has its own page to share, with a picture for the link', async ({ browser }) => {
+  for (const [shape, width, height] of [
+    ['wide', 1440, 900],
+    ['tall', 390, 844],
+    ['wide', 844, 390],
+  ] as const) {
+    const p = await (await browser.newContext({ viewport: { width, height } })).newPage(),
+      asked: string[] = []
+    p.on('request', (r) => r.url().endsWith('.mp4') && asked.push(r.url()))
+    await p.goto('/intro', { waitUntil: 'networkidle' })
+    expect(asked).toEqual([])
+    await p.screenshot({ path: `test-results/intro-${width}.png` })
+    const start = p.getByRole('link', { name: 'Start A League' }),
+      video = p.locator('video')
+    // A phone held sideways scrolls a little to reach the button.
+    if (height > 400) await expect(start).toBeInViewport({ ratio: 1 })
+    await p.getByRole('button', { name: 'Play Video' }).click()
+    await expect(video).toHaveAttribute('src', `/video/how-it-works-${shape}.mp4`)
+    await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.2)
+    await expect(video).toBeInViewport({ ratio: 1 })
+    const picture = (await p.locator('meta[property="og:image"]').getAttribute('content'))!,
+      got = await p.request.get(picture)
+    expect([got.status(), got.headers()['content-type']]).toEqual([200, 'image/jpeg'])
+    await start.click()
+    await expect(p).toHaveURL(/\/start$/)
+    await p.context().close()
+  }
+})
 test('starting a league takes a request, and only the Super Admin can approve it', async ({ browser }) => {
   owner = await person(browser, 'owner@example.test')
   // The old address still works.
@@ -1093,7 +1121,7 @@ test('pages before lock fit every screen', async ({ browser }) => {
   )
   // Two at a time: the stand-in database answers one question at a time, and more than this times out.
   await Promise.all([
-    audit(browser, guest, ['/', '/login', '/start', '/feedback', `/request/${review_token}?do=approve`]),
+    audit(browser, guest, ['/', '/intro', '/login', '/start', '/feedback', `/request/${review_token}?do=approve`]),
     audit(browser, owner, ['/start', `${league}/tools`, `${league}/settings`]),
   ])
   await Promise.all([
