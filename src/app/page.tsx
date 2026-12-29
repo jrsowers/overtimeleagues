@@ -58,7 +58,7 @@ export default async function Home() {
               Start A League
             </Link>
             {/* The owner's light grey with the palette's navy, fixed: the field behind them is navy in dark mode too. */}
-            <IntroVideo className="!min-h-13 whitespace-nowrap !bg-[#f7f7f7] !px-4 sm:!px-6 !text-[17px] !text-[#0c1a35] hover:!bg-[#e5e5e5]" />
+            <IntroVideo className="!min-h-13 whitespace-nowrap !bg-[#ebebeb] !px-4 sm:!px-6 !text-[17px] !text-[#0c1a35] hover:!bg-[#d9d9d9]" />
           </div>
         </div>
         {/* White in dark mode too: it sits on the navy field, not on the page. */}
