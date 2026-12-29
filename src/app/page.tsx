@@ -57,8 +57,8 @@ export default async function Home() {
             <Link href="/start" className="btn btn-accent !min-h-13 !px-7 !text-[17px]">
               Start A League
             </Link>
-            {/* The palette's light grey and navy, fixed: the field behind them is navy in dark mode too. */}
-            <IntroVideo className="!min-h-13 whitespace-nowrap !bg-[#eaeef4] !px-4 sm:!px-6 !text-[17px] !text-[#0c1a35] hover:!bg-[#d8dfe9]" />
+            {/* The owner's light grey with the palette's navy, fixed: the field behind them is navy in dark mode too. */}
+            <IntroVideo className="!min-h-13 whitespace-nowrap !bg-[#f7f7f7] !px-4 sm:!px-6 !text-[17px] !text-[#0c1a35] hover:!bg-[#e5e5e5]" />
           </div>
         </div>
         {/* White in dark mode too: it sits on the navy field, not on the page. */}
