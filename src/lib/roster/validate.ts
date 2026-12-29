@@ -102,6 +102,41 @@ export function checkRoster(picks: Pick[], players: Map<string, PoolPlayer>, tea
   }
 }
 
+export interface RosterTodo {
+  /** Teams with too many players, who those players are and how many have to go. */
+  over: { team: string; name: string; extra: number; players: PoolPlayer[] }[]
+  /** Picks that are no longer in the pool. */
+  gone: number
+  open: { position: Position; count: number }[]
+  missing: TeamCheck[]
+  /** Players to drop from teams with two, when there are more teams left to cover than spots to do it with. */
+  swaps: number
+}
+/** Everything between these picks and a legal roster, in the order it makes sense to fix. */
+export function rosterTodo(picks: Pick[], players: Map<string, PoolPlayer>, teams: PoolTeam[]): RosterTodo {
+  const check = checkRoster(picks, players, teams),
+    over = check.teams
+      .filter((t) => t.state === 'over')
+      .map((t) => ({
+        team: t.team,
+        name: t.name,
+        extra: t.count - MAX_PER_TEAM,
+        players: picks.map((p) => players.get(p.player_id)).filter((p) => p?.team === t.team) as PoolPlayer[],
+      })),
+    open = check.positions
+      .filter((p) => p.count < p.need)
+      .map((p) => ({ position: p.position, count: p.need - p.count })),
+    missing = check.teams.filter((t) => t.state === 'missing'),
+    room = open.reduce((n, p) => n + p.count, 0) + over.reduce((n, t) => n + t.extra, 0)
+  return {
+    over,
+    gone: picks.filter((p) => !players.has(p.player_id)).length,
+    open,
+    missing,
+    swaps: Math.max(0, missing.length - room),
+  }
+}
+
 /** First open slot for a position, or null when that position is full. */
 export function openSlot(position: Position, picks: Pick[]): string | null {
   const used = new Set(picks.map((p) => p.slot))

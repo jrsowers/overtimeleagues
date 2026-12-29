@@ -8,7 +8,7 @@ import { Notice } from '@/components/ui/page'
 import { Tag } from '@/components/ui/primitives'
 import { fmtDateTime, pts } from '@/lib/format'
 import { SEASON_COLUMNS } from '@/lib/scoring/season'
-import { checkRoster, openSlot, type Pick, type PoolPlayer } from '@/lib/roster/validate'
+import { checkRoster, openSlot, rosterTodo, type Pick, type PoolPlayer } from '@/lib/roster/validate'
 import {
   MAX_PER_TEAM,
   PLAYOFF_TEAM_COUNT,
@@ -20,6 +20,7 @@ import {
   type Position,
 } from '@/lib/season/config'
 import { InjuryTag } from '@/components/ui/injury-tag'
+import { RosterCheck } from './roster-check'
 import { TeamFilter } from './team-filter'
 import { TeamTracker } from './team-tracker'
 
@@ -88,7 +89,9 @@ export function RosterBuilder({
   const [view, setView] = useState<'players' | 'roster'>('players'),
     [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'submitting' | 'done'>('idle'),
     [error, setError] = useState<string | null>(null),
-    [cleared, setCleared] = useState<Pick[] | null>(null)
+    [cleared, setCleared] = useState<Pick[] | null>(null),
+    [checking, setChecking] = useState(false)
+  const finder = useRef<HTMLElement>(null)
   const players = useMemo(() => new Map(pool.map((p) => [p.player_id, p])), [pool]),
     teamInfo = useMemo(() => new Map(teams.map((t) => [t.team, t])), [teams])
   const check = checkRoster(picks, players, teams),
@@ -154,10 +157,8 @@ export function RosterBuilder({
     setCleared(picks)
   }
   const submit = async () => {
-    if (!check.valid) return
-    if (mode === 'practice') {
-      setStatus('done')
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+    if (!check.valid || mode === 'practice') {
+      setChecking(true)
       return
     }
     setStatus('submitting')
@@ -197,6 +198,19 @@ export function RosterBuilder({
     set()
     setLimit(PAGE)
   }
+  /** Straight from something left to do, to the players who would fix it. */
+  const show = (p: Position | 'ALL', t: string | null) => {
+    pick(() => {
+      setPosition(p)
+      setTeam(t)
+      setQuery('')
+      setNeedOnly(false)
+      setView('players')
+    })
+    setChecking(false)
+    // After the window closes, which puts the focus and the page back where they were.
+    window.setTimeout(() => finder.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+  }
   const score =
     mode === 'practice'
       ? picks.reduce((t, p) => t + Math.round((players.get(p.player_id)?.actual ?? 0) * 100), 0) / 100
@@ -208,15 +222,6 @@ export function RosterBuilder({
     <div>
       <div className="mb-5 space-y-2.5">
         {error && <Notice tone="error">{error}</Notice>}
-        {status === 'done' && mode === 'practice' && (
-          <Notice tone="good">
-            <strong>That’s a legal roster.</strong> It would have scored {pts(score)} points in this postseason
-            {field?.length
-              ? `, good for ${field.filter((x) => x > score).length + 1} of ${field.length + 1} in the demo league`
-              : ''}
-            .
-          </Notice>
-        )}
         {mode === 'live' &&
           (submitted === null ? (
             <Notice tone="warn">
@@ -281,7 +286,11 @@ export function RosterBuilder({
       </div>
 
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
-        <section aria-label="Available players" className={view === 'players' ? '' : 'max-lg:hidden'}>
+        <section
+          ref={finder}
+          aria-label="Available players"
+          className={`scroll-mt-20 lg:scroll-mt-5 ${view === 'players' ? '' : 'max-lg:hidden'}`}
+        >
           <div className="mb-3 space-y-2.5">
             <div className="eyebrow" aria-hidden>
               Position
@@ -547,19 +556,35 @@ export function RosterBuilder({
           <button
             type="button"
             className="btn shrink-0"
-            disabled={!check.valid || busy || (mode === 'live' && submitted !== null && !changed)}
+            disabled={busy || (check.valid && mode === 'live' && submitted !== null && !changed)}
             onClick={submit}
           >
             {busy
               ? 'Submitting…'
               : mode === 'practice'
-                ? 'Check my score'
-                : submitted
-                  ? 'Submit changes'
-                  : 'Submit roster'}
+                ? 'Check My Score'
+                : !check.valid
+                  ? 'Check My Roster'
+                  : submitted
+                    ? 'Submit Changes'
+                    : 'Submit Roster'}
           </button>
         </div>
       </div>
+      <RosterCheck
+        open={checking}
+        onClose={() => setChecking(false)}
+        todo={rosterTodo(picks, players, teams)}
+        nicknames={teamInfo}
+        onTeam={(t) => show('ALL', t)}
+        onPosition={(p) => show(p, null)}
+      >
+        It would have scored <strong>{pts(score)} points</strong> in this postseason
+        {field?.length
+          ? `, good for ${field.filter((x) => x > score).length + 1} of ${field.length + 1} in the demo league`
+          : ''}
+        .
+      </RosterCheck>
     </div>
   )
 }

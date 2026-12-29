@@ -475,8 +475,18 @@ test('until the seeds are locked in, everyone waits and can try the demo league'
     player,
     roster.map((r) => r.player_id),
   )
-  await player.getByRole('button', { name: 'Check my score' }).click()
-  await expect(player.getByText('That’s a legal roster.')).toBeVisible()
+  // The button works at any point, and says exactly what is left.
+  await player.getByRole('button', { name: 'Check My Score' }).click()
+  const checked = player.getByRole('dialog')
+  await expect(checked.getByRole('heading', { name: 'That’s a legal roster.' })).toBeVisible()
+  await expect(checked).toContainText('It would have scored')
+  await player.keyboard.press('Escape')
+  await player.getByRole('button', { name: 'Clear selections' }).click()
+  await player.getByRole('button', { name: 'Check My Score' }).click()
+  await expect(checked.getByRole('heading', { level: 3 })).toHaveText(['Fill 16 open spots', 'Cover 14 more teams'])
+  await checked.getByRole('button', { name: '4 WR' }).click()
+  await expect(checked).toBeHidden()
+  await expect(player.getByRole('button', { name: /^WR 0\/4/ })).toHaveAttribute('aria-pressed', 'true')
   await player.locator('a:visible', { hasText: 'Your Dashboard' }).click()
   await player.waitForURL('http://localhost:3101/dashboard')
   // Each site sends the other's pages home.
@@ -733,8 +743,32 @@ test('a third player from one team turns red and blocks submitting', async () =>
   await build(player, bills)
   await expect(player.getByText('Buffalo Bills: 3/2')).toBeVisible()
   await expect(player.getByRole('button', { name: /Buffalo Bills.*3\/2.*too many/ })).toBeVisible()
-  await expect(player.getByRole('button', { name: 'Submit roster' })).toBeDisabled()
+  // Submitting isn't on offer until the roster is legal. The button says what's wrong instead.
+  await expect(player.getByRole('button', { name: 'Submit Roster' })).toHaveCount(0)
   await player.screenshot({ path: 'test-results/builder-over.png' })
+  await player.getByRole('button', { name: 'Check My Roster' }).click()
+  const left = player.getByRole('dialog')
+  await expect(left.getByRole('heading', { level: 3 })).toHaveText([
+    'Remove 1 Bills player',
+    'Fill 13 open spots',
+    'Cover 13 more teams',
+  ])
+  for (const id of bills) await expect(left).toContainText(name(id))
+  for (const [width, height] of [
+    [1440, 900],
+    [320, 568],
+    [390, 844],
+  ]) {
+    await player.setViewportSize({ width, height })
+    await player.screenshot({ path: `test-results/check-${width}.png` })
+    expect(await left.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true)
+  }
+  await player.setViewportSize({ width: 1280, height: 720 })
+  await left.getByRole('button', { name: 'Bears' }).click()
+  await expect(left).toBeHidden()
+  const bears = player.getByRole('button', { name: 'CHI, Chicago Bears', exact: true })
+  await expect(bears).toHaveAttribute('aria-pressed', 'true')
+  await bears.click()
   for (const id of bills)
     await player
       .getByRole('button', { name: `Remove ${name(id)}` })
@@ -763,7 +797,7 @@ test('a legal roster submits, survives a reload, and flags later changes', async
     player,
     roster.map((r) => r.player_id),
   )
-  await player.getByRole('button', { name: 'Submit roster' }).click()
+  await player.getByRole('button', { name: 'Submit Roster' }).click()
   await expect(player.getByText('Your roster is in.')).toBeVisible()
   expect(await sql('select * from entry_players')).toHaveLength(16)
   await player.reload()
