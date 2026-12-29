@@ -54,7 +54,7 @@ export function IntroVideo({ className = '' }: { className?: string }) {
               controls
               playsInline
               tabIndex={0}
-              aria-label="A three-minute video about how an Overtime League works"
+              aria-label="A two-minute video about how an Overtime League works"
               className="block h-auto w-full"
             />
             {/* The video ends on a picture of this button, so the real one waits beneath it. */}
