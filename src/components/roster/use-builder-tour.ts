@@ -4,8 +4,9 @@ import { planTour, type TourPlan } from '@/lib/roster/tour-plan'
 import type { BuilderPlayer, BuilderTeam } from './roster-builder'
 import { FRESH, STEPS, type BuilderUi, type TourContext } from './tour-steps'
 
-const SEEN = 'overtime:builder-tour',
-  /** Long enough to see your own tap land before the page moves on. */ BEAT = 650
+const /** Long enough to see your own tap land before the page moves on. */ BEAT = 650
+/** Going back to a page can bring back an old copy of it, from before the cookie was set. */
+let opened = false
 interface Tour {
   at: number
   /** The page as each step found it, so going back puts it back. */
@@ -19,16 +20,22 @@ interface Tour {
 
 /** Runs the builder tour: which step it's on, what the page looks like there, and what may be touched. */
 export function useBuilderTour({
-  on,
+  live,
+  seen,
   ui,
   apply,
+  settle,
   pool,
   players,
   teams,
 }: {
-  on: boolean
+  /** A real league, not the demo. */ live: boolean
+  /** This browser has had the tour open by itself before. */ seen: boolean
   ui: BuilderUi
+  /** Changes what's on the page. Must never save anything. */
   apply: (ui: BuilderUi) => void
+  /** Saves whatever the visitor just did, before the practice roster takes over the page. */
+  settle: () => void
   pool: BuilderPlayer[]
   players: Map<string, BuilderPlayer>
   teams: BuilderTeam[]
@@ -40,6 +47,7 @@ export function useBuilderTour({
       pool,
       players,
       teams,
+      live,
       nick: (t) => teams.find((x) => x.team === t)?.nickname ?? 'team',
     }),
     step = tour && STEPS[tour.at],
@@ -47,6 +55,7 @@ export function useBuilderTour({
     finished = Boolean(tour && step?.done?.(ui, tour.entries[tour.at], c))
 
   const start = () => {
+    settle()
     apply(FRESH)
     setTour({ at: 0, entries: [FRESH], before: ui, plan: null, aside: null })
   }
@@ -105,21 +114,27 @@ export function useBuilderTour({
     if (!ui.picks.length) start()
   })
   useEffect(() => {
-    if (!on) return
-    let seen = true
-    try {
-      seen = localStorage.getItem(SEEN) === '1'
-    } catch {}
-    if (seen) return
+    if (seen || opened) return
     const t = window.setTimeout(() => {
-      try {
-        localStorage.setItem(SEEN, '1')
-      } catch {}
+      opened = true
+      void fetch('/api/tour', { method: 'POST', keepalive: true }).catch(() => {})
       greet()
     }, 500)
     return () => window.clearTimeout(t)
-  }, [on])
+  }, [seen])
 
-  return { at: tour?.at ?? null, step, aside: tour?.aside ?? null, c, finished, start, next, back, end, refuses }
+  return {
+    at: tour?.at ?? null,
+    step,
+    aside: tour?.aside ?? null,
+    c,
+    finished,
+    /** The visitor's own picks, put away while the tour runs. */ mine: tour?.before.picks ?? null,
+    start,
+    next,
+    back,
+    end,
+    refuses,
+  }
 }
 export type BuilderTour = ReturnType<typeof useBuilderTour>

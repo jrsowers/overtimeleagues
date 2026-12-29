@@ -47,4 +47,8 @@ describe('planTour', () => {
       }
     },
   )
+  it('still works when everyone is on the injury report', () => {
+    const hurt = pool.map((p) => ({ ...p, injury_status: 'Questionable' }))
+    expect(planTour([], hurt, teams)?.picks).toHaveLength(15)
+  })
 })

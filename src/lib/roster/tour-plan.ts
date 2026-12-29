@@ -17,7 +17,14 @@ export interface TourPlan {
   /** The one open spot. */ position: Position
 }
 
-function attempt(start: Pick[], pool: TourPlayer[], teams: PoolTeam[], crowd: string, position: Position) {
+function attempt(
+  start: Pick[],
+  pool: TourPlayer[],
+  teams: PoolTeam[],
+  crowd: string,
+  position: Position,
+  healthy: boolean,
+) {
   const byId = new Map(pool.map((p) => [p.player_id, p])),
     counts = new Map(teams.map((t) => [t.team, 0])),
     used = new Set(start.map((p) => p.player_id))
@@ -41,7 +48,7 @@ function attempt(start: Pick[], pool: TourPlayer[], teams: PoolTeam[], crowd: st
   let spare = SLOTS.length - 1 - start.length - teams.reduce((n, t) => n + owed(t.team), 0)
   if (spare < 0) return null
   for (const p of [...pool].sort((a, b) => b.season_points - a.season_points)) {
-    if (used.has(p.player_id) || p.injury_status || p.team === missing) continue
+    if (used.has(p.player_id) || (healthy && p.injury_status) || p.team === missing) continue
     const extra = !owed(p.team)
     if (extra && (!spare || counts.get(p.team)! >= MAX_PER_TEAM)) continue
     const slot = openSlot(p.position, [...picks, ...blocked])
@@ -61,10 +68,12 @@ export function planTour(picks: Pick[], pool: TourPlayer[], teams: PoolTeam[]): 
   const mine = picks.map((p) => pool.find((x) => x.player_id === p.player_id)?.team).filter((t) => t !== undefined),
     twice = mine.find((t, i) => mine.indexOf(t) !== i)
   // The visitor's own favorite is the funniest team to overdo.
-  for (const crowd of new Set([twice ?? mine[0], ...teams.map((t) => t.team)]))
-    for (const position of ['WR', 'RB', 'TE'] as const) {
-      const plan = crowd && attempt(picks, pool, teams, crowd, position)
-      if (plan) return plan
-    }
+  // Injured players only when there's no other way: late in a season, a lot of people are listed.
+  for (const healthy of [true, false])
+    for (const crowd of new Set([twice ?? mine[0], ...teams.map((t) => t.team)]))
+      for (const position of ['WR', 'RB', 'TE'] as const) {
+        const plan = crowd && attempt(picks, pool, teams, crowd, position, healthy)
+        if (plan) return plan
+      }
   return picks.length ? planTour([], pool, teams) : null
 }

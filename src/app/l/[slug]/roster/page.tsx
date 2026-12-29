@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { TeamRoster } from '@/components/league/team-roster'
 import { RosterBuilder } from '@/components/roster/roster-builder'
@@ -7,6 +8,7 @@ import { PaymentNotice } from '@/components/payments/payment-notice'
 import { Notice, PageHeader } from '@/components/ui/page'
 import { getBoard, getLeague, getMyPicks, getPool, getRoundTotals } from '@/lib/data/access'
 import { DEMO_HREF } from '@/lib/demo'
+import { TOUR_COOKIE } from '@/lib/tour-cookie'
 import type { Pick } from '@/lib/roster/validate'
 import type { BuilderPlayer } from '@/components/roster/roster-builder'
 export const metadata: Metadata = { title: 'Your Roster' }
@@ -14,7 +16,8 @@ export const metadata: Metadata = { title: 'Your Roster' }
 export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
   const { slug } = await params,
     v = await getLeague(slug),
-    year = v.league.year
+    year = v.league.year,
+    tourSeen = (await cookies()).has(TOUR_COOKIE)
   if (v.season.is_replay && !v.mine) {
     const [pool, totals, board] = await Promise.all([getPool(year), getRoundTotals(year), getBoard(slug)])
     return (
@@ -27,6 +30,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
           slug={slug}
           year={year}
           mode="practice"
+          tourSeen={tourSeen}
           teams={v.teams}
           pool={pool.map((p) => ({ ...p, actual: totals.get(p.player_id) ?? 0 })) as BuilderPlayer[]}
           draft={[]}
@@ -71,6 +75,7 @@ export default async function Page({ params }: PageProps<'/l/[slug]/roster'>) {
           slug={slug}
           year={year}
           mode="live"
+          tourSeen={tourSeen}
           unpaid={v.league.entry_fee_cents > 0 && !v.mine.paid}
           teams={v.teams}
           pool={pool as BuilderPlayer[]}

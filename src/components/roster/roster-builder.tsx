@@ -45,6 +45,7 @@ interface Props {
   slug: string
   year: number
   mode: 'live' | 'practice'
+  /** Blitz's tour has already opened by itself in this browser. */ tourSeen: boolean
   teams: BuilderTeam[]
   pool: BuilderPlayer[]
   draft: Pick[]
@@ -71,6 +72,7 @@ export function RosterBuilder({
   slug,
   year,
   mode,
+  tourSeen,
   teams,
   pool,
   draft,
@@ -99,7 +101,6 @@ export function RosterBuilder({
   const check = checkRoster(picks, players, teams),
     counts = new Map(check.teams.map((t) => [t.team, t]))
   const chosen = new Set(picks.map((p) => p.player_id)),
-    changed = submitted !== null && !sameRoster(picks, submitted),
     busy = status === 'submitting'
 
   // Drafts save themselves. One request at a time, newest last, so an old draft can never land on top of a newer one.
@@ -140,7 +141,8 @@ export function RosterBuilder({
     setPicks(next)
     setCleared(null)
     setError(null)
-    if (mode !== 'live') {
+    // The tour's roster isn't anybody's, so it's never saved.
+    if (mode !== 'live' || tour.step) {
       setStatus('idle')
       return
     }
@@ -149,9 +151,10 @@ export function RosterBuilder({
     window.clearTimeout(timer.current)
     timer.current = window.setTimeout(() => void flush(), DRAFT_DELAY)
   }
-  // Practice only for now: a live builder saves drafts, and the tour's roster isn't anybody's.
   const tour = useBuilderTour({
-    on: mode === 'practice',
+    live: mode === 'live',
+    seen: tourSeen,
+    settle: () => void flush(),
     ui: { picks, position, team, query, needOnly, view, checking },
     apply: (u) => {
       setPicks(u.picks)
@@ -168,6 +171,9 @@ export function RosterBuilder({
     players,
     teams,
   })
+  // What's theirs, whatever the tour has on the page.
+  const changed = submitted !== null && !sameRoster(tour.mine ?? picks, submitted),
+    sent = !tour.step && submitted !== null && !changed
   const add = (p: BuilderPlayer) => {
     if (tour.refuses('add', p)) return
     const slot = openSlot(p.position, picks)
@@ -182,7 +188,7 @@ export function RosterBuilder({
     setCleared(picks)
   }
   const submit = async () => {
-    if (!check.valid || mode === 'practice') {
+    if (!check.valid || mode === 'practice' || tour.step) {
       setChecking(true)
       return
     }
@@ -274,7 +280,7 @@ export function RosterBuilder({
           ))}
       </div>
 
-      {mode === 'practice' && <TourInvite onStart={tour.start} />}
+      {(mode === 'practice' || submitted === null) && <TourInvite onStart={tour.start} disabled={busy} />}
       <section aria-label="Playoff teams" data-tour="teams" className="mb-6">
         <div className="mb-2 flex items-baseline justify-between gap-4">
           <h2 className="display text-2xl">Cover every team</h2>
@@ -577,7 +583,7 @@ export function RosterBuilder({
           <div className="min-w-0" role="status">
             {check.valid ? (
               <p className="text-[14px] font-semibold text-win">
-                {mode === 'live' && submitted && !changed ? 'Submitted' : 'Ready to submit'}
+                {mode === 'live' && sent ? 'Submitted' : 'Ready to submit'}
               </p>
             ) : (
               <>
@@ -589,7 +595,7 @@ export function RosterBuilder({
                 </p>
               </>
             )}
-            {mode === 'live' && (status === 'saving' || status === 'saved') && (
+            {mode === 'live' && !tour.step && (status === 'saving' || status === 'saved') && (
               <p className="text-[12.5px] text-muted">{status === 'saving' ? 'Saving draft…' : 'Draft saved'}</p>
             )}
           </div>
@@ -597,7 +603,7 @@ export function RosterBuilder({
             type="button"
             data-tour="check-button"
             className="btn shrink-0"
-            disabled={busy || (check.valid && mode === 'live' && submitted !== null && !changed)}
+            disabled={busy || (check.valid && mode === 'live' && sent)}
             onClick={submit}
           >
             {busy
@@ -606,7 +612,7 @@ export function RosterBuilder({
                 ? 'Check My Score'
                 : !check.valid
                   ? 'Check My Roster'
-                  : submitted
+                  : submitted && !tour.step
                     ? 'Submit Changes'
                     : 'Submit Roster'}
           </button>
@@ -621,11 +627,17 @@ export function RosterBuilder({
         onTeam={(t) => show('ALL', t)}
         onPosition={(p) => show(p, null)}
       >
-        It would have scored <strong>{pts(score)} points</strong> in this postseason
-        {field?.length
-          ? `, good for ${field.filter((x) => x > score).length + 1} of ${field.length + 1} in the demo league`
-          : ''}
-        .
+        {mode === 'live' ? (
+          'On your real roster, that button sends it in. This one was only practice, so nothing was submitted.'
+        ) : (
+          <>
+            It would have scored <strong>{pts(score)} points</strong> in this postseason
+            {field?.length
+              ? `, good for ${field.filter((x) => x > score).length + 1} of ${field.length + 1} in the demo league`
+              : ''}
+            .
+          </>
+        )}
       </RosterCheck>
       <BuilderTourStop tour={tour} />
     </div>

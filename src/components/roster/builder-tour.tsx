@@ -5,7 +5,7 @@ import { STEPS } from './tour-steps'
 import type { BuilderTour } from './use-builder-tour'
 
 /** The way back in, for anyone who skipped it or wants to see it again. */
-export function TourInvite({ onStart }: { onStart: () => void }) {
+export function TourInvite({ onStart, disabled }: { onStart: () => void; disabled?: boolean }) {
   return (
     <div className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-border bg-surface p-3.5 sm:px-5">
       {/* eslint-disable-next-line @next/next/no-img-element -- a small local file at a fixed size */}
@@ -20,14 +20,14 @@ export function TourInvite({ onStart }: { onStart: () => void }) {
         <strong className="block text-[16px] text-text">New here?</strong>
         Let {HOST.name} show you how to build a roster. It takes about two minutes.
       </p>
-      <button type="button" className="btn btn-quiet max-sm:w-full" onClick={onStart}>
+      <button type="button" className="btn btn-accent max-sm:w-full" disabled={disabled} onClick={onStart}>
         Show Me How
       </button>
     </div>
   )
 }
 export function BuilderTourStop({ tour }: { tour: BuilderTour }) {
-  const { step, at, aside, c } = tour
+  const { step, at, aside, c, mine } = tour
   if (!step || at === null) return null
   const first = at === 0,
     last = at === STEPS.length - 1
@@ -55,6 +55,11 @@ export function BuilderTourStop({ tour }: { tour: BuilderTour }) {
               Skip The Tour
             </button>
           </>
+        ) : last && c.live ? (
+          // The practice roster goes no further in a real league. Their own comes back.
+          <button type="button" className="btn btn-accent" onClick={() => tour.end()}>
+            {mine?.length ? 'Back To My Roster' : 'Build My Own'}
+          </button>
         ) : last ? (
           <>
             <button type="button" className="btn btn-accent" onClick={() => tour.end('fresh')}>

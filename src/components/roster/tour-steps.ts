@@ -34,6 +34,7 @@ export interface TourContext {
   players: Map<string, BuilderPlayer>
   teams: BuilderTeam[]
   plan: TourPlan | null
+  /** In a real league, where the button submits and nothing from the tour may be saved. */ live: boolean
   nick: (team: string | null | undefined) => string
 }
 export interface TourStep {
@@ -196,7 +197,7 @@ export const STEPS: TourStep[] = [
     id: 'check',
     at: ['check-button'],
     say: () => 'Any time you can’t tell what’s wrong, hit this button. No judgment. Well, a little judgment.',
-    task: () => 'Tap Check My Score.',
+    task: (c) => `Tap Check My ${c.live ? 'Roster' : 'Score'}.`,
     done: (ui) => ui.checking,
     auto: () => ({ checking: true }),
     enter: () => ({ checking: false }),
@@ -257,9 +258,11 @@ export const STEPS: TourStep[] = [
   {
     id: 'ready',
     at: ['bar'],
-    say: () =>
-      `“Ready to submit” is what you want to see. In your real league, this is where you send your roster in. This one’s only practice, so you’ll get your score instead.`,
-    task: () => 'Tap Check My Score one more time.',
+    say: (c) =>
+      c.live
+        ? '“Ready to submit” is what you want to see. A roster you never submit scores nothing, and nobody wants that phone call. This one’s only practice, so go ahead and tap it. Nothing gets sent.'
+        : '“Ready to submit” is what you want to see. In your real league, this is where you send your roster in. This one’s only practice, so you’ll get your score instead.',
+    task: (c) => (c.live ? 'Tap Submit Roster.' : 'Tap Check My Score one more time.'),
     done: (ui) => ui.checking,
     auto: () => ({ checking: true }),
     enter: () => ({ ...players, team: null, position: 'ALL' }),
@@ -267,8 +270,8 @@ export const STEPS: TourStep[] = [
   {
     id: 'finish',
     at: ['check'],
-    say: () =>
-      `That roster is legal, and I’m taking full credit. Fill every spot, cover every team, never more than ${MAX_PER_TEAM} from one. Now go build your own. I’ll be in my trailer.`,
+    say: (c) =>
+      `That roster is legal, and I’m taking full credit. Fill every spot, cover every team, never more than ${MAX_PER_TEAM} from one. Now go build your own${c.live ? ', and don’t forget to submit it' : ''}. I’ll be in my trailer.`,
     enter: () => ({ checking: true }),
   },
 ]

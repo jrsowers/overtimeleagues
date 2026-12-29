@@ -515,8 +515,94 @@ test('until the seeds are locked in, everyone waits and can try the demo league'
   expect(errors).toEqual([])
   await audit(browser, player, ['http://demo.localhost:3101/'])
   await sql(`update seasons set teams_set_at = now(), first_kickoff = now() + interval '10 days' where year = 2026`)
+  // On the real site one cookie covers the demo too, but this browser needs the tour for the next test.
+  await player.context().clearCookies({ name: 'overtime-tour' })
   await player.goto(`${league}/roster`)
   await expect(player.getByText(says)).toHaveCount(0)
+})
+test('Blitz’s tour runs in a real league, and nothing in it is ever saved or submitted', async () => {
+  const tour = player.getByRole('dialog', { name: /^Tour with Blitz Kensington/ }),
+    at = (n: number) => expect(tour).toHaveAccessibleName(`Tour with Blitz Kensington, step ${n} of 17`),
+    next = () => tour.getByRole('button', { name: 'Next step' }).click(),
+    bar = player.locator('[data-tour="bar"]'),
+    saves: string[] = [],
+    mine = async () => (await sql(`select draft from entries where team_name = 'Pat Attack'`))[0].draft,
+    seen = async () => (await player.context().cookies()).filter((c) => c.name === 'overtime-tour')
+  const watch = (r: import('@playwright/test').Request) => {
+    if (r.method() === 'POST' && r.headers()['next-action']) saves.push(r.url())
+  }
+  /** Every step to the end, submitting included, stopping for pictures. */
+  const walk = async (shots?: string) => {
+    await tour.getByRole('button', { name: 'Show Me How' }).click()
+    for (let n = 2; n < 16; n++) {
+      await at(n)
+      if (n === 11) {
+        await expect(tour).toContainText('Tap Check My Roster.')
+        await player.waitForTimeout(600)
+        if (shots) await player.screenshot({ path: `test-results/tour-live-${shots}-11.png` })
+        await bar.getByRole('button', { name: 'Check My Roster' }).click()
+      } else await next()
+    }
+    await at(16)
+    await expect(tour).toContainText('Nothing gets sent.')
+    await player.waitForTimeout(600)
+    if (shots) await player.screenshot({ path: `test-results/tour-live-${shots}-16.png` })
+    await bar.getByRole('button', { name: 'Submit Roster' }).click()
+    await at(17)
+    await expect(player.locator('[data-tour="check"]')).toContainText('nothing was submitted')
+    await player.waitForTimeout(600)
+    if (shots) await player.screenshot({ path: `test-results/tour-live-${shots}-17.png` })
+    // A tab put away saves whatever is waiting. Nothing should be.
+    await player.evaluate(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+      document.dispatchEvent(new Event('visibilitychange'))
+      Reflect.deleteProperty(document, 'visibilityState')
+    })
+  }
+  player.on('request', watch)
+  // Opens by itself the first time, and the server's cookie remembers for over a year.
+  await at(1)
+  await expect.poll(async () => (await seen()).length).toBe(1)
+  const [cookie] = await seen()
+  expect(cookie.httpOnly).toBe(true)
+  expect(cookie.expires - Date.now() / 1000).toBeGreaterThan(390 * 86_400)
+  const before = await mine()
+  await walk('1280')
+  await tour.getByRole('button', { name: 'Build My Own' }).click()
+  await expect(tour).toHaveCount(0)
+  await expect(bar).toContainText('16 roster spots still open.')
+  await player.waitForTimeout(1200)
+  expect(saves).toEqual([])
+  expect(await mine()).toEqual(before)
+
+  await player.reload()
+  await expect(player.getByText('New here?')).toBeVisible()
+  await player.screenshot({ path: 'test-results/tour-live-banner.png' })
+  await player.waitForTimeout(900)
+  await expect(tour).toHaveCount(0)
+
+  // Someone partway through their own roster, who starts the tour before their last pick has even saved.
+  await player.setViewportSize({ width: 390, height: 844 })
+  await player.getByRole('button', { name: /^Add / }).first().click()
+  await player.getByRole('button', { name: 'Show Me How' }).click()
+  await at(1)
+  await expect.poll(async () => (await mine()).length).toBe(1)
+  const own = await mine()
+  expect(saves).toHaveLength(1)
+  await walk('390')
+  await tour.getByRole('button', { name: 'Back To My Roster' }).click()
+  await expect(bar).toContainText('15 roster spots still open.')
+  await player.waitForTimeout(1200)
+  expect(saves).toHaveLength(1)
+  expect(await mine()).toEqual(own)
+  expect(await sql('select * from entry_players')).toHaveLength(0)
+
+  // Their own picks save again as soon as the tour is over.
+  await player.getByRole('button', { name: 'Your roster 1/16' }).click()
+  await player.getByRole('button', { name: 'Clear selections' }).click()
+  await expect.poll(async () => (await mine()).length).toBe(0)
+  player.off('request', watch)
+  await player.setViewportSize({ width: 1280, height: 720 })
 })
 test('Blitz teaches the roster builder on the demo, by hand or with the arrows', async ({ browser }) => {
   const visit = async (width: number, height: number) => {
