@@ -77,7 +77,7 @@ export const MascotLegs = ({ color }: { color: string }) => (
     ))}
   </svg>
 )
-/** A team's whole character, standing still. `n` is its place in the joining order. */
+/** A team's whole character, standing still. `n` is its `entries.mascot`. */
 export const Mascot = ({ n, className = '' }: { n: number; className?: string }) => (
   <svg viewBox="0 0 48 58" className={`shrink-0 ${className}`} aria-hidden data-mascot={n}>
     <g

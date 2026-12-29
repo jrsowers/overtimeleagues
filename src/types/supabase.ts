@@ -92,6 +92,7 @@ export type Database = {
           id: string
           league_id: string
           manager_name: string
+          mascot: number
           paid: boolean
           paid_at: string | null
           paid_note: string | null
@@ -111,6 +112,7 @@ export type Database = {
           id?: string
           league_id: string
           manager_name: string
+          mascot?: number
           paid?: boolean
           paid_at?: string | null
           paid_note?: string | null
@@ -129,6 +131,7 @@ export type Database = {
           id?: string
           league_id?: string
           manager_name?: string
+          mascot?: number
           paid?: boolean
           paid_at?: string | null
           paid_note?: string | null

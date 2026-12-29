@@ -155,6 +155,30 @@ describe('join_league', () => {
     await expect(join('b@example.test', 'B')).rejects.toThrow('LOCKED')
     await db.exec(`update seasons set first_kickoff = now() + interval '5 days'`)
   })
+  it('deals each team a character for good, and passes on only the ones left behind', async () => {
+    const worn = async () =>
+      Object.fromEntries(
+        (
+          await q<{ team_name: string; mascot: number }>(
+            'select team_name, mascot from entries where league_id = $1 order by mascot',
+            [league],
+          )
+        ).map((e) => [e.team_name, e.mascot]),
+      )
+    await db.exec('begin')
+    for (const t of ['C', 'D', 'E']) await join(`${t}@example.test`, t)
+    expect(await worn()).toEqual({ P: 0, C: 1, D: 2, E: 3 })
+    await db.exec(`delete from entries where team_name = 'C'`)
+    expect(await worn()).toEqual({ P: 0, D: 2, E: 3 })
+    await join('f@example.test', 'F')
+    await join('g@example.test', 'G')
+    expect(await worn()).toEqual({ P: 0, F: 1, D: 2, E: 3, G: 4 })
+    // Several in one go, as the demo is loaded, and nobody can pick their own.
+    await db.exec(`insert into entries (league_id, manager_name, team_name, mascot)
+      select id, 'Filler', 'Filler ' || n, 0 from leagues, generate_series(1, 45) n`)
+    expect(Object.values(await worn())).toEqual(Array.from({ length: 50 }, (_, i) => i))
+    await db.exec('rollback')
+  })
   it('a league can be deleted before it starts, with everything in it', async () => {
     await db.exec('begin; delete from leagues')
     expect(await q('select * from entry_players')).toHaveLength(0)

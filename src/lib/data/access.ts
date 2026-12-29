@@ -9,7 +9,6 @@ import { LOCK_LEAD_MS, type Position } from '@/lib/season/config'
 import type { Stats } from '@/lib/scoring/rules'
 import { seasonLine } from '@/lib/scoring/season'
 import { isEligible, paymentsClosed } from '@/lib/payments/eligibility'
-import { dealMascots } from '@/lib/mascots'
 import { currentRound, seasonOver } from '@/lib/season/status'
 import { CLOSED } from '@/lib/league-closed'
 import { MAX_TEAMS, type Updates } from '@/lib/limits'
@@ -110,6 +109,7 @@ const publicEntry = (e: Entry) => ({
   id: e.id,
   team_name: e.team_name,
   manager_name: e.manager_name,
+  mascot: e.mascot,
   submitted: e.submitted_at !== null,
   paid: e.paid,
   created_at: e.created_at,
@@ -120,7 +120,6 @@ export const getBoard = cache(async (slug: string) => {
   const v = await getLeague(slug)
   if (!v.locked) return []
   const db = serviceClient(),
-    mascots = dealMascots(v.entries),
     entries =
       ok(
         await db.from('entries').select('*').eq('league_id', v.league.id).not('submitted_at', 'is', null),
@@ -129,7 +128,7 @@ export const getBoard = cache(async (slug: string) => {
   return loadBoard(
     db,
     v.league,
-    entries.filter((e) => isEligible(v.league, v.season, e)).map((e) => ({ ...e, mascot: mascots.get(e.id) ?? 0 })),
+    entries.filter((e) => isEligible(v.league, v.season, e)),
     v,
     v.round,
   )

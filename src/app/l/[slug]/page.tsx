@@ -7,6 +7,7 @@ import { Leaderboard } from '@/components/league/leaderboard'
 import { SeedsNotice } from '@/components/league/seeds-notice'
 import { ReplayIntro } from '@/components/league/week-intro'
 import { LiveRefresh } from '@/components/ui/live-refresh'
+import { Mascot } from '@/components/ui/mascot'
 import { Notice, PageHeader } from '@/components/ui/page'
 import { SectionHeader, StatTile } from '@/components/ui/primitives'
 import { getBoard, getLastSync, getLeague } from '@/lib/data/access'
@@ -191,12 +192,15 @@ async function Lobby({ slug }: { slug: string }) {
         <ul className="grid gap-x-8 sm:grid-cols-2">
           {v.entries.map((e) => (
             <li key={e.id} className="flex items-center justify-between gap-4 border-b border-border py-2.5">
-              <div className="min-w-0">
-                <div className="break-words font-semibold">
-                  {e.team_name}
-                  {e.id === v.mine?.id && <span className="font-normal text-muted"> (you)</span>}
+              <div className="flex min-w-0 items-center gap-3">
+                <Mascot n={e.mascot} className="w-9" />
+                <div className="min-w-0">
+                  <div className="break-words font-semibold">
+                    {e.team_name}
+                    {e.id === v.mine?.id && <span className="font-normal text-muted"> (you)</span>}
+                  </div>
+                  <div className="break-words text-[13px] text-muted">{e.manager_name}</div>
                 </div>
-                <div className="text-[13px] text-muted">{e.manager_name}</div>
               </div>
               {v.open &&
                 (e.submitted ? (

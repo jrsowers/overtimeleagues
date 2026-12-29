@@ -15,7 +15,7 @@ export interface BoardEntry {
   id: string
   team_name: string
   manager_name: string
-  /** Place in the joining order, which decides the character's colors. */ mascot?: number
+  /** The team's character (`mascotColors`). */ mascot?: number
 }
 export interface BoardInput {
   entries: BoardEntry[]

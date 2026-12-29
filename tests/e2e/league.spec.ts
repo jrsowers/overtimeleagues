@@ -932,11 +932,29 @@ test('someone who was removed cannot use the same link to come back', async ({ b
   await join()
   await crasher.waitForURL(/pay$/)
   await owner.goto(`${league}/tools`)
+  // Everyone has a character from the moment they join, and losing a team changes nobody else's.
+  const worn = async () => {
+    await player.goto(league)
+    const all: Record<string, string | null> = {}
+    for (const li of await player
+      .getByRole('listitem')
+      .filter({ has: player.locator('[data-mascot]') })
+      .all())
+      all[(await li.locator('.font-semibold').first().innerText()).replace(' (you)', '')] = await li
+        .locator('[data-mascot]')
+        .getAttribute('data-mascot')
+    return all
+  }
+  const before = await worn()
+  expect(Object.keys(before)).toEqual(expect.arrayContaining(['Pat Attack', 'Free Lunch', 'Crashers']))
+  expect(new Set(Object.values(before)).size).toBe(Object.keys(before).length)
   const row = owner.getByRole('listitem').filter({ hasText: 'Crashers' })
   await row.getByRole('button', { name: 'Remove' }).click()
   await row.getByRole('button', { name: 'Remove for good' }).click()
   await expect(row).toHaveCount(0)
   await owner.screenshot({ path: 'test-results/tools.png', fullPage: true })
+  delete before.Crashers
+  expect(await worn()).toEqual(before)
   expect((await crasher.goto(league))?.status()).toBe(404)
   await crasher.goto(invite)
   await join()
@@ -1231,6 +1249,14 @@ test('an unpaid team does not count after kickoff, until a late payment is confi
   await expect(owner.getByText('Payment recorded after kickoff')).toBeVisible()
   await player.reload()
   await expect(player.getByRole('row', { name: /Free Lunch/ })).toBeVisible()
+  // The same characters they were given when they joined.
+  for (const { team_name, mascot } of await sql(
+    `select team_name, mascot from entries where team_name in ('Pat Attack', 'Free Lunch')`,
+  ))
+    await expect(player.getByRole('row', { name: team_name }).locator('[data-mascot]')).toHaveAttribute(
+      'data-mascot',
+      String(mascot),
+    )
 })
 test('once the league starts, nobody can change a roster or a setting', async () => {
   const [{ id }] = await sql(`select id from entries where team_name = 'Pat Attack'`),

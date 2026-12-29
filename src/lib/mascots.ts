@@ -1,6 +1,7 @@
 /**
  * Every team keeps one look for the season, on the leaderboard and in the scramble: a helmet
- * color and a leg color, dealt in the order teams joined. No two teams in a league match.
+ * color and a leg color. The database deals each team its number as it joins (`entries.mascot`),
+ * the lowest one free in its league, so no two teams match and nobody's look ever changes.
  */
 export const MASCOT_COLORS = [
   '#f47321', // orange
@@ -39,11 +40,3 @@ export const mascotColors = (n: number) => {
     lap = Math.floor(n / size)
   return { helmet: MASCOT_COLORS[n % size], legs: MASCOT_COLORS[(n + lap * 2) % size] }
 }
-
-/** Each entry's place in the joining order. Pass every entry, eligible or not, so nobody's color depends on who paid. */
-export const dealMascots = (entries: { id: string; created_at: string }[]) =>
-  new Map(
-    [...entries]
-      .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at) || a.id.localeCompare(b.id))
-      .map((e, i) => [e.id, i]),
-  )
