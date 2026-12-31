@@ -1,4 +1,5 @@
 'use client'
+import { AgreeLine } from '@/components/agree-line'
 import { startTransition, useActionState, useEffect, useId, useRef, useState } from 'react'
 import { Minus, Plus } from 'lucide-react'
 import { createLeague, requestLeague } from '@/app/actions'
@@ -274,6 +275,7 @@ export function LeagueForm({
         <button className="btn mt-9 w-full !min-h-12 !text-[16px] sm:w-auto sm:!px-8" disabled={pending}>
           {approved ? (pending ? 'Creating…' : 'Create League') : 'Submit Request'}
         </button>
+        {!approved && <AgreeLine button="Submit Request" />}
       </form>
 
       {!approved && (

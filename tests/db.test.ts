@@ -284,6 +284,40 @@ describe('allow_try', () => {
     await db.exec(`update rate_limits set resets_at = now()`)
     expect(await go()).toBe(true)
   })
+  it('clears out old counts, as the privacy policy says', async () => {
+    await db.exec(
+      `insert into rate_limits (key, resets_at) values ('old', now() - interval '2 days'), ('recent', now() - interval '2 hours')`,
+    )
+    await db.query(`select allow_try('someone', 5, 60)`)
+    const keys = (await q<{ key: string }>(`select key from rate_limits`)).map((r) => r.key)
+    expect(keys).toContain('recent')
+    expect(keys).not.toContain('old')
+  })
+})
+describe('visit counts', () => {
+  const count = (ad: string, steps: string[]) => db.query(`select count_visit($1, $2)`, [ad, JSON.stringify(steps)]),
+    totals = async () => (await q<{ r: Record<string, unknown>[] }>(`select admin_visits() r`))[0].r
+  it('adds up each ad and step, and forgets after 90 days', async () => {
+    await count('f1', ['visit', 'builder'])
+    await count('f1', ['visit'])
+    await count('', ['visit'])
+    await db.exec(`insert into visit_counts (day, ad, step, n) values (current_date - 100, 'ancient', 'visit', 9)`)
+    expect(await totals()).toEqual([
+      { ad: 'f1', visit: 2, builder: 1, score: 0, form: 0, asked: 0 },
+      { ad: '', visit: 1, builder: 0, score: 0, form: 0, asked: 0 },
+    ])
+  })
+  it('refuses a step or a name it does not know, and lumps made-up ads together', async () => {
+    await expect(count('f1', ['paid'])).rejects.toThrow('violates check')
+    await expect(count('<b>', ['visit'])).rejects.toThrow('violates check')
+    for (let i = 0; i < 110; i++) await count(`junk-${i}`, ['visit'])
+    const rows = await totals()
+    expect(rows.length).toBeLessThanOrEqual(101)
+    expect(rows.find((r) => r.ad === 'other')).toMatchObject({ visit: 12 })
+    await count('f1', ['visit'])
+    expect((await totals()).find((r) => r.ad === 'f1')).toMatchObject({ visit: 3 })
+    await db.exec(`delete from visit_counts`)
+  })
 })
 describe('browser keys', () => {
   it('can read and call nothing', async () => {
@@ -298,6 +332,8 @@ describe('browser keys', () => {
       await expect(submit(legalRoster())).rejects.toThrow('permission denied')
       await expect(db.query(`select join_league('x', null, 'x', 'x')`)).rejects.toThrow('permission denied')
       await expect(db.query(`select allow_try('x', 1, 1)`)).rejects.toThrow('permission denied')
+      await expect(db.query(`select count_visit('x', '[]')`)).rejects.toThrow('permission denied')
+      await expect(db.query(`select admin_visits()`)).rejects.toThrow('permission denied')
       await expect(db.query('select admin_leagues(2026)')).rejects.toThrow('permission denied')
       await expect(db.query('select super_admin_emails()')).rejects.toThrow('permission denied')
       await expect(db.query('select * from league_requests')).rejects.toThrow('permission denied')

@@ -8,6 +8,10 @@
 
 3. **Watch the email limit in the week of January 10.** Every new person needs one sign-in email, and the free plan sends 100 a day. If more than about 80 people could join in one day, upgrade Resend first. An upgrade also closes the one nuisance I couldn't fix for free: someone determined, on several internet connections, could use up the day's sign-in emails.
 
+4. **Read `/privacy` and `/terms` before running ads.** I wrote both from what the code does, and no lawyer has seen them. Check three choices: the minimum age is 13, and 18 for running a league or paying an entry fee; you're named as the person who runs the site; and people can ask for their information to be deleted by email, which you'd do by hand.
+
+5. **Ask Reddit about its gambling policy first.** It names fantasy sports, and your leagues can have entry fees.
+
 ## Decisions I made that you can change
 
 | Decision                       | What I chose                                                                                     | Where                                   |

@@ -45,6 +45,7 @@ import {
   TEAM_LIMITS,
 } from '@/lib/limits'
 import { saveRecapEmails } from '@/lib/data/recap-emails'
+import { countAsked } from '@/lib/data/visits'
 import { cleanLine, readable } from '@/lib/clean-text'
 import { CLOSED, STARTED } from '@/lib/league-closed'
 import { tooMany } from '@/lib/rate-limit'
@@ -207,6 +208,8 @@ export async function requestLeague(_: FormState, form: FormData): Promise<FormS
       await tellSuperAdmin(row, token)
       await sendReceipt(row)
     })
+  // Signed-in people aren’t counted, as the privacy policy says.
+  if (token && !viewer) await countAsked((await headers()).get('host') ?? '')
   revalidatePath('/admin')
   return { notice: 'saved' }
 }

@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { serviceClient } from '@/lib/supabase/server'
 import { ok, readAll } from '@/lib/sync/run'
 import type { Updates } from '@/lib/limits'
+import type { VisitStep } from '@/lib/visit'
 import { requireViewer } from './access'
 
 export interface AdminLeague {
@@ -19,6 +20,8 @@ export interface AdminLeague {
   teams: number
   rosters: number
 }
+/** One ad's totals over the last 90 days. A blank name is everyone who came another way. */
+export type AdVisits = { ad: string } & Record<VisitStep, number>
 export async function requireSuperAdmin() {
   const viewer = await requireViewer('/admin')
   if (!viewer.isSuperAdmin) notFound()
@@ -37,16 +40,18 @@ export async function getAdminData() {
         .maybeSingle(),
       'season',
     ),
-    [requests, leagues] = await Promise.all([
+    [requests, leagues, visits] = await Promise.all([
       readAll(
         (a, b) => db.from('league_requests').select('*').order('created_at').order('email').range(a, b),
         'requests',
       ),
       season ? db.rpc('admin_leagues', { p_year: season.year }) : null,
+      db.rpc('admin_visits'),
     ])
   return {
     year: season?.year ?? null,
     requests,
+    visits: (ok(visits, 'visits') ?? []) as unknown as AdVisits[],
     leagues: ((leagues && ok(leagues, 'admin leagues')) ?? []) as unknown as AdminLeague[],
   }
 }

@@ -7,6 +7,7 @@ import { Logo } from '@/components/brand/logo'
 import { signOut } from '@/app/actions'
 import { DEMO_HREF, DEMO_PAGE, DEMO_SITE, DEMO_SLUG } from '@/lib/demo'
 import { LeagueSwitcher, type SwitchLeague } from './league-switcher'
+import { SITE_LINKS } from '@/components/site-links'
 import { leagueNav } from './nav-items'
 
 /** The main site's address, for links out of a demo that lives at its own. */
@@ -185,6 +186,13 @@ function Items({
             Sign in
           </Link>
         )}
+        <div className="flex">
+          {SITE_LINKS.filter(([href]) => href !== '/feedback').map(([href, label]) => (
+            <Link key={href} href={`${outOf(slug)}${href}`} className={quiet}>
+              {label}
+            </Link>
+          ))}
+        </div>
       </div>
     </>
   )

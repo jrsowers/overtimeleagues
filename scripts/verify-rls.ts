@@ -23,6 +23,7 @@ const TABLES = [
   'league_requests',
   'league_updates',
   'update_emails',
+  'visit_counts',
 ]
 async function main() {
   let bad = 0
@@ -47,6 +48,8 @@ async function main() {
     ['super_admin_emails', {}],
     ['user_for_email', { p_email: 'x' }],
     ['league_lock_at', { p_league: nil }],
+    ['count_visit', { p_ad: 'x', p_steps: [] }],
+    ['admin_visits', {}],
     ['trigger_sync', {}],
   ] as const) {
     const { error } = await open.rpc(fn, args)
@@ -55,7 +58,7 @@ async function main() {
       console.log(`OPEN   ${fn}(): ${error?.code ?? 'allowed'}`)
     }
   }
-  console.log(bad ? `${bad} problem(s)` : `closed: ${TABLES.length} tables and 11 functions`)
+  console.log(bad ? `${bad} problem(s)` : `closed: ${TABLES.length} tables and 13 functions`)
   process.exit(bad ? 1 : 0)
 }
 main()

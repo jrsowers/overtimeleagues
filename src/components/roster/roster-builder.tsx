@@ -6,6 +6,7 @@ import { saveRoster } from '@/app/actions'
 import { PlayerHeadshot, TeamLogo } from '@/components/ui/player-headshot'
 import { Notice } from '@/components/ui/page'
 import { Tag } from '@/components/ui/primitives'
+import { countStep } from '@/components/visit-counter'
 import { fmtDateTime, pts } from '@/lib/format'
 import { SEASON_COLUMNS } from '@/lib/scoring/season'
 import { checkRoster, openSlot, rosterTodo, type Pick, type PoolPlayer } from '@/lib/roster/validate'
@@ -189,6 +190,7 @@ export function RosterBuilder({
   }
   const submit = async () => {
     if (!check.valid || mode === 'practice' || tour.step) {
+      if (check.valid && mode === 'practice' && !tour.step) countStep('score')
       setChecking(true)
       return
     }

@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Logo } from '@/components/brand/logo'
 import { IntroVideo } from '@/components/intro-video'
+import { SiteFooter } from '@/components/site-links'
 import { Gridiron } from '@/components/ui/gridiron'
 import { getViewer } from '@/lib/data/access'
 
@@ -72,6 +73,7 @@ export default async function Home() {
           ))}
         </ol>
       </div>
+      <SiteFooter className="relative text-[#c9d6ee]" />
     </main>
   )
 }

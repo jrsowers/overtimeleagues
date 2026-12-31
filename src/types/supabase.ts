@@ -610,6 +610,13 @@ export type Database = {
         Update: { created_at?: string; email?: string; name?: string; notified_at?: string | null }
         Relationships: []
       }
+      visit_counts: {
+        Row: { ad: string; day: string; n: number; step: string }
+        ComputedFields: never
+        Insert: { ad: string; day: string; n?: number; step: string }
+        Update: { ad?: string; day?: string; n?: number; step?: string }
+        Relationships: []
+      }
       removed_members: {
         Row: { league_id: string; removed_at: string; user_id: string }
         ComputedFields: never
@@ -719,6 +726,8 @@ export type Database = {
       claim_update_emails: { Args: { p_cap: number; p_only?: string }; Returns: Json }
       user_for_email: { Args: { p_email: string }; Returns: string | null }
       super_admin_emails: { Args: Record<PropertyKey, never>; Returns: Json }
+      count_visit: { Args: { p_ad: string; p_steps: Json }; Returns: boolean }
+      admin_visits: { Args: Record<PropertyKey, never>; Returns: Json }
       allow_try: { Args: { p_key: string; p_limit: number; p_seconds: number }; Returns: boolean }
       join_league: {
         Args: { p_code: string; p_manager: string; p_team: string; p_user: string }

@@ -1,6 +1,7 @@
 'use client'
 import { startTransition, useActionState } from 'react'
 import { confirmLink, restartSignIn, sendLink, verifyCode, type FormState } from '@/app/actions'
+import { AgreeLine } from '@/components/agree-line'
 import { ActionForm, Field } from '@/components/ui/form'
 import { Notice } from '@/components/ui/page'
 
@@ -53,6 +54,7 @@ export function LoginForm({ next, sentTo }: { next: string; sentTo?: string }) {
         <button className="btn w-full" disabled={pending}>
           {pending ? 'Sending…' : 'Send Me A Sign In Link'}
         </button>
+        <AgreeLine button="Send Me A Sign In Link" />
       </form>
     )
   return (

@@ -193,6 +193,8 @@ test('starting a league takes a request, and only the Super Admin can approve it
       await p.getByLabel('Other Way To Pay').fill('Pay me at the party')
       await p.getByRole('radio', { name: 'No' }).check()
     }
+  // They came from an ad, and it gets the credit for whatever they go on to do.
+  await p.goto('/?utm_source=reddit&utm_content=b3-helmet-couch')
   await ask('Owner@Example.test', 'javascript:alert(1) or instagram.com/olly.')
   // The questions about money and a team only show when they apply.
   await p.getByLabel('Free Or Paid?').selectOption('Free')
@@ -258,6 +260,11 @@ test('starting a league takes a request, and only the Super Admin can approve it
   await p.getByLabel('Number Of Teams Playing').fill('10')
   await submit(p)
   await expect(p.getByText('Your request is in.')).toBeVisible()
+  expect(await sql(`select step, n from visit_counts where ad = 'b3-helmet-couch' order by step`)).toEqual([
+    { step: 'asked', n: 1 },
+    { step: 'form', n: 1 },
+    { step: 'visit', n: 1 },
+  ])
   await owner.goto('/start')
   await expect(owner.getByText('Your request is in.')).toBeVisible()
   // Only the address's proven owner can correct a request that is waiting.
@@ -548,6 +555,48 @@ test('until the seeds are locked in, everyone waits and can try the demo league'
   await player.goto(`${league}/roster`)
   await expect(player.getByText(says)).toHaveCount(0)
 })
+test('every page leads to the privacy policy and terms', async ({ browser }) => {
+  const p = await (await browser.newContext()).newPage()
+  for (const [name, to, title] of [
+    ['Privacy', '/privacy', 'Privacy Policy'],
+    ['Terms', '/terms', 'Terms of Service'],
+  ]) {
+    for (const from of ['/', '/login']) {
+      await p.goto(from)
+      await p.getByRole('link', { name, exact: true }).click()
+      await expect(p).toHaveURL(new RegExp(`${to}$`))
+      await expect(p.getByRole('heading', { name: title })).toBeVisible()
+    }
+    // The demo's menu sits behind Blitz at first, so look at where its link goes instead of tapping it.
+    await p.goto('http://demo.localhost:3101/')
+    await expect(p.locator(`nav[aria-label="Primary"] a[href="http://localhost:3101${to}"]`)).toHaveText(name)
+  }
+  await p.context().close()
+})
+test('visits are counted once per ad, with nothing about the person', async ({ browser }) => {
+  const counts = (ad: string) => sql(`select step, n from visit_counts where ad = '${ad}' order by step`),
+    ad = '?utm_source=reddit&utm_medium=paid_social&utm_content=f1-spreadsheet',
+    p = await (await browser.newContext()).newPage()
+  await p.goto(`http://demo.localhost:3101/${ad}`, { waitUntil: 'networkidle' })
+  await p.reload({ waitUntil: 'networkidle' })
+  const once = [
+    { step: 'builder', n: 1 },
+    { step: 'visit', n: 1 },
+  ]
+  expect(await counts('f1-spreadsheet')).toEqual(once)
+  const [cookie] = (await p.context().cookies()).filter((c) => c.name === 'overtime-visit')
+  expect(cookie).toMatchObject({ value: 'f1-spreadsheet.01', httpOnly: true })
+  // A browser that asks not to be tracked is left alone.
+  const shy = await (await browser.newContext({ extraHTTPHeaders: { 'sec-gpc': '1' } })).newPage()
+  await shy.goto(`/${ad}`, { waitUntil: 'networkidle' })
+  expect(await counts('f1-spreadsheet')).toEqual(once)
+  expect((await shy.context().cookies()).filter((c) => c.name === 'overtime-visit')).toEqual([])
+  // Nor can a page claim the last step, which only a real request counts.
+  const r = await p.request.post('/api/visit', { data: { step: 'asked', ad: 'f1-spreadsheet' } })
+  expect(r.status()).toBe(204)
+  expect(await counts('f1-spreadsheet')).toEqual(once)
+  await Promise.all([p.context().close(), shy.context().close()])
+})
 test('Blitz’s tour runs in a real league, and nothing in it is ever saved or submitted', async () => {
   const tour = player.getByRole('dialog', { name: /^Tour with Blitz Kensington/ }),
     at = (n: number) => expect(tour).toHaveAccessibleName(`Tour with Blitz Kensington, step ${n} of 17`),
@@ -809,6 +858,7 @@ test('the Super Admin can step into any league', async () => {
     await expect(admin.getByText('You don’t run this league.')).toBeVisible()
   }
   await admin.goto('/admin')
+  await expect(admin.getByRole('listitem').filter({ hasText: 'b3-helmet-couch' })).toContainText('Asked for a league1')
   const row = admin.getByRole('listitem').filter({ hasText: 'Test League' })
   await expect(row.getByText('owner@example.test')).toBeVisible()
   await row.getByRole('button', { name: 'Use Claude' }).click()
@@ -1139,7 +1189,16 @@ test('pages before lock fit every screen', async ({ browser }) => {
   )
   // Two at a time: the stand-in database answers one question at a time, and more than this times out.
   await Promise.all([
-    audit(browser, guest, ['/', '/intro', '/login', '/start', '/feedback', `/request/${review_token}?do=approve`]),
+    audit(browser, guest, [
+      '/',
+      '/intro',
+      '/login',
+      '/start',
+      '/feedback',
+      '/privacy',
+      '/terms',
+      `/request/${review_token}?do=approve`,
+    ]),
     audit(browser, owner, ['/start', `${league}/tools`, `${league}/settings`]),
   ])
   await Promise.all([

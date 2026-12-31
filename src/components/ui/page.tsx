@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { Logo } from '@/components/brand/logo'
+import { SiteFooter } from '@/components/site-links'
 import { FieldBackdrop } from './field-backdrop'
 import { Eyebrow } from './primitives'
 
@@ -52,6 +53,7 @@ export function PlainShell({
       <main className={`mx-auto w-full flex-1 px-4 py-8 sm:px-6 sm:py-12 ${narrow ? 'max-w-xl' : 'max-w-5xl'}`}>
         {children}
       </main>
+      <SiteFooter className="border-t border-border text-muted" />
     </div>
   )
 }

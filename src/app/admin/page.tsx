@@ -5,6 +5,7 @@ import { RequestDetails } from '@/components/league/request-details'
 import { ActionForm, Submit } from '@/components/ui/form'
 import { PlainShell } from '@/components/ui/page'
 import { SectionHeader, Tag } from '@/components/ui/primitives'
+import { VisitTable } from '@/components/league/visit-table'
 import { getAdminData } from '@/lib/data/admin'
 import { money } from '@/lib/format'
 import { MAX_RUN } from '@/lib/limits'
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: 'Super Admin', robots: { index: false
 const UPDATES = { auto: 'Automatic updates only', manual: 'Manual updates only', both: 'Both kinds of updates' }
 
 export default async function Page() {
-  const { year, requests, leagues } = await getAdminData(),
+  const { year, requests, leagues, visits } = await getAdminData(),
     of = (status: string) => requests.filter((r) => r.status === status),
     waiting = of('pending'),
     runs = (email: string) => leagues.filter((l) => l.manager_email?.toLowerCase() === email).length
@@ -89,6 +90,8 @@ export default async function Page() {
             ))}
           </ul>
         </section>
+
+        <VisitTable rows={visits} />
 
         <section>
           <SectionHeader title={`Approved to run leagues (${of('approved').length})`} />
