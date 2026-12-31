@@ -19,8 +19,8 @@ async function person(browser: Browser, email: string, start = '/') {
   if (start !== '/') await page.getByRole('link', { name: 'Continue with email' }).click()
   await page.getByLabel('Email').fill(email)
   await page.getByRole('button', { name: 'Send Me A Sign In Link' }).click()
-  await page.getByLabel('Or enter the code').fill('246810')
-  await page.getByRole('button', { name: 'Sign in' }).click()
+  await page.getByLabel('Six-digit code').fill('246810')
+  await page.getByRole('button', { name: 'Sign In', exact: true }).click()
   await page.waitForURL((u) => !u.pathname.startsWith('/login'))
   return page
 }
@@ -1366,7 +1366,7 @@ test('sign-in links wait for a tap, and bad ones or off-site returns go nowhere'
   const p = await (await browser.newContext()).newPage()
   await p.goto('/auth/confirm?token_hash=expired-token-hash-000000&next=/rules')
   await p.getByRole('button', { name: 'Finish signing in' }).click()
-  await expect(p.getByText('has expired or was already used')).toBeVisible()
+  await expect(p.getByText('That link is from an older email, or it was already used.')).toBeVisible()
   await p.goto(
     `/auth/confirm?token_hash=${encodeURIComponent('valid-token-hash-for:link@example.test')}&next=${encodeURIComponent('/.//evil.example')}`,
   )
@@ -1374,20 +1374,69 @@ test('sign-in links wait for a tap, and bad ones or off-site returns go nowhere'
   await expect(p.getByRole('heading', { name: 'Your Leagues' })).toBeVisible()
   expect(new URL(p.url()).host).toBe('localhost:3101')
 })
+test('an old link, or asking twice, never leaves anyone stuck', async ({ browser }) => {
+  const c = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true }),
+    p = await c.newPage(),
+    email = 'hurry@example.test',
+    signIn = p.getByRole('button', { name: 'Sign In', exact: true })
+  await p.goto('/login?next=/rules')
+  await p.getByLabel('Email').fill(email)
+  await p.getByRole('button', { name: 'Send Me A Sign In Link' }).click()
+  await expect(p.getByText(`We emailed ${email}`)).toBeVisible()
+  await p.screenshot({ path: 'test-results/sign-in-code.png', fullPage: true })
+
+  // The button in an older email. The newest email's code works right there, with the address already filled in.
+  await p.goto('/auth/confirm?token_hash=expired-token-hash-000000&next=/rules')
+  await p.getByRole('button', { name: 'Finish signing in' }).click()
+  await expect(p.getByText('That link is from an older email')).toBeVisible()
+  await expect(p.getByLabel('Email')).toHaveValue(email)
+  await p.screenshot({ path: 'test-results/sign-in-old-link.png', fullPage: true })
+  await p.getByLabel('Six-digit code').fill('111111')
+  await signIn.click()
+  await expect(p.getByText('That code didn’t work.')).toBeVisible()
+
+  // Coming back to the sign-in page keeps the code box, and asking again too soon keeps it as well.
+  await p.getByRole('link', { name: 'Get a new email' }).click()
+  await expect(p.getByLabel('Six-digit code')).toBeVisible()
+  await p.getByRole('button', { name: 'Send A New Email' }).click()
+  await expect(p.getByText('that email still works')).toBeVisible()
+  await p.screenshot({ path: 'test-results/sign-in-too-soon.png', fullPage: true })
+  await p.getByRole('button', { name: 'Use Another Address' }).click()
+  await expect(p.getByLabel('Six-digit code')).toHaveCount(0)
+  await p.reload()
+  await p.getByLabel('Email').fill(email)
+  await p.getByRole('button', { name: 'Send Me A Sign In Link' }).click()
+  await expect(p.getByText('that email still works')).toBeVisible()
+  await p.goto('/auth/confirm?token_hash=expired-token-hash-000000&next=/rules')
+  await p.getByRole('button', { name: 'Finish signing in' }).click()
+  await audit(browser, p, [
+    '/login',
+    '/auth/confirm?error_code=otp_expired',
+    '/auth/confirm?token_hash=expired-token-hash-000000',
+  ])
+  await p.getByLabel('Six-digit code').fill('246 810')
+  await signIn.click()
+  await expect(p).toHaveURL(/3101\/rules$/)
+  // Signed in, and the address is forgotten. A second tap on a used link just carries on.
+  expect((await c.cookies()).some((x) => x.name === 'overtime-sign-in')).toBe(false)
+  await p.goto('/auth/confirm?token_hash=expired-token-hash-000000&next=/rules')
+  await p.getByRole('button', { name: 'Finish signing in' }).click()
+  await expect(p).toHaveURL(/3101\/rules$/)
+})
 test('the stock email link signs in the browser that asked, and no other', async ({ browser }) => {
   const link = `/auth/confirm?code=${encodeURIComponent('valid-code-for:stock@example.test')}&next=/rules`
   const asked = await (await browser.newContext()).newPage()
   await asked.goto('/login')
   await asked.getByLabel('Email').fill('stock@example.test')
   await asked.getByRole('button', { name: 'Send Me A Sign In Link' }).click()
-  await expect(asked.getByText('for your sign-in link')).toBeVisible()
+  await expect(asked.getByText('We emailed stock@example.test')).toBeVisible()
   const other = await (await browser.newContext()).newPage()
   await other.goto(link)
   await other.getByRole('button', { name: 'Finish signing in' }).click()
   await expect(other.getByText('opened in a different browser')).toBeVisible()
   await asked.goto(link)
   await asked.getByRole('button', { name: 'Finish signing in' }).click()
-  await expect(asked).toHaveURL(/\/rules$/)
+  await expect(asked).toHaveURL(/3101\/rules$/)
 })
 test('each recap is emailed once, survives a spent quota, and can be stopped', async ({ browser, request }) => {
   await sql(`insert into recaps (league_id, round, title, summary, body, source)

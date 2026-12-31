@@ -2,7 +2,7 @@
 /** All writes. Each action works out who is asking and whether they may, before touching anything. */
 import { randomBytes, randomUUID } from 'node:crypto'
 import { revalidatePath } from 'next/cache'
-import { headers } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { z } from 'zod'
@@ -52,6 +52,7 @@ import { serviceClient, sessionClient } from '@/lib/supabase/server'
 import { checkRoster, type PoolPlayer } from '@/lib/roster/validate'
 import { SLOTS } from '@/lib/season/config'
 import { safeNext } from '@/lib/safe-next'
+import { justEmailed, OLD_LINK, SIGN_IN_COOKIE, SIGN_IN_COOKIE_AGE } from '@/lib/sign-in'
 import { fmtDateTime, fromEasternInput, readDollars } from '@/lib/format'
 import { parseMethods, RECORDED_AS } from '@/lib/payments/methods'
 import { PRIZE_SPLITS, prizeSplit, readSplit } from '@/lib/scoring/standings'
@@ -406,7 +407,7 @@ export async function sendLink(_: FormState, form: FormData): Promise<FormState>
     email: email.data,
     options: { emailRedirectTo: `${origin}/auth/confirm?next=${encodeURIComponent(safeNext(form.get('next')))}` },
   })
-  if (error) {
+  if (error && !justEmailed(error)) {
     console.error('sign-in email failed:', error.code ?? error.message)
     return {
       email: email.data,
@@ -416,37 +417,83 @@ export async function sendLink(_: FormState, form: FormData): Promise<FormState>
           : 'We could not send that email. Try again in a moment.',
     }
   }
-  return { email: email.data, notice: 'sent' }
+  const store = await cookies()
+  store.set(SIGN_IN_COOKIE, email.data, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.VERCEL === '1',
+    path: '/',
+    maxAge: SIGN_IN_COOKIE_AGE,
+  })
+  return error
+    ? {
+        email: email.data,
+        notice: 'sent',
+        error: 'We emailed you less than a minute ago, and that email still works. Wait a minute to get another.',
+      }
+    : { email: email.data, notice: 'sent' }
+}
+/** Goes back to asking for an email address. */
+export async function restartSignIn(): Promise<FormState> {
+  ;(await cookies()).delete(SIGN_IN_COOKIE)
+  return {}
+}
+/** Supabase gives one answer for a link or code that is old, used or wrong. Anything else is our trouble, not theirs. */
+const refused = (kind: string, e: { code?: string; message: string }, old: string) => {
+  console.error(`sign-in ${kind} refused:`, e.code ?? e.message)
+  return e.code === 'otp_expired' ? old : 'Something went wrong on our end. Wait a moment and try again.'
+}
+async function signedIn(form: FormData): Promise<never> {
+  await setUpAfterSignIn()
+  ;(await cookies()).delete(SIGN_IN_COOKIE)
+  redirect(safeNext(form.get('next')))
 }
 export async function verifyCode(_: FormState, form: FormData): Promise<FormState> {
   const p = z
-    .object({ email: z.email(), token: z.string().regex(/^\d{6,10}$/, 'Enter the code from the email.') })
-    .safeParse({ email: form.get('email'), token: String(form.get('token') ?? '').replace(/\s/g, '') })
+    .object({
+      email: z.email('Enter the email address we sent the code to.'),
+      token: z.string().regex(/^\d{6,10}$/, 'Enter the code from the email.'),
+    })
+    .safeParse({
+      email: String(form.get('email') ?? '')
+        .trim()
+        .toLowerCase(),
+      token: String(form.get('token') ?? '').replace(/\s/g, ''),
+    })
   if (!p.success) return { error: first(p.error), email: String(form.get('email') ?? ''), notice: 'sent' }
   // Six digits can be guessed, given enough tries. The link in the email still works.
-  if ((await tooMany('code', 40, HOUR)) || (await tooMany('code-for', 10, HOUR, p.data.email.toLowerCase())))
-    return { error: 'Too many tries. Use the link in the email instead.', email: p.data.email, notice: 'sent' }
+  if ((await tooMany('code', 40, HOUR)) || (await tooMany('code-for', 10, HOUR, p.data.email)))
+    return { error: 'Too many tries. Use the button in the email instead.', email: p.data.email, notice: 'sent' }
   const { error } = await (await sessionClient()).auth.verifyOtp({ ...p.data, type: 'email' })
-  if (error) return { error: 'That code is wrong or has expired.', email: p.data.email, notice: 'sent' }
-  await setUpAfterSignIn()
-  redirect(safeNext(form.get('next')))
+  if (error)
+    return {
+      error: refused(
+        'code',
+        error,
+        'That code didn’t work. Only the code in the newest email from us does, for one hour.',
+      ),
+      email: p.data.email,
+      notice: 'sent',
+    }
+  return signedIn(form)
 }
 export async function confirmLink(_: FormState, form: FormData): Promise<FormState> {
   const auth = (await sessionClient()).auth
   const token = z.string().min(20).max(200).safeParse(form.get('token_hash'))
+  let error: string | null = null
   if (token.success) {
-    const { error } = await auth.verifyOtp({ token_hash: token.data, type: 'email' })
-    if (error) return { error: 'This sign-in link has expired or was already used.' }
+    const r = await auth.verifyOtp({ token_hash: token.data, type: 'email' })
+    if (r.error) error = refused('link', r.error, OLD_LINK)
   } else {
     // Supabase's stock email sends a code that only the browser that asked for it can redeem.
     const code = z.string().min(8).max(200).safeParse(form.get('code'))
     if (!code.success) return { error: 'This sign-in link is not valid.' }
-    const { error } = await auth.exchangeCodeForSession(code.data)
-    if (error)
-      return { error: 'This link has expired, or was opened in a different browser from the one you asked on.' }
+    if ((await auth.exchangeCodeForSession(code.data)).error)
+      error = 'This link has expired, or was opened in a different browser from the one you asked on.'
   }
-  await setUpAfterSignIn()
-  redirect(safeNext(form.get('next')))
+  // A second tap finds the link used by the first one, and that person is already in.
+  if (error && !(await getViewer())) return { error }
+  return signedIn(form)
 }
 export async function signOut() {
   await (await sessionClient()).auth.signOut()

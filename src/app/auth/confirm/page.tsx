@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
-import { confirmLink } from '@/app/actions'
-import { ActionForm } from '@/components/ui/form'
-import { Notice, PlainShell } from '@/components/ui/page'
+import { ConfirmForm } from '@/components/login-form'
+import { PlainShell } from '@/components/ui/page'
 import { safeNext } from '@/lib/safe-next'
+import { OLD_LINK, SIGN_IN_COOKIE } from '@/lib/sign-in'
 export const metadata: Metadata = { title: 'Finish signing in', referrer: 'no-referrer', robots: { index: false } }
 
 /**
@@ -19,20 +20,16 @@ export default async function Page({
   return (
     <PlainShell>
       <h1 className="display mb-4 text-[44px]">You’re almost in</h1>
-      {token_hash || code ? (
-        <ActionForm action={confirmLink} submit="Finish signing in">
-          <p className="text-[15px] text-muted">Tap the button to sign in on this device.</p>
-          <input type="hidden" name={token_hash ? 'token_hash' : 'code'} value={token_hash ?? code} />
-          <input type="hidden" name="next" value={safeNext(next)} />
-        </ActionForm>
-      ) : (
-        <Notice tone="error">
-          {error_code ? 'This sign-in link has expired or was already used.' : 'This sign-in link is incomplete.'}
-        </Notice>
-      )}
+      <ConfirmForm
+        name={token_hash ? 'token_hash' : 'code'}
+        value={token_hash ?? code}
+        next={safeNext(next)}
+        sentTo={(await cookies()).get(SIGN_IN_COOKIE)?.value}
+        failed={token_hash || code ? undefined : error_code ? OLD_LINK : 'This sign-in link is incomplete.'}
+      />
       <p className="mt-6 text-[14px]">
         <Link href="/login" className="tap-target inline-flex items-center text-brand underline">
-          Get a new link
+          Get a new email
         </Link>
       </p>
     </PlainShell>

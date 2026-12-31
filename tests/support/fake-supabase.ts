@@ -16,7 +16,8 @@ const b64 = (o: unknown) => Buffer.from(JSON.stringify(o)).toString('base64url')
 
 async function main() {
   const { db } = await testDb(),
-    tokens = new Map<string, string>()
+    tokens = new Map<string, string>(),
+    asked = new Set<string>()
   const user = async (email: string) => {
     const r = await db.query<{ id: string; email: string }>(
       'insert into auth.users (email) values ($1) on conflict (email) do update set email = excluded.email returning id, email',
@@ -167,7 +168,18 @@ async function main() {
       }
     try {
       if (url.pathname === '/__sql') return send(200, body ? (await db.query(body)).rows : 'ready')
-      if (url.pathname === '/auth/v1/otp') return send(200, {})
+      if (url.pathname === '/auth/v1/otp') {
+        // One email a minute to each address, as the real one does. Kept to this address so other tests can hurry.
+        const to = JSON.parse(body).email
+        if (to === 'hurry@example.test' && asked.has(to))
+          return send(429, {
+            code: 429,
+            error_code: 'over_email_send_rate_limit',
+            msg: 'For security purposes, you can only request this after 39 seconds.',
+          })
+        asked.add(to)
+        return send(200, {})
+      }
       if (url.pathname === '/auth/v1/verify') {
         const p = JSON.parse(body),
           email = p.token_hash
